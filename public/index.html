@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comedy Cellar NYC</title>
+    <meta name="description" content="Real-time Comedy Cellar lineup information and show schedules">
+    <meta name="theme-color" content="#ff6b35">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <a href="#main-content" class="skip-link">Skip to main content</a>
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-microphone-alt"></i>
+                    <h1>Comedy Cellar</h1>
+                </div>
+                <p class="tagline">NYC's Premier Comedy Venue Lineup</p>
+            </div>
+        </header>
+
+        <nav class="filters">
+            <div class="filter-bar">
+                <div class="search-group">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchFilter" placeholder="Search comedians, venues...">
+                </div>
+
+                <div class="filter-group">
+                    <select id="locationFilter">
+                        <option value="">All Venues</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <select id="dateFilter">
+                        <option value="">All Dates</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <select id="timeFilter">
+                        <option value="">All Times</option>
+                        <option value="morning">Morning (6AM-12PM)</option>
+                        <option value="afternoon">Afternoon (12PM-5PM)</option>
+                        <option value="evening">Evening (5PM-12AM)</option>
+                        <option value="late">Late Night (12AM-6AM)</option>
+                    </select>
+                </div>
+
+                <button id="refreshBtn" class="refresh-btn">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        </nav>
+
+        <main class="main-content" id="main-content">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalShows">0</div>
+                    <div class="stat-label">Shows</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="activeLocations">0</div>
+                    <div class="stat-label">Venues</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="totalComedians">0</div>
+                    <div class="stat-label">Comedians</div>
+                </div>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="loading-spinner"></div>
+                <p>Loading comedy lineup...</p>
+            </div>
+
+            <div class="error" id="error" style="display: none;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p id="errorMessage">Failed to load lineup data</p>
+            </div>
+
+            <div class="shows-grid" id="lineupContainer">
+                <!-- Shows will be populated here -->
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <p>Data sourced from <a href="https://www.comedycellar.com" target="_blank">Comedy Cellar NYC</a></p>
+                <p>Last updated: <span id="footerLastUpdated">Never</span></p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Load utility scripts first -->
+    <script src="js/models/Show.js"></script>
+    <script src="js/utils/LineupCache.js"></script>
+    <script src="js/utils/APIClient.js"></script>
+    <script src="js/utils/ShowSearch.js"></script>
+    <script src="js/utils/Analytics.js"></script>
+    <script src="js/utils/VirtualScroller.js"></script>
+    <script src="js/utils/WebSocketClient.js"></script>
+    
+    <!-- Load main application script -->
+    <script src="script-enhanced.js"></script>
+    
+    <!-- Register service worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch(registrationError => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

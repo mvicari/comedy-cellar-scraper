@@ -1,0 +1,785 @@
+const axios = require('axios');
+const cheerio = require('cheerio');
+
+class ComprehensiveComedyCellarScraper {
+    constructor() {
+        this.baseUrl = 'https://www.comedycellar.com';
+        this.apiUrl = 'https://www.comedycellar.com/lineup/api/';
+        this.venues = {
+            'newyork': 'New York'
+        };
+        this.venueNames = {
+            'newyork': {
+                'macdougal': 'MacDougal Street',
+                'fatblackpussycat': 'Fat Black Pussy Cat',
+                'villageunderground': 'Village Underground'
+            }
+        };
+    }
+    
+    async scrapeAllUpcomingShows(daysAhead = 30) {
+        try {
+            console.log(`Scraping Comedy Cellar shows for next ${daysAhead} days across all locations...`);
+            
+            const allShows = [];
+            const today = new Date();
+            
+            // Generate date range starting from today
+            // Include an extra day to catch shows that start after midnight
+            const dates = [];
+            for (let i = 0; i < daysAhead + 1; i++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() + i);
+                dates.push(date.toISOString().split('T')[0]);
+            }
+            
+            // Scrape each venue and date combination
+            for (const [venueCode, venueName] of Object.entries(this.venues)) {
+                console.log(`\n📍 Scraping ${venueName} (${venueCode})...`);
+                
+                for (const date of dates) {
+                    try {
+                        const shows = await this.scrapeVenueDate(venueCode, date);
+                        if (shows && shows.length > 0) {
+                            console.log(`  📅 ${date}: ${shows.length} shows`);
+                            allShows.push(...shows);
+                        }
+                        
+                        // Add small delay to be respectful
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                        
+                    } catch (error) {
+                        console.log(`  ❌ ${date}: Error - ${error.message}`);
+                    }
+                }
+            }
+            
+            // Remove duplicates and filter out past shows using NY timezone
+            const uniqueShows = this.removeDuplicates(allShows);
+            
+            // Get current date and time in New York
+            const now = new Date();
+            const timeZone = 'America/New_York';
+            const dateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+            const timeFormatter = new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+            
+            const currentDateNY = dateFormatter.format(now);
+            const currentTimeNY = timeFormatter.format(now);
+            
+            console.log(`Current NY date: ${currentDateNY}, time: ${currentTimeNY}`);
+
+            // Filter out shows that have already passed
+            const futureShows = uniqueShows.filter(show => {
+                // If show is on a future date, keep it
+                if (show.date > currentDateNY) {
+                    return true;
+                }
+                
+                // If show is today, check if the time hasn't passed yet
+                if (show.date === currentDateNY) {
+                    const showTime = this.convertTo24Hour(show.time);
+                    if (showTime && showTime > currentTimeNY) {
+                        return true;
+                    }
+                }
+                
+                return false;
+            });
+            
+            futureShows.sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                if (a.time !== b.time) return this.compareShowTimes(a.time, b.time);
+                return a.location.localeCompare(b.location);
+            });
+            
+            console.log(`\n🎉 Total unique shows found: ${uniqueShows.length}`);
+            console.log(`📅 Future shows (after ${currentDateNY} ${currentTimeNY}): ${futureShows.length}`);
+            
+            return {
+                shows: futureShows,
+                lastUpdated: new Date().toISOString(),
+                source: 'comprehensive_scraper',
+                totalShows: futureShows.length,
+                venues: this.venues,
+                dateRange: {
+                    start: dates[0],
+                    end: dates[dates.length - 1],
+                    days: dates.length
+                }
+            };
+            
+        } catch (error) {
+            console.error('Error in comprehensive scraping:', error.message);
+            return null;
+        }
+    }
+    
+    async scrapeVenueDate(venueCode, date) {
+        try {
+            const response = await axios.post(this.apiUrl, 
+                `action=cc_get_shows&json=${JSON.stringify({
+                    "date": date,
+                    "venue": venueCode,
+                    "type": "lineup"
+                })}`,
+                {
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36',
+                        'Referer': 'https://www.comedycellar.com/new-york-line-up/'
+                    },
+                    timeout: 10000
+                }
+            );
+            
+            if (response.data && response.data.show && response.data.show.html) {
+                const $ = cheerio.load(response.data.show.html);
+                return this.extractShowsFromHtml($, date, venueCode);
+            }
+            
+            return [];
+            
+        } catch (error) {
+            console.log(`    Error scraping ${venueCode} ${date}: ${error.message}`);
+            return [];
+        }
+    }
+    
+    extractShowsFromHtml($, date, venueCode) {
+        const shows = [];
+        
+        $('.set-header').each((i, elem) => {
+            const $header = $(elem);
+            const $lineup = $header.next('.lineup');
+            
+            if ($lineup.length > 0) {
+                const showData = this.parseShowFromStructure($, $header, $lineup, date, venueCode);
+                if (showData) {
+                    shows.push(showData);
+                }
+            }
+        });
+        
+        return shows;
+    }
+    
+    parseShowFromStructure($, $header, $lineup, date, venueCode) {
+        try {
+            // Extract time and venue from header
+            const headerText = $header.text();
+            // Match times with or without minutes (e.g., "7pm" or "7:00 pm")
+            const timeMatch = headerText.match(/(\d{1,2}(?::\d{2})?\s*[ap]m)/i);
+            
+            if (!timeMatch) {
+                return null;
+            }
+            
+            let time = timeMatch[1];
+            // Add minutes if not present (e.g., "7pm" -> "7:00 pm")
+            if (!time.includes(':')) {
+                time = time.replace(/(\d{1,2})\s*([ap]m)/i, '$1:00 $2');
+            }
+
+            // Keep original date for filtering, will adjust displayDate later
+            let showDate = date;
+
+            // Extract venue from header or use default
+            // Match various venue name patterns from the Comedy Cellar website
+            const venuePatterns = [
+                /\b(Comedy Cellar|Village Underground|Fat Black Pussycat|MacDougal Street|MacDougal|Fat Black|Village)\b/i,
+                /\b(main stage|main room|main)\b/i,
+                /\b(the cellar|cellar)\b/i
+            ];
+
+            let venue = 'Comedy Cellar (MacDougal St)'; // Default to main location
+            let venueCode = 'macdougal'; // Default venue code
+
+            for (const pattern of venuePatterns) {
+                const match = headerText.match(pattern);
+                if (match) {
+                    venue = match[1];
+                    venueCode = this.getVenueCode(venue);
+                    break; // Use first match found
+                }
+            }
+
+            // Handle specific venue name mappings
+            if (venue.toLowerCase() === 'comedy cellar' || venue.toLowerCase() === 'macdougal' ||
+                venue.toLowerCase() === 'cellar' || venue.toLowerCase() === 'the cellar' ||
+                venue.toLowerCase() === 'main' || venue.toLowerCase() === 'main stage' ||
+                venue.toLowerCase() === 'main room') {
+                venue = 'Comedy Cellar (MacDougal St)';
+                venueCode = 'macdougal';
+            } else if (venue.toLowerCase() === 'fat black') {
+                venue = 'Fat Black Pussy Cat';
+                venueCode = 'fatblackpussycat';
+            } else if (venue.toLowerCase() === 'village') {
+                venue = 'Village Underground';
+                venueCode = 'villageunderground';
+            }
+
+            // Filter out show titles that might be mistaken for venues
+            const showTitlePatterns = [
+                /an hour with/i,
+                /residencies/i,
+                /upcoming one-offs/i,
+                /streaming on/i,
+                /mint comedy/i
+            ];
+
+            if (showTitlePatterns.some(pattern => pattern.test(headerText))) {
+                venue = 'Comedy Cellar (MacDougal St)'; // Use proper main location name
+                venueCode = 'macdougal'; // Use proper venue code
+            }
+            
+            // Extract comedians from lineup with bio information
+            const comedians = [];
+            $lineup.find('.set-content').each((i, content) => {
+                const $content = $(content);
+                const nameElement = $content.find('.name');
+
+                if (nameElement.length > 0) {
+                    const comedianName = nameElement.text().trim();
+
+                    // Only add if it's a valid comedian name
+                    if (comedianName &&
+                        comedianName.length > 2 &&
+                        comedianName.includes(' ') && // Must be a full name
+                        !comedianName.toLowerCase().includes('village underground') &&
+                        !comedianName.toLowerCase().includes('macdougal street') &&
+                        !comedianName.toLowerCase().includes('fat black pussycat') &&
+                        !comedianName.toLowerCase().includes('website') &&
+                        !comedianName.toLowerCase().includes('from') &&
+                        !comedianName.toLowerCase().includes('show') &&
+                        !comedianName.toLowerCase().includes('the ') &&
+                        !comedianName.toLowerCase().includes('and ') &&
+                        !comedianName.toLowerCase().includes('an hour with') &&
+                        !comedianName.toLowerCase().includes('residencies') &&
+                        !comedianName.toLowerCase().includes('streaming') &&
+                        !comedianName.toLowerCase().includes('mint comedy')) {
+
+                        // Enhanced bio extraction with multiple strategies
+                        const bioData = this.extractComedianBio($content, comedianName);
+
+                        comedians.push(bioData);
+                    }
+                }
+            });
+            
+            // Extract reservation URL
+            const reservationLink = $lineup.find('.make-reservation a').attr('href');
+            const reservationUrl = reservationLink ?
+                `https://www.comedycellar.com${reservationLink}` :
+                `https://www.comedycellar.com/reservations-${venueCode}`;
+
+            // Calculate displayDate: move late-night shows to previous day
+            let displayDate = showDate;
+            const showTime24 = this.convertTo24Hour(time);
+            if (showTime24 && showTime24 < '04:00:00') {
+                const prevDate = new Date(showDate);
+                prevDate.setDate(prevDate.getDate() - 1);
+                displayDate = prevDate.toISOString().split('T')[0];
+            }
+
+            return {
+                date: showDate,  // Original date for filtering/reservations
+                displayDate: displayDate,  // Adjusted date for display/grouping
+                time: time,
+                location: venue,
+                city: this.venues[venueCode] || venueCode,
+                comedians: comedians,
+                venue: venueCode,
+                cityCode: venueCode,
+                reservationUrl: reservationUrl
+            };
+            
+        } catch (error) {
+            console.log('Error parsing show structure:', error.message);
+            return null;
+        }
+    }
+    
+    getVenueCode(venue) {
+        const venueLower = venue.toLowerCase();
+
+        if (venueLower.includes('fat black pussycat') || venueLower.includes('fat black')) return 'fatblackpussycat';
+        if (venueLower.includes('village underground') || venueLower === 'village') return 'villageunderground';
+        if (venueLower.includes('macdougal') || venueLower.includes('comedy cellar') ||
+            venueLower.includes('cellar') || venueLower === 'main' ||
+            venueLower.includes('main stage') || venueLower.includes('main room')) return 'macdougal';
+
+        return 'macdougal'; // Default to main Comedy Cellar location
+    }
+
+    /**
+     * Enhanced comedian bio extraction with multiple strategies
+     */
+    extractComedianBio($content, comedianName) {
+        const bioData = {
+            name: comedianName,
+            bio: 'No bio available',
+            website: null,
+            socialMedia: [],
+            credits: [],
+            tags: []
+        };
+
+        try {
+            // Strategy 1: Extract from structured elements
+            const structuredBio = this.extractStructuredBio($content, comedianName);
+            if (structuredBio.bio) {
+                bioData.bio = structuredBio.bio;
+                bioData.website = structuredBio.website;
+                bioData.socialMedia = structuredBio.socialMedia;
+                bioData.credits = structuredBio.credits;
+                bioData.tags = structuredBio.tags;
+                return bioData;
+            }
+
+            // Strategy 2: Extract from text content with intelligent parsing
+            const textBio = this.extractTextBio($content, comedianName);
+            if (textBio.bio) {
+                bioData.bio = textBio.bio;
+                bioData.website = textBio.website;
+                bioData.socialMedia = textBio.socialMedia;
+                bioData.credits = textBio.credits;
+                bioData.tags = textBio.tags;
+                return bioData;
+            }
+
+            // Strategy 3: Extract from HTML structure analysis
+            const htmlBio = this.extractHtmlBio($content, comedianName);
+            if (htmlBio.bio) {
+                bioData.bio = htmlBio.bio;
+                bioData.website = htmlBio.website;
+                bioData.socialMedia = htmlBio.socialMedia;
+                bioData.credits = htmlBio.credits;
+                bioData.tags = htmlBio.tags;
+                return bioData;
+            }
+
+            // Strategy 4: Fallback to basic extraction
+            const basicBio = this.extractBasicBio($content, comedianName);
+            bioData.bio = basicBio.bio;
+            bioData.website = basicBio.website;
+
+        } catch (error) {
+            console.log('Error extracting comedian bio:', error.message);
+        }
+
+        return bioData;
+    }
+
+    /**
+     * Extract bio from structured elements (p, div, span with specific classes)
+     */
+    extractStructuredBio($content, comedianName) {
+        const bioData = {
+            bio: '',
+            website: null,
+            socialMedia: [],
+            credits: [],
+            tags: []
+        };
+
+        // Look for bio-specific elements
+        const bioSelectors = [
+            '.bio', '.description', '.about', '.info', '.details',
+            '.comedian-bio', '.performer-bio', '.artist-bio',
+            'p', '.bio-text', '.description-text'
+        ];
+
+        for (const selector of bioSelectors) {
+            const $bioElement = $content.find(selector).first();
+            if ($bioElement.length > 0) {
+                const text = $bioElement.text().trim();
+                if (text && text !== comedianName && text.length > 10) {
+                    bioData.bio = this.cleanBioText(text, comedianName);
+                    
+                    // Extract additional data
+                    bioData.website = this.extractWebsite($bioElement);
+                    bioData.socialMedia = this.extractSocialMedia($bioElement);
+                    bioData.credits = this.extractCredits(text);
+                    bioData.tags = this.extractTags(text);
+                    
+                    if (bioData.bio) break;
+                }
+            }
+        }
+
+        return bioData;
+    }
+
+    /**
+     * Extract bio from text content with intelligent parsing
+     */
+    extractTextBio($content, comedianName) {
+        const bioData = {
+            bio: '',
+            website: null,
+            socialMedia: [],
+            credits: [],
+            tags: []
+        };
+
+        const allText = $content.text().trim();
+        if (!allText || allText === comedianName) return bioData;
+
+        // Find the comedian's name position
+        const nameIndex = allText.indexOf(comedianName);
+        if (nameIndex === -1) return bioData;
+
+        // Extract text after the name
+        let afterName = allText.substring(nameIndex + comedianName.length).trim();
+        
+        // Clean up the text
+        afterName = afterName.replace(/^[\s,.\-:;]*/, ''); // Remove leading punctuation
+        afterName = afterName.split('\n')[0]; // Take first line
+        afterName = afterName.split('.')[0]; // Take first sentence
+        
+        if (afterName && afterName.length > 10) {
+            bioData.bio = this.cleanBioText(afterName, comedianName);
+            bioData.website = this.extractWebsiteFromText(afterName);
+            bioData.socialMedia = this.extractSocialMediaFromText(afterName);
+            bioData.credits = this.extractCredits(afterName);
+            bioData.tags = this.extractTags(afterName);
+        }
+
+        return bioData;
+    }
+
+    /**
+     * Extract bio from HTML structure analysis
+     */
+    extractHtmlBio($content, comedianName) {
+        const bioData = {
+            bio: '',
+            website: null,
+            socialMedia: [],
+            credits: [],
+            tags: []
+        };
+
+        // Look for links and extract context
+        const $links = $content.find('a');
+        $links.each((i, link) => {
+            const $link = $(link);
+            const href = $link.attr('href');
+            const text = $link.text().trim();
+            
+            if (href && href !== '#' && href !== 'http://') {
+                if (this.isWebsiteLink(href)) {
+                    bioData.website = href;
+                } else if (this.isSocialMediaLink(href)) {
+                    bioData.socialMedia.push({ platform: this.getSocialPlatform(href), url: href });
+                }
+            }
+        });
+
+        // Look for specific patterns in the HTML
+        const htmlContent = $content.html();
+        const bioPatterns = [
+            /<p[^>]*>([^<]+)<\/p>/gi,
+            /<div[^>]*>([^<]+)<\/div>/gi,
+            /<span[^>]*>([^<]+)<\/span>/gi
+        ];
+
+        for (const pattern of bioPatterns) {
+            const matches = htmlContent.match(pattern);
+            if (matches) {
+                for (const match of matches) {
+                    const text = match.replace(/<[^>]*>/g, '').trim();
+                    if (text && text !== comedianName && text.length > 10) {
+                        bioData.bio = this.cleanBioText(text, comedianName);
+                        if (bioData.bio) break;
+                    }
+                }
+            }
+            if (bioData.bio) break;
+        }
+
+        return bioData;
+    }
+
+    /**
+     * Basic bio extraction fallback
+     */
+    extractBasicBio($content, comedianName) {
+        const bioData = {
+            bio: 'No bio available',
+            website: null
+        };
+
+        // Simple text extraction
+        const text = $content.text().trim();
+        if (text && text !== comedianName) {
+            const afterName = text.substring(text.indexOf(comedianName) + comedianName.length).trim();
+            if (afterName && afterName.length > 5) {
+                bioData.bio = this.cleanBioText(afterName, comedianName);
+            }
+        }
+
+        // Simple website extraction
+        const $link = $content.find('a').first();
+        if ($link.length > 0) {
+            const href = $link.attr('href');
+            if (href && this.isWebsiteLink(href)) {
+                bioData.website = href;
+            }
+        }
+
+        return bioData;
+    }
+
+    /**
+     * Clean and format bio text
+     */
+    cleanBioText(text, comedianName) {
+        if (!text) return '';
+
+        // Remove the comedian's name if it appears in the text
+        let cleaned = text.replace(new RegExp(comedianName, 'gi'), '').trim();
+        
+        // Remove common prefixes
+        cleaned = cleaned.replace(/^[\s,.\-:;]*/, '');
+        
+        // Remove common suffixes
+        cleaned = cleaned.replace(/[\s,.\-:;]*$/, '');
+        
+        // Remove extra whitespace
+        cleaned = cleaned.replace(/\s+/g, ' ');
+        
+        // Limit length
+        if (cleaned.length > 200) {
+            cleaned = cleaned.substring(0, 200) + '...';
+        }
+        
+        return cleaned || 'No bio available';
+    }
+
+    /**
+     * Extract website from element
+     */
+    extractWebsite($element) {
+        const $link = $element.find('a').first();
+        if ($link.length > 0) {
+            const href = $link.attr('href');
+            if (href && this.isWebsiteLink(href)) {
+                return href;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Extract website from text
+     */
+    extractWebsiteFromText(text) {
+        const urlPattern = /(https?:\/\/[^\s]+)/gi;
+        const matches = text.match(urlPattern);
+        if (matches) {
+            for (const match of matches) {
+                if (this.isWebsiteLink(match)) {
+                    return match;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Extract social media links
+     */
+    extractSocialMedia($element) {
+        const socialMedia = [];
+        const $links = $element.find('a');
+        
+        $links.each((i, link) => {
+            const $link = $(link);
+            const href = $link.attr('href');
+            if (href && this.isSocialMediaLink(href)) {
+                socialMedia.push({
+                    platform: this.getSocialPlatform(href),
+                    url: href
+                });
+            }
+        });
+        
+        return socialMedia;
+    }
+
+    /**
+     * Extract social media from text
+     */
+    extractSocialMediaFromText(text) {
+        const socialMedia = [];
+        const urlPattern = /(https?:\/\/[^\s]+)/gi;
+        const matches = text.match(urlPattern);
+        
+        if (matches) {
+            for (const match of matches) {
+                if (this.isSocialMediaLink(match)) {
+                    socialMedia.push({
+                        platform: this.getSocialPlatform(match),
+                        url: match
+                    });
+                }
+            }
+        }
+        
+        return socialMedia;
+    }
+
+    /**
+     * Extract credits from text
+     */
+    extractCredits(text) {
+        const credits = [];
+        const creditPatterns = [
+            /appeared on ([^,]+)/gi,
+            /featured in ([^,]+)/gi,
+            /starred in ([^,]+)/gi,
+            /performed on ([^,]+)/gi
+        ];
+        
+        for (const pattern of creditPatterns) {
+            const matches = text.match(pattern);
+            if (matches) {
+                credits.push(...matches);
+            }
+        }
+        
+        return credits;
+    }
+
+    /**
+     * Extract tags from text
+     */
+    extractTags(text) {
+        const tags = [];
+        const tagPatterns = [
+            /stand-up/i,
+            /comedy/i,
+            /comedian/i,
+            /actor/i,
+            /writer/i,
+            /producer/i,
+            /director/i
+        ];
+        
+        for (const pattern of tagPatterns) {
+            if (pattern.test(text)) {
+                tags.push(pattern.source.replace(/[\/i]/g, ''));
+            }
+        }
+        
+        return tags;
+    }
+
+    /**
+     * Check if link is a website
+     */
+    isWebsiteLink(url) {
+        const websitePatterns = [
+            /^https?:\/\/[^\/]+\.[a-z]{2,}/i,
+            /^www\./i
+        ];
+        
+        return websitePatterns.some(pattern => pattern.test(url));
+    }
+
+    /**
+     * Check if link is social media
+     */
+    isSocialMediaLink(url) {
+        const socialPatterns = [
+            /twitter\.com/i,
+            /facebook\.com/i,
+            /instagram\.com/i,
+            /youtube\.com/i,
+            /tiktok\.com/i,
+            /linkedin\.com/i
+        ];
+        
+        return socialPatterns.some(pattern => pattern.test(url));
+    }
+
+    /**
+     * Get social media platform from URL
+     */
+    getSocialPlatform(url) {
+        if (/twitter\.com/i.test(url)) return 'Twitter';
+        if (/facebook\.com/i.test(url)) return 'Facebook';
+        if (/instagram\.com/i.test(url)) return 'Instagram';
+        if (/youtube\.com/i.test(url)) return 'YouTube';
+        if (/tiktok\.com/i.test(url)) return 'TikTok';
+        if (/linkedin\.com/i.test(url)) return 'LinkedIn';
+        return 'Social Media';
+    }
+    
+    removeDuplicates(shows) {
+        const seen = new Set();
+        return shows.filter(show => {
+            const key = `${show.date}-${show.time}-${show.location}-${show.cityCode}`;
+            if (seen.has(key)) {
+                return false;
+            }
+            seen.add(key);
+            return true;
+        });
+    }
+
+    isAfterMidnight(time12h) {
+        try {
+            const match = time12h.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
+            if (!match) return false;
+
+            let hours = parseInt(match[1]);
+            const minutes = parseInt(match[2]);
+            const ampm = match[3].toLowerCase();
+
+            if (ampm === 'am') {
+                // Convert 12-hour to 24-hour format for easier logic
+                if (hours === 12) hours = 0; // 12 AM = 00:00 (midnight)
+
+                // Consider shows from 12:01 AM to 5:59 AM as "after midnight"
+                return hours >= 0 && hours <= 5;
+            }
+
+            return false;
+        } catch (error) {
+            console.log('Error checking if after midnight:', time12h, error.message);
+            return false;
+        }
+    }
+
+    convertTo24Hour(time12h) {
+        try {
+            const match = time12h.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
+            if (!match) return null;
+
+            let hours = parseInt(match[1]);
+            const minutes = match[2];
+            const ampm = match[3].toLowerCase();
+
+            if (ampm === 'pm' && hours < 12) {
+                hours += 12;
+            } else if (ampm === 'am' && hours === 12) { // Midnight case
+                hours = 0;
+            }
+
+            return `${hours.toString().padStart(2, '0')}:${minutes}:00`;
+        } catch (error) {
+            console.log('Error converting time:', time12h, error.message);
+            return null;
+        }
+    }
+
+    compareShowTimes(timeA, timeB) {
+        const time24A = this.convertTo24Hour(timeA);
+        const time24B = this.convertTo24Hour(timeB);
+        return time24A.localeCompare(time24B);
+    }
+}
+
+module.exports = ComprehensiveComedyCellarScraper;

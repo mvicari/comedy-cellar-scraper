@@ -1,0 +1,919 @@
+/**
+ * Enhanced Comedy Cellar App with all new features
+ */
+class EnhancedComedyCellarApp {
+    constructor() {
+        this.shows = [];
+        this.locations = {};
+        this.currentFilters = {
+            search: '',
+            date: '',
+            location: '',
+            time: ''
+        };
+        
+        // Initialize utilities with fallbacks
+        try {
+            this.cache = new LineupCache();
+            this.apiClient = new APIClient();
+            this.search = new ShowSearch();
+            this.analytics = new Analytics();
+            this.wsClient = new WebSocketClient('ws://localhost:8080');
+        } catch (error) {
+            console.warn('Some enhanced features not available:', error);
+            // Fallback to basic fetch for API calls
+            this.apiClient = {
+                get: async (url) => {
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                }
+            };
+            this.search = {
+                init: () => {},
+                advancedSearch: (query, filters) => this.shows.filter(show => 
+                    show.searchableText.includes(query.toLowerCase())
+                )
+            };
+        }
+        this.virtualScroller = null;
+        
+        this.init();
+    }
+
+    async init() {
+        try {
+            // Initialize cache and analytics with fallbacks
+            try {
+                await this.cache.init();
+                await this.analytics.init(this.cache);
+            } catch (error) {
+                console.warn('Enhanced features not available, using fallbacks:', error);
+                this.cache = null;
+                this.analytics = null;
+            }
+            
+            // Set up event listeners
+            this.setupEventListeners();
+            
+            // Set up WebSocket listeners with fallback
+            try {
+                this.setupWebSocketListeners();
+            } catch (error) {
+                console.warn('WebSocket not available:', error);
+                this.wsClient = null;
+            }
+            
+            // Load locations
+            await this.loadLocations();
+            
+            // Clear filters initially - show all upcoming dates
+            this.clearFilters();
+            
+            // Try to load from cache first (if available)
+            if (this.cache) {
+                try {
+                    const cachedData = await this.cache.loadLineup();
+                    if (cachedData) {
+                        try {
+                            this.shows = cachedData.shows.map(show => new Show(show));
+                        } catch (error) {
+                            console.warn('Show class not available for cached data:', error);
+                            this.shows = cachedData.shows;
+                        }
+                        this.search.init(this.shows);
+                        this.updateStats(cachedData);
+                        this.filterAndDisplayShows();
+                    }
+                } catch (error) {
+                    console.warn('Cache load failed:', error);
+                }
+            }
+            
+            // Load fresh data
+            await this.loadLineupData();
+            
+            // Set up virtual scrolling
+            this.setupVirtualScrolling();
+            
+            // Track page load (if analytics available)
+            if (this.analytics) {
+                this.analytics.track('app_initialized', {
+                    cachedData: !!this.cache,
+                    showsCount: this.shows.length
+                });
+            }
+            
+        } catch (error) {
+            console.error('Error initializing app:', error);
+            if (this.analytics) {
+                this.analytics.trackError(error, { context: 'app_init' });
+            }
+        }
+    }
+
+    setupEventListeners() {
+        try {
+            // Search filter
+            const searchFilter = document.getElementById('searchFilter');
+            if (searchFilter) {
+                searchFilter.addEventListener('input', (e) => {
+                    this.currentFilters.search = e.target.value.toLowerCase();
+                    if (this.analytics) {
+                        this.analytics.trackSearch(e.target.value, this.shows.length);
+                    }
+                    this.filterAndDisplayShows();
+                });
+                
+                // Handle Enter key for search
+                searchFilter.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.currentFilters.search = e.target.value.toLowerCase();
+                        if (this.analytics) {
+                            this.analytics.trackSearch(e.target.value, this.shows.length);
+                        }
+                        this.filterAndDisplayShows();
+                    }
+                });
+            }
+
+            // Location filter
+            const locationFilter = document.getElementById('locationFilter');
+            if (locationFilter) {
+                locationFilter.addEventListener('change', (e) => {
+                    this.currentFilters.location = e.target.value;
+                    if (this.analytics) {
+                        this.analytics.trackFilter('location', e.target.value);
+                    }
+                    this.filterAndDisplayShows();
+                });
+            }
+
+            // Date filter
+            const dateFilter = document.getElementById('dateFilter');
+            if (dateFilter) {
+                dateFilter.addEventListener('change', (e) => {
+                    this.currentFilters.date = e.target.value;
+                    if (this.analytics) {
+                        this.analytics.trackFilter('date', e.target.value);
+                    }
+                    this.filterAndDisplayShows();
+                });
+            }
+
+            // Time filter
+            const timeFilter = document.getElementById('timeFilter');
+            if (timeFilter) {
+                timeFilter.addEventListener('change', (e) => {
+                    this.currentFilters.time = e.target.value;
+                    if (this.analytics) {
+                        this.analytics.trackFilter('time', e.target.value);
+                    }
+                    this.filterAndDisplayShows();
+                });
+            }
+
+            // Refresh button
+            const refreshBtn = document.getElementById('refreshBtn');
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', async () => {
+                    try {
+                        if (this.analytics) {
+                            this.analytics.track('manual_refresh');
+                        }
+                        await this.loadLineupData();
+                    } catch (error) {
+                        console.error('Error during manual refresh:', error);
+                        if (this.analytics) {
+                            this.analytics.trackError(error, { context: 'manual_refresh' });
+                        }
+                    }
+                });
+            }
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey) {
+                    switch (e.key) {
+                        case 'r':
+                            e.preventDefault();
+                            this.loadLineupData();
+                            break;
+                        case 'f':
+                            e.preventDefault();
+                            const searchInput = document.getElementById('searchFilter');
+                            if (searchInput) searchInput.focus();
+                            break;
+                    }
+                }
+            });
+        } catch (error) {
+            console.warn('Event listener setup failed:', error);
+        }
+    }
+
+    setupWebSocketListeners() {
+        try {
+            if (!this.wsClient) return;
+            
+            this.wsClient.on('connected', () => {
+                console.log('Connected to real-time updates');
+                if (this.analytics) {
+                    this.analytics.track('websocket_connected');
+                }
+            });
+
+            this.wsClient.on('disconnected', () => {
+                console.log('Disconnected from real-time updates');
+                if (this.analytics) {
+                    this.analytics.track('websocket_disconnected');
+                }
+            });
+
+            this.wsClient.on('lineupUpdate', (data) => {
+                console.log('Received lineup update via WebSocket');
+                try {
+                    this.shows = data.shows.map(show => new Show(show));
+                } catch (error) {
+                    console.warn('Show class not available for WebSocket data:', error);
+                    this.shows = data.shows;
+                }
+                this.search.init(this.shows);
+                this.updateStats(data);
+                this.filterAndDisplayShows();
+                if (this.analytics) {
+                    this.analytics.track('realtime_update_received');
+                }
+            });
+
+            this.wsClient.on('newShow', (show) => {
+                console.log('New show added:', show);
+                try {
+                    this.shows.push(new Show(show));
+                } catch (error) {
+                    console.warn('Show class not available for new show:', error);
+                    this.shows.push(show);
+                }
+                this.search.init(this.shows);
+                this.filterAndDisplayShows();
+                if (this.analytics) {
+                    this.analytics.track('new_show_notification', { showId: show.id });
+                }
+            });
+
+            this.wsClient.on('showCancelled', (show) => {
+                console.log('Show cancelled:', show);
+                this.shows = this.shows.filter(s => s.id !== show.id);
+                this.search.init(this.shows);
+                this.filterAndDisplayShows();
+                if (this.analytics) {
+                    this.analytics.track('show_cancelled_notification', { showId: show.id });
+                }
+            });
+        } catch (error) {
+            console.warn('WebSocket listener setup failed:', error);
+        }
+    }
+
+    setupVirtualScrolling() {
+        try {
+            const container = document.getElementById('lineupContainer');
+            if (container && this.shows.length > 50) {
+                try {
+                    this.virtualScroller = new VirtualScroller(container, {
+                        itemHeight: 200,
+                        buffer: 5
+                    });
+                    
+                    // Override createItemElement to render show cards
+                    this.virtualScroller.createItemElement = (show, index) => {
+                        return this.createShowCard(show);
+                    };
+                } catch (error) {
+                    console.warn('Virtual scrolling not available:', error);
+                    this.virtualScroller = null;
+                }
+            }
+        } catch (error) {
+            console.warn('Virtual scrolling setup failed:', error);
+        }
+    }
+
+    clearFilters() {
+        try {
+            const searchFilter = document.getElementById('searchFilter');
+            if (searchFilter) searchFilter.value = '';
+
+            const dateFilter = document.getElementById('dateFilter');
+            if (dateFilter) dateFilter.value = '';
+
+            const timeFilter = document.getElementById('timeFilter');
+            if (timeFilter) timeFilter.value = '';
+
+            this.currentFilters.search = '';
+            this.currentFilters.date = '';
+            this.currentFilters.time = '';
+        } catch (error) {
+            console.warn('Filter clearing failed:', error);
+        }
+    }
+
+    async loadLocations() {
+        try {
+            const response = await this.apiClient.get('/api/locations');
+            this.locations = response;
+
+            const locationSelect = document.getElementById('locationFilter');
+            if (locationSelect) {
+                locationSelect.innerHTML = '<option value="">All Venues</option>';
+
+                Object.entries(this.locations).forEach(([key, name]) => {
+                    const option = document.createElement('option');
+                    option.value = key;
+                    option.textContent = name;
+                    locationSelect.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Error loading locations:', error);
+            if (this.analytics) {
+                this.analytics.trackError(error, { context: 'load_locations' });
+            }
+        }
+    }
+
+    populateDateFilter(shows) {
+        try {
+            const dateSelect = document.getElementById('dateFilter');
+            if (!dateSelect) return;
+
+            const uniqueDates = new Set();
+            shows.forEach(show => {
+                const date = show.displayDate || show.date;
+                if (date) uniqueDates.add(date);
+            });
+
+            const sortedDates = Array.from(uniqueDates).sort();
+            dateSelect.innerHTML = '<option value="">All Dates</option>';
+            
+            sortedDates.forEach(date => {
+                const option = document.createElement('option');
+                option.value = date;
+                try {
+                    option.textContent = this.formatDateForDisplay(date);
+                } catch (error) {
+                    option.textContent = date;
+                }
+                dateSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.warn('Date filter population failed:', error);
+        }
+    }
+
+    formatDateForDisplay(dateString) {
+        try {
+            const date = new Date(dateString + 'T00:00:00');
+            return date.toLocaleDateString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric'
+            });
+        } catch (error) {
+            console.warn('Date formatting failed:', error);
+            return dateString;
+        }
+    }
+
+    async loadLineupData() {
+        try {
+            this.showLoading(true);
+            this.hideError();
+
+            const params = new URLSearchParams();
+            if (this.currentFilters.date) params.append('date', this.currentFilters.date);
+            if (this.currentFilters.location) params.append('location', this.currentFilters.location);
+
+            const data = await this.apiClient.get(`/api/lineup?${params}`);
+            
+            if (data && data.error) {
+                this.showError(data.error);
+                this.shows = [];
+            } else if (data && data.shows) {
+                // Use Show class if available, otherwise use raw data
+                try {
+                    this.shows = data.shows.map(show => new Show(show));
+                } catch (error) {
+                    console.warn('Show class not available, using raw data:', error);
+                    this.shows = data.shows;
+                }
+                this.search.init(this.shows);
+                this.updateStats(data);
+                this.populateDateFilter(this.shows);
+                
+                // Cache the data (if available)
+                if (this.cache) {
+                    try {
+                        await this.cache.saveLineup(data);
+                    } catch (cacheError) {
+                        console.warn('Failed to cache data:', cacheError);
+                    }
+                }
+                
+                if (this.analytics) {
+                    this.analytics.track('data_loaded', {
+                        showsCount: this.shows.length,
+                        fromCache: false
+                    });
+                }
+            } else {
+                throw new Error('Invalid data received from server');
+            }
+            
+            this.filterAndDisplayShows();
+        } catch (error) {
+            console.error('Error loading lineup data:', error);
+            if (this.analytics) {
+                this.analytics.trackError(error, { context: 'load_lineup_data' });
+            }
+            this.showError(error.message || 'Failed to load lineup data');
+        } finally {
+            this.showLoading(false);
+        }
+    }
+
+    updateStats(data) {
+        try {
+            const totalShowsEl = document.getElementById('totalShows');
+            if (totalShowsEl) {
+                totalShowsEl.textContent = data.totalShows || 0;
+            }
+
+            const activeLocationsEl = document.getElementById('activeLocations');
+            if (activeLocationsEl) {
+                const uniqueLocations = new Set(this.shows.map(show => show.venue || show.location));
+                activeLocationsEl.textContent = uniqueLocations.size;
+            }
+
+            const totalComediansEl = document.getElementById('totalComedians');
+            if (totalComediansEl) {
+                const allComedians = new Set();
+                this.shows.forEach(show => {
+                    if (show.comedians) {
+                        show.comedians.forEach(comedian => {
+                            const name = typeof comedian === 'string' ? comedian : comedian.name;
+                            if (name) allComedians.add(name);
+                        });
+                    }
+                });
+                totalComediansEl.textContent = allComedians.size;
+            }
+
+            if (data.lastUpdated) {
+                const lastUpdated = new Date(data.lastUpdated);
+                const footerLastUpdatedEl = document.getElementById('footerLastUpdated');
+                if (footerLastUpdatedEl) {
+                    footerLastUpdatedEl.textContent = this.formatTime(lastUpdated);
+                }
+            }
+        } catch (error) {
+            console.warn('Stats update failed:', error);
+        }
+    }
+
+    filterAndDisplayShows() {
+        try {
+            let filteredShows = [...this.shows];
+
+            // Apply search filter using fuzzy search (if available)
+            if (this.currentFilters.search) {
+                try {
+                    filteredShows = this.search.advancedSearch(this.currentFilters.search, {
+                        date: this.currentFilters.date,
+                        venue: this.currentFilters.location,
+                        timePeriod: this.currentFilters.time
+                    });
+                } catch (error) {
+                    console.warn('Advanced search failed, using basic search:', error);
+                    // Fallback to basic search
+                    filteredShows = filteredShows.filter(show => {
+                        const searchText = [
+                            show.location || '',
+                            show.venue || '',
+                            ...(show.comedians || []).map(c => typeof c === 'string' ? c : c.name)
+                        ].join(' ').toLowerCase();
+                        return searchText.includes(this.currentFilters.search);
+                    });
+                }
+            } else {
+                // Apply other filters manually if no search
+                if (this.currentFilters.date) {
+                    filteredShows = filteredShows.filter(show => 
+                        show.displayDate === this.currentFilters.date
+                    );
+                }
+
+                if (this.currentFilters.location) {
+                    filteredShows = filteredShows.filter(show => 
+                        show.venue === this.currentFilters.location ||
+                        show.location.toLowerCase().includes(this.currentFilters.location.toLowerCase())
+                    );
+                }
+
+                if (this.currentFilters.time) {
+                    filteredShows = filteredShows.filter(show => {
+                        try {
+                            const timePeriod = show.timePeriod;
+                            return timePeriod === this.currentFilters.time;
+                        } catch (error) {
+                            // Fallback for time filtering
+                            const hour = this.getShowHour(show.time);
+                            switch (this.currentFilters.time) {
+                                case 'morning': return hour >= 6 && hour < 12;
+                                case 'afternoon': return hour >= 12 && hour < 17;
+                                case 'evening': return hour >= 17 && hour < 24;
+                                case 'late': return hour >= 0 && hour < 6;
+                                default: return true;
+                            }
+                        }
+                    });
+                }
+            }
+
+            this.displayShows(filteredShows);
+        } catch (error) {
+            console.error('Filter and display failed:', error);
+            this.displayShows(this.shows);
+        }
+    }
+
+    getShowHour(timeString) {
+        try {
+            const match = timeString.match(/(\d{1,2})/);
+            if (!match) return 0;
+
+            let hour = parseInt(match[1]);
+            if (timeString.toLowerCase().includes('pm') && hour < 12) {
+                hour += 12;
+            } else if (timeString.toLowerCase().includes('am') && hour === 12) {
+                hour = 0;
+            }
+
+            return hour;
+        } catch (error) {
+            console.warn('Time parsing failed:', error);
+            return 0;
+        }
+    }
+
+    displayShows(shows) {
+        try {
+            const container = document.getElementById('lineupContainer');
+            if (!container) return;
+
+            if (shows.length === 0) {
+                container.innerHTML = `
+                    <div class="no-shows">
+                        <h3>No shows found</h3>
+                        <p>Try adjusting your filters or check back later for new shows.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Use virtual scrolling for large datasets (if available)
+            if (this.virtualScroller && shows.length > 50) {
+                try {
+                    this.virtualScroller.setItems(shows);
+                    return;
+                } catch (error) {
+                    console.warn('Virtual scrolling failed, falling back to regular rendering:', error);
+                    this.virtualScroller = null;
+                }
+            }
+
+            // Group shows by date for better organization
+            const showsByDate = {};
+            shows.forEach(show => {
+                const date = show.displayDate || show.date;
+                if (!showsByDate[date]) {
+                    showsByDate[date] = [];
+                }
+                showsByDate[date].push(show);
+            });
+
+            container.innerHTML = Object.entries(showsByDate)
+                .sort(([dateA], [dateB]) => new Date(dateA) - new Date(dateB))
+                .map(([date, dateShows]) => this.renderDateGroup(date, dateShows))
+                .join('');
+
+            // Set up comedian tooltips after rendering
+            this.setupComedianTooltips();
+        } catch (error) {
+            console.error('Display shows failed:', error);
+            const container = document.getElementById('lineupContainer');
+            if (container) {
+                container.innerHTML = `
+                    <div class="error-message">
+                        <h3>Error displaying shows</h3>
+                        <p>Please refresh the page to try again.</p>
+                    </div>
+                `;
+            }
+        }
+    }
+
+    setupComedianTooltips() {
+        try {
+            const comedians = document.querySelectorAll('.comedian');
+            comedians.forEach(comedian => {
+                const bio = comedian.getAttribute('data-bio');
+                if (bio && bio !== 'No bio available') {
+                    comedian.style.cursor = 'help';
+                    comedian.setAttribute('aria-label', bio);
+                    comedian.setAttribute('role', 'button');
+                    comedian.setAttribute('tabindex', '0');
+
+                    // Create tooltip element
+                    const tooltip = document.createElement('div');
+                    tooltip.className = 'comedian-tooltip';
+                    tooltip.textContent = bio;
+                    tooltip.setAttribute('role', 'tooltip');
+                    tooltip.setAttribute('aria-hidden', 'true');
+                    document.body.appendChild(tooltip);
+
+                    // Position tooltip on hover/focus
+                    const showTooltip = (e) => {
+                        try {
+                            const rect = comedian.getBoundingClientRect();
+                            const tooltipRect = tooltip.getBoundingClientRect();
+                            const viewportWidth = window.innerWidth;
+                            const viewportHeight = window.innerHeight;
+
+                            let left = rect.left + (rect.width / 2);
+                            let top = rect.top - 10;
+
+                            // Adjust horizontal position if tooltip would go off-screen
+                            if (left - tooltipRect.width / 2 < 10) {
+                                left = rect.left;
+                            } else if (left + tooltipRect.width / 2 > viewportWidth - 10) {
+                                left = rect.right;
+                            }
+
+                            // Adjust vertical position if tooltip would go off top of screen
+                            if (top - tooltipRect.height < 10) {
+                                top = rect.bottom + 10;
+                                tooltip.style.transform = 'translate(-50%, 0) translateY(5px)';
+                                tooltip.setAttribute('data-position', 'below');
+                            } else {
+                                tooltip.style.transform = 'translate(-50%, -100%) translateY(0)';
+                                tooltip.removeAttribute('data-position');
+                            }
+
+                            tooltip.style.position = 'absolute';
+                            tooltip.style.left = left + 'px';
+                            tooltip.style.top = top + 'px';
+                            tooltip.classList.add('visible');
+                            tooltip.setAttribute('aria-hidden', 'false');
+                        } catch (error) {
+                            console.error('Error positioning tooltip:', error);
+                        }
+                    };
+
+                    const hideTooltip = () => {
+                        tooltip.classList.remove('visible');
+                        tooltip.setAttribute('aria-hidden', 'true');
+                    };
+
+                    comedian.addEventListener('mouseenter', showTooltip);
+                    comedian.addEventListener('focus', showTooltip);
+                    comedian.addEventListener('mouseleave', hideTooltip);
+                    comedian.addEventListener('blur', hideTooltip);
+
+                    // Keyboard support
+                    comedian.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            showTooltip(e);
+                        }
+                    });
+
+                    // Store tooltip reference for cleanup
+                    comedian._tooltip = tooltip;
+                }
+            });
+        } catch (error) {
+            console.warn('Tooltip setup failed:', error);
+        }
+    }
+
+    renderDateGroup(date, shows) {
+        try {
+            const formattedDate = this.formatDateForDisplay(date);
+            const showCards = shows.map(show => this.createShowCard(show)).join('');
+
+            return `
+                <div class="date-section" role="region" aria-label="Shows for ${formattedDate}">
+                    <h2 class="date-header">${formattedDate}</h2>
+                    <div class="shows-grid" role="list" aria-label="Shows for ${formattedDate}">
+                        ${showCards}
+                    </div>
+                </div>
+            `;
+        } catch (error) {
+            console.warn('Date group rendering failed:', error);
+            return `
+                <div class="date-section">
+                    <h2 class="date-header">${date}</h2>
+                    <div class="shows-grid">
+                        ${shows.map(show => `<div class="show-card">${show.time} - ${show.location}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    createShowCard(show) {
+        try {
+            const comedians = show.comedians || [];
+            const comedianTags = comedians.map(comedian => {
+                const name = typeof comedian === 'string' ? comedian : comedian.name;
+                const bio = typeof comedian === 'string' 
+                    ? 'No bio available' 
+                    : (comedian.bio || 'No bio available');
+
+                return `<span class="comedian" data-bio="${bio.replace(/"/g, '&quot;')}" 
+                               aria-label="Comedian: ${name}" 
+                               role="button" 
+                               tabindex="0">${name}</span>`;
+            }).join('');
+
+            // Ensure proper location display
+            let locationDisplay = show.location || show.venue || 'Unknown Location';
+            const locationLower = locationDisplay.toLowerCase();
+
+            if (locationLower === 'main location' || locationLower === 'main' ||
+                locationLower === 'cellar' || locationLower === 'the cellar' ||
+                locationLower === 'main stage' || locationLower === 'main room') {
+                locationDisplay = 'Comedy Cellar (MacDougal St)';
+            } else if (locationLower === 'fat black' && !locationLower.includes('pussy cat')) {
+                locationDisplay = 'Fat Black Pussy Cat';
+            } else if (locationLower === 'village' && !locationLower.includes('underground')) {
+                locationDisplay = 'Village Underground';
+            }
+
+            // Handle date formatting with fallback
+            let formattedDate;
+            try {
+                formattedDate = this.formatDateForDisplay(show.displayDate || show.date);
+            } catch (error) {
+                formattedDate = show.displayDate || show.date;
+            }
+
+            return `
+                <article class="show-card" 
+                         role="listitem" 
+                         aria-label="Comedy show at ${show.time}"
+                         tabindex="0">
+                    <div class="show-header">
+                        <div class="show-date">${formattedDate}</div>
+                        <div class="show-time">${show.time}</div>
+                    </div>
+
+                    <div class="show-location">
+                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                        <span>${locationDisplay}</span>
+                    </div>
+
+                    ${comedianTags ? `<div class="comedians-list" role="list" aria-label="Comedians performing">${comedianTags}</div>` : ''}
+
+                    <a href="${show.reservationUrl}" 
+                       class="reservation-btn" 
+                       target="_blank" 
+                       rel="noopener noreferrer"
+                       aria-label="Make reservation for ${show.time} show at ${locationDisplay}">
+                        Reserve Seats
+                        <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                    </a>
+                </article>
+            `;
+        } catch (error) {
+            console.warn('Show card creation failed:', error);
+            return `
+                <div class="show-card">
+                    <div class="show-header">
+                        <div class="show-date">${show.date || 'Unknown Date'}</div>
+                        <div class="show-time">${show.time || 'Unknown Time'}</div>
+                    </div>
+                    <div class="show-location">${show.location || 'Unknown Location'}</div>
+                </div>
+            `;
+        }
+    }
+
+    formatDate(dateString) {
+        try {
+            const date = new Date(dateString + 'T00:00:00');
+            return date.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        } catch (error) {
+            console.warn('Date formatting failed:', error);
+            return dateString;
+        }
+    }
+
+    formatTime(date) {
+        try {
+            return new Intl.DateTimeFormat('en-US', {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            }).format(date);
+        } catch (error) {
+            console.warn('Time formatting failed:', error);
+            return date.toString();
+        }
+    }
+
+    showLoading(show) {
+        try {
+            const loadingEl = document.getElementById('loading');
+            if (loadingEl) {
+                loadingEl.style.display = show ? 'block' : 'none';
+            }
+        } catch (error) {
+            console.warn('Loading display failed:', error);
+        }
+    }
+
+    showError(message) {
+        try {
+            const errorDiv = document.getElementById('error');
+            const errorMessageEl = document.getElementById('errorMessage');
+
+            if (errorDiv && errorMessageEl) {
+                errorMessageEl.innerHTML = `
+                    <h3>⚠️ Unable to Load Comedy Cellar Data</h3>
+                    <p>${message}</p>
+                    <p>The scraper is currently unable to fetch real lineup data from Comedy Cellar's website. This could be due to:</p>
+                    <ul>
+                        <li>Website changes or maintenance</li>
+                        <li>Rate limiting or blocking</li>
+                        <li>Network connectivity issues</li>
+                    </ul>
+                    <p>Please try refreshing the page in a few minutes.</p>
+                `;
+                errorDiv.style.display = 'block';
+            }
+        } catch (error) {
+            console.warn('Error display failed:', error);
+        }
+    }
+
+    hideError() {
+        try {
+            const errorDiv = document.getElementById('error');
+            if (errorDiv) {
+                errorDiv.style.display = 'none';
+            }
+        } catch (error) {
+            console.warn('Error hiding failed:', error);
+        }
+    }
+}
+
+// Initialize the enhanced app when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    try {
+        window.comedyCellarApp = new EnhancedComedyCellarApp();
+    } catch (error) {
+        console.error('Failed to initialize enhanced app:', error);
+        // Fallback to basic functionality
+        console.log('Falling back to basic functionality...');
+        
+        // Try to load the original script as fallback
+        try {
+            const script = document.createElement('script');
+            script.src = 'script.js';
+            script.onerror = () => {
+                console.error('Failed to load fallback script');
+                // Show a basic error message to the user
+                document.body.innerHTML = `
+                    <div style="padding: 20px; text-align: center; font-family: Arial, sans-serif;">
+                        <h1>Comedy Cellar Lineup</h1>
+                        <p>Sorry, there was an error loading the application.</p>
+                        <p>Please refresh the page to try again.</p>
+                    </div>
+                `;
+            };
+            document.head.appendChild(script);
+        } catch (fallbackError) {
+            console.error('Fallback script loading failed:', fallbackError);
+        }
+    }
+});

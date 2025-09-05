@@ -1,0 +1,204 @@
+/**
+ * Show Model - Represents a comedy show with enhanced data structure
+ */
+class Show {
+    constructor(data) {
+        this.id = this.generateId(data);
+        this.date = data.date;
+        this.displayDate = data.displayDate || data.date;
+        this.time = data.time;
+        this.venue = data.venue;
+        this.location = data.location;
+        this.city = data.city;
+        this.cityCode = data.cityCode;
+        this.comedians = this.normalizeComedians(data.comedians || []);
+        this.reservationUrl = data.reservationUrl;
+        this.createdAt = data.createdAt || new Date().toISOString();
+        this.updatedAt = new Date().toISOString();
+    }
+
+    /**
+     * Generate unique ID for the show
+     */
+    generateId(data) {
+        const dateStr = data.date || '';
+        const timeStr = (data.time || '').replace(/[^\w]/g, '');
+        const venueStr = (data.venue || '').replace(/[^\w]/g, '');
+        return `${dateStr}-${timeStr}-${venueStr}`.toLowerCase();
+    }
+
+    /**
+     * Normalize comedians array to ensure consistent structure
+     */
+    normalizeComedians(comedians) {
+        return comedians.map(comedian => {
+            if (typeof comedian === 'string') {
+                return {
+                    name: comedian,
+                    bio: 'No bio available',
+                    website: null,
+                    socialMedia: []
+                };
+            }
+            return {
+                name: comedian.name || 'Unknown',
+                bio: comedian.bio || 'No bio available',
+                website: comedian.website || null,
+                socialMedia: comedian.socialMedia || []
+            };
+        });
+    }
+
+    /**
+     * Get searchable text for filtering
+     */
+    get searchableText() {
+        const comedianNames = this.comedians.map(c => c.name).join(' ');
+        const comedianBios = this.comedians.map(c => c.bio).join(' ');
+        return [
+            this.venue,
+            this.location,
+            this.city,
+            comedianNames,
+            comedianBios
+        ].join(' ').toLowerCase();
+    }
+
+    /**
+     * Get time in 24-hour format for sorting
+     */
+    get time24Hour() {
+        return this.convertTo24Hour(this.time);
+    }
+
+    /**
+     * Convert 12-hour time to 24-hour format
+     */
+    convertTo24Hour(time12h) {
+        try {
+            const match = time12h.match(/(\d{1,2}):?(\d{0,2})\s*(am|pm)/i);
+            if (!match) return '00:00';
+
+            let hours = parseInt(match[1]);
+            const minutes = match[2] || '00';
+            const ampm = match[3].toLowerCase();
+
+            if (ampm === 'pm' && hours < 12) {
+                hours += 12;
+            } else if (ampm === 'am' && hours === 12) {
+                hours = 0;
+            }
+
+            return `${hours.toString().padStart(2, '0')}:${minutes.padStart(2, '0')}`;
+        } catch (error) {
+            return '00:00';
+        }
+    }
+
+    /**
+     * Get hour for time-based filtering
+     */
+    get hour() {
+        const time24 = this.time24Hour;
+        return parseInt(time24.split(':')[0]);
+    }
+
+    /**
+     * Get time period (morning, afternoon, evening, late)
+     */
+    get timePeriod() {
+        const hour = this.hour;
+        if (hour >= 6 && hour < 12) return 'morning';
+        if (hour >= 12 && hour < 17) return 'afternoon';
+        if (hour >= 17 && hour < 24) return 'evening';
+        return 'late';
+    }
+
+    /**
+     * Check if show is today
+     */
+    get isToday() {
+        const today = new Date().toISOString().split('T')[0];
+        return this.displayDate === today;
+    }
+
+    /**
+     * Check if show is tomorrow
+     */
+    get isTomorrow() {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        return this.displayDate === tomorrow.toISOString().split('T')[0];
+    }
+
+    /**
+     * Get formatted date string
+     */
+    getFormattedDate() {
+        const date = new Date(this.displayDate + 'T00:00:00');
+        return date.toLocaleDateString('en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+    }
+
+    /**
+     * Get short formatted date string
+     */
+    getShortFormattedDate() {
+        const date = new Date(this.displayDate + 'T00:00:00');
+        return date.toLocaleDateString('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric'
+        });
+    }
+
+    /**
+     * Serialize show data for storage
+     */
+    toJSON() {
+        return {
+            id: this.id,
+            date: this.date,
+            displayDate: this.displayDate,
+            time: this.time,
+            venue: this.venue,
+            location: this.location,
+            city: this.city,
+            cityCode: this.cityCode,
+            comedians: this.comedians,
+            reservationUrl: this.reservationUrl,
+            createdAt: this.createdAt,
+            updatedAt: this.updatedAt
+        };
+    }
+
+    /**
+     * Create Show instance from JSON data
+     */
+    static fromJSON(data) {
+        return new Show(data);
+    }
+
+    /**
+     * Compare shows for sorting
+     */
+    static compare(a, b) {
+        // First by date
+        const dateCompare = a.displayDate.localeCompare(b.displayDate);
+        if (dateCompare !== 0) return dateCompare;
+
+        // Then by time
+        return a.time24Hour.localeCompare(b.time24Hour);
+    }
+}
+
+// Export for use in other modules
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = Show;
+}
+
+
