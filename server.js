@@ -11,6 +11,7 @@ const ComprehensiveComedyCellarScraper = require('./comprehensive-scraper');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const WEBSOCKET_PORT = process.env.WEBSOCKET_PORT || 8080;
 
 // Middleware
 app.use(helmet({
@@ -38,7 +39,7 @@ let lineupCache = {
 };
 
 // WebSocket server
-const wss = new WebSocket.Server({ port: 8080 });
+const wss = new WebSocket.Server({ port: WEBSOCKET_PORT });
 const connectedClients = new Set();
 
 // Analytics storage
@@ -284,6 +285,7 @@ cron.schedule('*/5 * * * *', async () => {
 // Start server
 app.listen(PORT, () => {
     console.log(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
+    console.log(`WebSocket server running on port ${WEBSOCKET_PORT}`);
     console.log('Initial data fetch...');
     
     // Initial data fetch

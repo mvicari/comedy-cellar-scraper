@@ -18,7 +18,10 @@ class EnhancedComedyCellarApp {
             this.apiClient = new APIClient();
             this.search = new ShowSearch();
             this.analytics = new Analytics();
-            this.wsClient = new WebSocketClient('ws://localhost:8080');
+            // Use environment-appropriate WebSocket URL
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsHost = window.location.hostname === 'localhost' ? 'localhost:8080' : window.location.host;
+            this.wsClient = new WebSocketClient(`${wsProtocol}//${wsHost}`);
         } catch (error) {
             console.warn('Some enhanced features not available:', error);
             // Fallback to basic fetch for API calls
