@@ -869,7 +869,7 @@ function mergeAPIDataWithWebData(apiData, webData) {
             webShowMap.set(key, show);
         });
         
-        // Merge API data into web shows
+        // Merge API data into web shows (only merge, don't add new shows)
         let mergedCount = 0;
         apiShows.forEach(apiShow => {
             const key = `${apiShow.date}_${apiShow.time}`;
@@ -887,11 +887,9 @@ function mergeAPIDataWithWebData(apiData, webData) {
                 webShow.dataSource = 'api';
                 webShow.lastUpdated = apiShow.lastUpdated;
                 mergedCount++;
-            } else {
-                // Add new API show if not found in web data
-                mergedShows.push(apiShow);
-                mergedCount++;
             }
+            // Don't add new API shows that don't exist in web data
+            // This prevents stale/incorrect API data from appearing
         });
         
         console.log(`✅ Successfully merged ${mergedCount} API shows with web data`);
