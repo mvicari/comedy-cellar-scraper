@@ -383,29 +383,26 @@ body {
 
 /* Special Show Styling */
 .special-show {
-    background: linear-gradient(135deg, #ffd700, #ffb347);
-    color: #2d3748;
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.3), rgba(255, 179, 71, 0.3));
+    color: var(--text-light);
     padding: 0.5rem 1rem;
     margin: 0.25rem 0.25rem 0.25rem 0;
     border-radius: 16px;
     display: inline-block;
     font-size: 0.9rem;
     font-weight: 600;
-    border: 2px solid #ffd700;
+    border: 1px solid rgba(255, 215, 0, 0.5);
     transition: var(--transition);
     cursor: help;
     position: relative;
+    backdrop-filter: blur(10px);
 }
 
 .special-show:hover {
-    background: linear-gradient(135deg, #ffed4e, #ffc947);
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.4), rgba(255, 179, 71, 0.4));
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
-}
-
-.special-show::before {
-    content: '✨';
-    margin-right: 0.5rem;
+    box-shadow: 0 4px 12px rgba(255, 215, 0, 0.2);
+    border-color: rgba(255, 215, 0, 0.7);
 }
 
 /* Comedian Tooltips */
