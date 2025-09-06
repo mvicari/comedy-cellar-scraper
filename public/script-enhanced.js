@@ -785,7 +785,21 @@ class EnhancedComedyCellarApp {
             // Check if this is a special show
             if (show.isSpecialShow && show.showTitle) {
                 // Special show - display show title with description on hover
-                const description = show.showDescription || 'Special show with surprise performers';
+                let description = show.showDescription || 'Special show with surprise performers';
+                
+                // Ensure we have a good description for special shows
+                if (!description || description === 'No bio available') {
+                    if (show.showTitle.toLowerCase().includes('work in progress')) {
+                        description = 'A show with a secret headliner!';
+                    } else if (show.showTitle.toLowerCase().includes('secret')) {
+                        description = 'A special show featuring surprise performers!';
+                    } else if (show.showTitle.toLowerCase().includes('guest')) {
+                        description = 'A special show with guest performers!';
+                    } else {
+                        description = 'Special show with surprise performers!';
+                    }
+                }
+                
                 performerContent = `<span class="special-show" data-bio="${description.replace(/"/g, '&quot;')}" 
                                            aria-label="Special Show: ${show.showTitle}" 
                                            role="button" 

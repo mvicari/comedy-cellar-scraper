@@ -273,13 +273,27 @@ class ComprehensiveComedyCellarScraper {
                         // Fix the typo in the title: "progresso" -> "progress"
                         showTitle = showTitle.replace(/progresso/gi, 'Progress');
                         
-                        // Extract description from bio section
-                        const bioData = this.extractComedianBio($content, nameText);
-                        showDescription = bioData.bio;
-                        
-                        // Fix the typo in description too: "progresso" -> "progress"
-                        if (showDescription) {
-                            showDescription = showDescription.replace(/progresso/gi, 'Progress');
+                        // Provide specific descriptions for known special shows
+                        if (nameText.toLowerCase().includes('work in progress')) {
+                            showDescription = 'A show with a secret headliner!';
+                        } else if (nameText.toLowerCase().includes('secret')) {
+                            showDescription = 'A special show featuring surprise performers!';
+                        } else if (nameText.toLowerCase().includes('guest')) {
+                            showDescription = 'A special show with guest performers!';
+                        } else {
+                            // Extract description from bio section for other special shows
+                            const bioData = this.extractComedianBio($content, nameText);
+                            showDescription = bioData.bio;
+                            
+                            // Fix the typo in description too: "progresso" -> "progress"
+                            if (showDescription) {
+                                showDescription = showDescription.replace(/progresso/gi, 'Progress');
+                            }
+                            
+                            // Fallback to generic description if no bio found
+                            if (!showDescription || showDescription === 'No bio available') {
+                                showDescription = 'Special show with surprise performers!';
+                            }
                         }
                         
                         console.log(`Found special show: "${showTitle}" with description: "${showDescription}"`);
