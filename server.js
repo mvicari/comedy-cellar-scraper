@@ -786,6 +786,65 @@ async function scrapeLineupData() {
     }
 }
 
+// Function to merge API data with web scraped data
+function mergeAPIDataWithWebData(apiData, webData) {
+    try {
+        console.log('🔄 Merging API data with web scraped data...');
+        
+        if (!apiData || !apiData.shows || !webData || !webData.shows) {
+            console.log('⚠️ Missing data for merge, returning web data');
+            return webData;
+        }
+        
+        const mergedShows = [...webData.shows];
+        const apiShows = apiData.shows;
+        
+        // Create a map of web shows by date and time for quick lookup
+        const webShowMap = new Map();
+        mergedShows.forEach(show => {
+            const key = `${show.date}_${show.time}`;
+            webShowMap.set(key, show);
+        });
+        
+        // Merge API data into web shows
+        let mergedCount = 0;
+        apiShows.forEach(apiShow => {
+            const key = `${apiShow.date}_${apiShow.time}`;
+            const webShow = webShowMap.get(key);
+            
+            if (webShow) {
+                // Merge API data into existing web show
+                webShow.cover = apiShow.cover;
+                webShow.coverPrice = apiShow.coverPrice;
+                webShow.available = apiShow.available;
+                webShow.max = apiShow.max;
+                webShow.soldout = apiShow.soldout;
+                webShow.note = apiShow.note;
+                webShow.roomId = apiShow.roomId;
+                webShow.dataSource = 'api';
+                webShow.lastUpdated = apiShow.lastUpdated;
+                mergedCount++;
+            } else {
+                // Add new API show if not found in web data
+                mergedShows.push(apiShow);
+                mergedCount++;
+            }
+        });
+        
+        console.log(`✅ Successfully merged ${mergedCount} API shows with web data`);
+        
+        return {
+            ...webData,
+            shows: mergedShows,
+            lastUpdated: new Date().toISOString()
+        };
+        
+    } catch (error) {
+        console.error('❌ Error merging API data:', error);
+        return webData; // Return web data as fallback
+    }
+}
+
 
 // API Routes
 app.get('/api/stats', (req, res) => {
@@ -823,25 +882,36 @@ app.get('/api/lineup', async (req, res) => {
         if (!lineupCache.data || cacheAge > lineupCache.cacheTimeSeconds) {
             console.log('Cache expired or empty, fetching new data...');
             
-            // Try the new Comedy Cellar API first
-            let newData = null;
+            // Try the new Comedy Cellar API first for specific dates
+            let apiData = null;
             if (date) {
                 console.log(`Fetching data from Comedy Cellar API for date: ${date}`);
-                newData = await comedyCellarAPI.getShowsForDate(date);
+                apiData = await comedyCellarAPI.getShowsForDate(date);
             }
             
-            // Fallback to scraping if API fails or no specific date requested
-            if (!newData) {
-                console.log('Falling back to web scraping...');
-                newData = await scrapeLineupData();
+            // Always get web scraped data for comprehensive coverage
+            console.log('Fetching comprehensive data via web scraping...');
+            const webData = await scrapeLineupData();
+            
+            // Merge API data with web scraped data
+            let mergedData = webData;
+            if (apiData && webData) {
+                console.log('Merging API data with web scraped data...');
+                mergedData = mergeAPIDataWithWebData(apiData, webData);
+            } else if (apiData && !webData) {
+                console.log('Using API data only (web scraping failed)');
+                mergedData = apiData;
+            } else if (!apiData && webData) {
+                console.log('Using web scraped data only (API failed)');
+                mergedData = webData;
             }
             
-            if (newData) {
-                lineupCache.data = newData;
+            if (mergedData) {
+                lineupCache.data = mergedData;
                 lineupCache.lastUpdated = now.toISOString();
                 
                 // Broadcast update to WebSocket clients
-                broadcastToClients('lineup_update', newData);
+                broadcastToClients('lineup_update', mergedData);
             }
         }
         
@@ -954,11 +1024,51 @@ app.get('/', (req, res) => {
 // Schedule data refresh every 5 minutes
 cron.schedule('*/5 * * * *', async () => {
     console.log('Scheduled data refresh...');
-    const newData = await scrapeLineupData();
-    if (newData) {
-        lineupCache.data = newData;
+    
+    // Get web scraped data for comprehensive coverage
+    const webData = await scrapeLineupData();
+    
+    // Try to get API data for today and tomorrow
+    const today = new Date().toISOString().split('T')[0];
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    
+    let apiData = null;
+    try {
+        console.log(`Fetching API data for ${today} and ${tomorrow}...`);
+        const [todayData, tomorrowData] = await Promise.all([
+            comedyCellarAPI.getShowsForDate(today),
+            comedyCellarAPI.getShowsForDate(tomorrow)
+        ]);
+        
+        // Combine API data from multiple dates
+        if (todayData || tomorrowData) {
+            apiData = {
+                shows: [
+                    ...(todayData?.shows || []),
+                    ...(tomorrowData?.shows || [])
+                ],
+                lastUpdated: new Date().toISOString()
+            };
+        }
+    } catch (error) {
+        console.warn('API data fetch failed during scheduled refresh:', error.message);
+    }
+    
+    // Merge data if both sources available
+    let finalData = webData;
+    if (apiData && webData) {
+        finalData = mergeAPIDataWithWebData(apiData, webData);
+    } else if (apiData && !webData) {
+        finalData = apiData;
+    }
+    
+    if (finalData) {
+        lineupCache.data = finalData;
         lineupCache.lastUpdated = new Date().toISOString();
         console.log('Data refreshed successfully');
+        
+        // Broadcast update to WebSocket clients
+        broadcastToClients('lineup_update', finalData);
     }
 });
 
@@ -1004,12 +1114,53 @@ const server = app.listen(PORT, () => {
         }
     });
     
-    // Initial data fetch
-    scrapeLineupData().then(data => {
-        if (data) {
-            lineupCache.data = data;
-            lineupCache.lastUpdated = new Date().toISOString();
-            console.log('Initial data loaded successfully');
+    // Initial data fetch with API integration
+    (async () => {
+        try {
+            // Get web scraped data for comprehensive coverage
+            const webData = await scrapeLineupData();
+            
+            // Try to get API data for today and tomorrow
+            const today = new Date().toISOString().split('T')[0];
+            const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+            
+            let apiData = null;
+            try {
+                console.log(`Fetching initial API data for ${today} and ${tomorrow}...`);
+                const [todayData, tomorrowData] = await Promise.all([
+                    comedyCellarAPI.getShowsForDate(today),
+                    comedyCellarAPI.getShowsForDate(tomorrow)
+                ]);
+                
+                // Combine API data from multiple dates
+                if (todayData || tomorrowData) {
+                    apiData = {
+                        shows: [
+                            ...(todayData?.shows || []),
+                            ...(tomorrowData?.shows || [])
+                        ],
+                        lastUpdated: new Date().toISOString()
+                    };
+                }
+            } catch (error) {
+                console.warn('Initial API data fetch failed:', error.message);
+            }
+            
+            // Merge data if both sources available
+            let finalData = webData;
+            if (apiData && webData) {
+                finalData = mergeAPIDataWithWebData(apiData, webData);
+            } else if (apiData && !webData) {
+                finalData = apiData;
+            }
+            
+            if (finalData) {
+                lineupCache.data = finalData;
+                lineupCache.lastUpdated = new Date().toISOString();
+                console.log('Initial data loaded successfully');
+            }
+        } catch (error) {
+            console.error('Initial data fetch failed:', error);
         }
-    });
+    })();
 });
