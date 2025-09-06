@@ -990,6 +990,16 @@ app.get('/api/lineup', async (req, res) => {
         
         let filteredShows = lineupCache.data.shows || [];
         
+        // Filter out shows without comedians (empty time slots)
+        filteredShows = filteredShows.filter(show => {
+            // Keep shows that have comedians OR are special shows with titles
+            const hasComedians = show.comedians && show.comedians.length > 0;
+            const isSpecialShowWithTitle = show.isSpecialShow && show.showTitle;
+            const hasValidNote = show.note && show.note.trim().length > 0;
+            
+            return hasComedians || isSpecialShowWithTitle || hasValidNote;
+        });
+        
         // Filter by date if provided
         if (date) {
             filteredShows = filteredShows.filter(show =>
