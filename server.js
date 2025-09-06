@@ -569,12 +569,12 @@ class ComedyCellarAPIClient {
                 time: time,
                 location: room.name,
                 city: room.code,
-                comedians: isSpecialShow ? [] : [], // Special shows don't have comedian lists
+                comedians: show.comedians || [], // Preserve comedian information
                 venue: room.code,
                 cityCode: room.code,
                 reservationUrl: `https://www.comedycellar.com/reservations-newyork/?showid=${show.id}`,
                 // Special show information
-                showTitle: isSpecialShow ? this.extractShowTitle(show.description) : null,
+                showTitle: isSpecialShow ? this.extractShowTitle(show) : null,
                 showDescription: isSpecialShow ? this.extractShowDescription(show) : null,
                 isSpecialShow: isSpecialShow,
                 // Rich API data - these are the key advantages of using the API
@@ -611,34 +611,90 @@ class ComedyCellarAPIClient {
         // Check if it's marked as special in the API
         if (show.special) return true;
         
-        // Check description for special show indicators
-        const description = show.description.toLowerCase();
-        const specialIndicators = [
-            'returns to',
-            'an hour with',
-            'presents',
-            'special',
-            'work in progress',
-            'secret',
-            'guest',
-            'new joke night',
-            'chemistry set',
-            'hot soup comedy'
-        ];
-        
-        // Also check if it has a note field (indicates special show with details)
+        // Check if it has a note field (indicates special show with details)
         const hasSpecialNote = show.note && show.note.length > 0;
         
-        return specialIndicators.some(indicator => description.includes(indicator)) || hasSpecialNote;
+        // Check note for special show indicators
+        if (hasSpecialNote) {
+            const note = show.note.toLowerCase();
+            const specialIndicators = [
+                'special',
+                'one-man show',
+                'one man show',
+                'returns to',
+                'an hour with',
+                'presents',
+                'work in progress',
+                'secret',
+                'guest',
+                'new joke night',
+                'chemistry set',
+                'hot soup comedy'
+            ];
+            
+            if (specialIndicators.some(indicator => note.includes(indicator))) {
+                return true;
+            }
+        }
+        
+        // Check if it's a single comedian show (likely a special show)
+        if (show.comedians && show.comedians.length === 1) {
+            return true;
+        }
+        
+        return false;
     }
 
-    extractShowTitle(description) {
-        // Extract the show title from the description
-        // Examples: "7pm Colin Quinn Returns to The CQ Room" -> "Colin Quinn Returns to The CQ Room"
-        // "10:30 An Hour With Louis Katz" -> "An Hour With Louis Katz"
+    extractShowTitle(show) {
+        // Extract the show title from the show data
+        // For special shows, we need to construct the title from available information
         
-        const timePattern = /^\d{1,2}:\d{2}\s*(am|pm)?\s*/i;
-        return description.replace(timePattern, '').trim();
+        console.log('🎯 extractShowTitle called for show:', {
+            id: show.id,
+            comedians: show.comedians?.length,
+            note: show.note?.substring(0, 100) + '...'
+        });
+        
+        // If there's a note with special show information, try to extract from it
+        if (show.note) {
+            const note = show.note.toLowerCase();
+            
+            // Check for specific patterns in the note
+            if (note.includes('one-man show') || note.includes('one man show')) {
+                // This is a one-man show, construct title from comedian name
+                if (show.comedians && show.comedians.length === 1) {
+                    const comedianName = show.comedians[0].name;
+                    console.log('🎯 Creating title for one-man show:', `An Hour with ${comedianName}`);
+                    return `An Hour with ${comedianName}`;
+                }
+            }
+            
+            // Check for other special show patterns
+            if (note.includes('work in progress')) {
+                console.log('🎯 Creating title for work in progress show');
+                return 'Work In Progress Show';
+            }
+            
+            if (note.includes('secret')) {
+                console.log('🎯 Creating title for secret show');
+                return 'Secret Show';
+            }
+            
+            if (note.includes('guest')) {
+                console.log('🎯 Creating title for guest show');
+                return 'Guest Show';
+            }
+        }
+        
+        // If it's a single comedian show, create a title
+        if (show.comedians && show.comedians.length === 1) {
+            const comedianName = show.comedians[0].name;
+            console.log('🎯 Creating title for single comedian show:', `An Hour with ${comedianName}`);
+            return `An Hour with ${comedianName}`;
+        }
+        
+        console.log('🎯 No title extracted for show');
+        return null;
     }
 
     extractShowDescription(show) {
@@ -886,6 +942,14 @@ function mergeAPIDataWithWebData(apiData, webData) {
                 webShow.roomId = apiShow.roomId;
                 webShow.dataSource = 'api';
                 webShow.lastUpdated = apiShow.lastUpdated;
+                
+                // Merge special show information from API
+                if (apiShow.isSpecialShow) {
+                    webShow.isSpecialShow = apiShow.isSpecialShow;
+                    webShow.showTitle = apiShow.showTitle;
+                    webShow.showDescription = apiShow.showDescription;
+                }
+                
                 mergedCount++;
             }
             // Don't add new API shows that don't exist in web data
