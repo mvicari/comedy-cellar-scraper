@@ -45,38 +45,7 @@ const connectedClients = new Set();
 // Analytics storage
 const analyticsData = [];
 
-// WebSocket connection handling
-wss.on('connection', (ws) => {
-    console.log('WebSocket client connected');
-    connectedClients.add(ws);
-    
-    ws.on('message', (message) => {
-        try {
-            const data = JSON.parse(message);
-            handleWebSocketMessage(ws, data);
-        } catch (error) {
-            console.error('WebSocket message error:', error);
-        }
-    });
-    
-    ws.on('close', () => {
-        console.log('WebSocket client disconnected');
-        connectedClients.delete(ws);
-    });
-    
-    ws.on('error', (error) => {
-        console.error('WebSocket error:', error);
-        connectedClients.delete(ws);
-    });
-    
-    // Send initial lineup data
-    if (lineupCache.data) {
-        ws.send(JSON.stringify({
-            type: 'lineup_update',
-            payload: lineupCache.data
-        }));
-    }
-});
+// WebSocket connection handling will be set up after server starts
 
 // Handle WebSocket messages
 function handleWebSocketMessage(ws, data) {
@@ -290,6 +259,39 @@ const server = app.listen(PORT, () => {
     // Initialize WebSocket server on the same port
     wss = new WebSocket.Server({ server });
     console.log(`WebSocket server running on same port as HTTP server`);
+    
+    // Set up WebSocket connection handling
+    wss.on('connection', (ws) => {
+        console.log('WebSocket client connected');
+        connectedClients.add(ws);
+        
+        ws.on('message', (message) => {
+            try {
+                const data = JSON.parse(message);
+                handleWebSocketMessage(ws, data);
+            } catch (error) {
+                console.error('WebSocket message error:', error);
+            }
+        });
+        
+        ws.on('close', () => {
+            console.log('WebSocket client disconnected');
+            connectedClients.delete(ws);
+        });
+        
+        ws.on('error', (error) => {
+            console.error('WebSocket error:', error);
+            connectedClients.delete(ws);
+        });
+        
+        // Send initial lineup data
+        if (lineupCache.data) {
+            ws.send(JSON.stringify({
+                type: 'lineup_update',
+                payload: lineupCache.data
+            }));
+        }
+    });
     
     // Initial data fetch
     scrapeLineupData().then(data => {
