@@ -9,6 +9,171 @@ const helmet = require('helmet');
 const WebSocket = require('ws');
 const ComprehensiveComedyCellarScraper = require('./comprehensive-scraper');
 
+// Comedy Cellar API Client
+class ComedyCellarAPIClient {
+    constructor() {
+        this.baseURL = 'https://www.comedycellar.com/reservations/api';
+        this.headers = {
+            'Content-Type': 'application/json',
+            'Accept': '*/*',
+            'Accept-Encoding': 'gzip, deflate, br, zstd',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Origin': 'https://www.comedycellar.com',
+            'Referer': 'https://www.comedycellar.com/reservations-newyork/',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36'
+        };
+    }
+
+    async getShowsForDate(date) {
+        try {
+            console.log(`Attempting to fetch shows for date: ${date}`);
+            console.log(`API URL: ${this.baseURL}/getShows`);
+            
+            const response = await axios.post(`${this.baseURL}/getShows`, {
+                date: date
+            }, {
+                headers: this.headers,
+                timeout: 10000
+            });
+
+            console.log('API Response status:', response.status);
+            console.log('API Response data:', JSON.stringify(response.data, null, 2));
+
+            if (response.data && response.data.message === 'Ok' && response.data.data) {
+                const transformedData = this.transformAPIData(response.data.data);
+                console.log('Transformed data:', JSON.stringify(transformedData, null, 2));
+                return transformedData;
+            }
+            console.log('API response did not contain expected data structure');
+            return null;
+        } catch (error) {
+            console.error('Error fetching shows from Comedy Cellar API:', error.message);
+            if (error.response) {
+                console.error('Response status:', error.response.status);
+                console.error('Response data:', error.response.data);
+            }
+            return null;
+        }
+    }
+
+    transformAPIData(apiData) {
+        const shows = [];
+        const showInfo = apiData.showInfo;
+        
+        if (!showInfo || !showInfo.shows) {
+            return { shows: [], locations: {}, lastUpdated: new Date().toISOString(), totalShows: 0 };
+        }
+
+        const roomMapping = {
+            1: { name: 'Comedy Cellar (MacDougal St)', code: 'macdougal' },
+            2: { name: 'Village Underground', code: 'villageunderground' },
+            3: { name: 'Fat Black Pussy Cat', code: 'fatblackpussycat' }
+        };
+
+        showInfo.shows.forEach(show => {
+            const room = roomMapping[show.roomId] || roomMapping[1];
+            const time = this.formatTime(show.time);
+            
+            // Determine if this is a special show
+            const isSpecialShow = this.detectSpecialShow(show);
+            
+            const transformedShow = {
+                id: show.id,
+                date: showInfo.date,
+                displayDate: showInfo.date,
+                time: time,
+                location: room.name,
+                city: room.code,
+                comedians: isSpecialShow ? [] : [], // Special shows don't have comedian lists
+                venue: room.code,
+                cityCode: room.code,
+                reservationUrl: `https://www.comedycellar.com/reservations-newyork/?showid=${show.id}`,
+                // Special show information
+                showTitle: isSpecialShow ? this.extractShowTitle(show.description) : null,
+                showDescription: isSpecialShow ? this.extractShowDescription(show) : null,
+                isSpecialShow: isSpecialShow,
+                // Additional API data
+                cover: show.cover,
+                available: show.available,
+                max: show.max,
+                soldout: show.soldout,
+                note: show.note,
+                timestamp: show.timestamp
+            };
+
+            shows.push(transformedShow);
+        });
+
+        return {
+            shows: shows,
+            locations: {
+                macdougal: 'Comedy Cellar (MacDougal St)',
+                fatblackpussycat: 'Fat Black Pussy Cat',
+                villageunderground: 'Village Underground'
+            },
+            lastUpdated: new Date().toISOString(),
+            totalShows: shows.length
+        };
+    }
+
+    detectSpecialShow(show) {
+        // Check if it's marked as special in the API
+        if (show.special) return true;
+        
+        // Check description for special show indicators
+        const description = show.description.toLowerCase();
+        const specialIndicators = [
+            'returns to',
+            'an hour with',
+            'presents',
+            'special',
+            'work in progress',
+            'secret',
+            'guest'
+        ];
+        
+        return specialIndicators.some(indicator => description.includes(indicator));
+    }
+
+    extractShowTitle(description) {
+        // Extract the show title from the description
+        // Examples: "7pm Colin Quinn Returns to The CQ Room" -> "Colin Quinn Returns to The CQ Room"
+        // "10:30 An Hour With Louis Katz" -> "An Hour With Louis Katz"
+        
+        const timePattern = /^\d{1,2}:\d{2}\s*(am|pm)?\s*/i;
+        return description.replace(timePattern, '').trim();
+    }
+
+    extractShowDescription(show) {
+        // Use the note field if available, otherwise generate based on show type
+        if (show.note) {
+            return show.note.replace(/IMPORTANT MESSAGE ABOUT THIS SHOW:\n\n/, '').trim();
+        }
+        
+        const description = show.description.toLowerCase();
+        if (description.includes('returns to')) {
+            return 'A special return performance!';
+        } else if (description.includes('an hour with')) {
+            return 'A special one-hour performance!';
+        } else if (description.includes('work in progress')) {
+            return 'A show with a secret headliner!';
+        } else if (description.includes('presents')) {
+            return 'A special presentation!';
+        } else {
+            return 'Special show with surprise performers!';
+        }
+    }
+
+    formatTime(timeString) {
+        // Convert "19:00:00" to "7:00 pm"
+        const [hours, minutes] = timeString.split(':');
+        const hour = parseInt(hours);
+        const ampm = hour >= 12 ? 'pm' : 'am';
+        const displayHour = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+        return `${displayHour}:${minutes} ${ampm}`;
+    }
+}
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 const WEBSOCKET_PORT = process.env.WEBSOCKET_PORT || 8080;
@@ -30,6 +195,9 @@ app.use(compression());
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static('public'));
+
+// Initialize API client
+const comedyCellarAPI = new ComedyCellarAPIClient();
 
 // In-memory cache for lineup data
 let lineupCache = {
@@ -124,7 +292,20 @@ app.get('/api/lineup', async (req, res) => {
         
         if (!lineupCache.data || cacheAge > lineupCache.cacheTimeSeconds) {
             console.log('Cache expired or empty, fetching new data...');
-            const newData = await scrapeLineupData();
+            
+            // Try the new Comedy Cellar API first
+            let newData = null;
+            if (date) {
+                console.log(`Fetching data from Comedy Cellar API for date: ${date}`);
+                newData = await comedyCellarAPI.getShowsForDate(date);
+            }
+            
+            // Fallback to scraping if API fails or no specific date requested
+            if (!newData) {
+                console.log('Falling back to web scraping...');
+                newData = await scrapeLineupData();
+            }
+            
             if (newData) {
                 lineupCache.data = newData;
                 lineupCache.lastUpdated = now.toISOString();
