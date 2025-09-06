@@ -75,6 +75,20 @@ class ComedyCellarAPIClient {
             successCount: 0,
             successThreshold: 3
         };
+        
+        // Fallback optimization
+        this.fallbackOptimizer = {
+            dateSuccessRate: new Map(), // Track success rate per date
+            lastFallbackTime: null,
+            fallbackCooldown: 60000, // 1 minute cooldown between fallbacks
+            qualityThreshold: 0.8, // 80% quality threshold for API data
+            hybridMode: false, // Whether to use hybrid API + web scraping
+            dataComparison: {
+                apiDataQuality: 0,
+                webScrapingQuality: 0,
+                lastComparison: null
+            }
+        };
     }
 
     async getShowsForDate(date, retryCount = 0) {
@@ -84,9 +98,9 @@ class ComedyCellarAPIClient {
         try {
             console.log(`Attempting to fetch shows from Comedy Cellar API for date: ${date} (attempt ${retryCount + 1}/${maxRetries + 1})`);
             
-            // Check circuit breaker
-            if (!this.canMakeRequest()) {
-                console.log('🚨 Circuit breaker is OPEN, skipping API request');
+            // Check if we should attempt API (fallback optimization)
+            if (!this.shouldAttemptAPI(date)) {
+                console.log('📊 Fallback optimizer suggests skipping API attempt');
                 return null;
             }
             
@@ -196,6 +210,9 @@ class ComedyCellarAPIClient {
                         this.updateRateLimitDelay(true);
                         this.recordRequestResult(true);
                         
+                        // Update fallback optimizer on success
+                        this.updateDateSuccessRate(date, true);
+                        
                         return this.transformAPIData(response.data.data);
             } else if (response.status === 500 && retryCount < maxRetries) {
                 // Rate limiting or server error - retry with exponential backoff
@@ -216,6 +233,10 @@ class ComedyCellarAPIClient {
                         // Update rate limiting and circuit breaker on failure
                         this.updateRateLimitDelay(false);
                         this.recordRequestResult(false);
+                        
+                        // Update fallback optimizer on failure
+                        this.updateDateSuccessRate(date, false);
+                        this.fallbackOptimizer.lastFallbackTime = Date.now();
                         
                         return null;
                     }
@@ -239,6 +260,10 @@ class ComedyCellarAPIClient {
                 // Update rate limiting and circuit breaker on failure
                 this.updateRateLimitDelay(false);
                 this.recordRequestResult(false);
+                
+                // Update fallback optimizer on failure
+                this.updateDateSuccessRate(date, false);
+                this.fallbackOptimizer.lastFallbackTime = Date.now();
                 
                 return null;
             }
@@ -399,6 +424,118 @@ class ComedyCellarAPIClient {
             lastFailureTime: this.circuitBreaker.lastFailureTime ? new Date(this.circuitBreaker.lastFailureTime).toISOString() : null,
             successCount: this.circuitBreaker.successCount,
             successThreshold: this.circuitBreaker.successThreshold
+        };
+    }
+
+    // Fallback optimization methods
+    shouldAttemptAPI(date) {
+        const dateSuccessRate = this.fallbackOptimizer.dateSuccessRate.get(date) || 1.0;
+        const timeSinceLastFallback = this.fallbackOptimizer.lastFallbackTime ? 
+            Date.now() - this.fallbackOptimizer.lastFallbackTime : Infinity;
+        
+        // Don't attempt API if:
+        // 1. Circuit breaker is OPEN
+        // 2. Date has very low success rate (< 20%)
+        // 3. We just did a fallback recently (< 1 minute)
+        if (!this.canMakeRequest()) {
+            console.log('🚨 Circuit breaker is OPEN, skipping API attempt');
+            return false;
+        }
+        
+        if (dateSuccessRate < 0.2) {
+            console.log(`📊 Date ${date} has low success rate (${(dateSuccessRate * 100).toFixed(1)}%), skipping API attempt`);
+            return false;
+        }
+        
+        if (timeSinceLastFallback < this.fallbackOptimizer.fallbackCooldown) {
+            console.log(`⏱️ Recent fallback (${Math.round(timeSinceLastFallback / 1000)}s ago), skipping API attempt`);
+            return false;
+        }
+        
+        return true;
+    }
+
+    updateDateSuccessRate(date, success) {
+        const currentRate = this.fallbackOptimizer.dateSuccessRate.get(date) || 1.0;
+        const newRate = success ? 
+            Math.min(1.0, currentRate + 0.1) : // Increase on success
+            Math.max(0.0, currentRate - 0.2);  // Decrease on failure
+        
+        this.fallbackOptimizer.dateSuccessRate.set(date, newRate);
+        console.log(`📊 Date ${date} success rate updated: ${(newRate * 100).toFixed(1)}%`);
+    }
+
+    assessDataQuality(apiData, webScrapingData) {
+        if (!apiData || !webScrapingData) return { api: 0, web: 0 };
+        
+        const apiQuality = this.calculateDataQuality(apiData);
+        const webQuality = this.calculateDataQuality(webScrapingData);
+        
+        this.fallbackOptimizer.dataComparison.apiDataQuality = apiQuality;
+        this.fallbackOptimizer.dataComparison.webScrapingQuality = webQuality;
+        this.fallbackOptimizer.dataComparison.lastComparison = new Date().toISOString();
+        
+        console.log(`📊 Data quality assessment - API: ${(apiQuality * 100).toFixed(1)}%, Web: ${(webQuality * 100).toFixed(1)}%`);
+        
+        return { api: apiQuality, web: webQuality };
+    }
+
+    calculateDataQuality(data) {
+        if (!data || !data.shows || data.shows.length === 0) return 0;
+        
+        let qualityScore = 0;
+        const shows = data.shows;
+        
+        // Check for essential fields
+        const hasEssentialFields = shows.every(show => 
+            show.id && show.date && show.time && show.location
+        );
+        if (hasEssentialFields) qualityScore += 0.3;
+        
+        // Check for rich metadata (API data)
+        const hasRichMetadata = shows.every(show => 
+            show.cover !== undefined && show.available !== undefined && show.max !== undefined
+        );
+        if (hasRichMetadata) qualityScore += 0.4;
+        
+        // Check for comedian information
+        const hasComedianInfo = shows.some(show => 
+            show.comedians && show.comedians.length > 0
+        );
+        if (hasComedianInfo) qualityScore += 0.2;
+        
+        // Check for special show information
+        const hasSpecialShows = shows.some(show => 
+            show.isSpecialShow || show.showTitle
+        );
+        if (hasSpecialShows) qualityScore += 0.1;
+        
+        return Math.min(1.0, qualityScore);
+    }
+
+    shouldUseHybridMode() {
+        const { apiDataQuality, webScrapingQuality } = this.fallbackOptimizer.dataComparison;
+        
+        // Use hybrid mode if both data sources have reasonable quality
+        // and API quality is significantly better
+        return apiDataQuality > 0.7 && webScrapingQuality > 0.5 && 
+               apiDataQuality > webScrapingQuality + 0.2;
+    }
+
+    getFallbackOptimizerInfo() {
+        const dateSuccessRates = {};
+        for (const [date, rate] of this.fallbackOptimizer.dateSuccessRate) {
+            dateSuccessRates[date] = Math.round(rate * 100) / 100;
+        }
+        
+        return {
+            dateSuccessRates,
+            lastFallbackTime: this.fallbackOptimizer.lastFallbackTime ? 
+                new Date(this.fallbackOptimizer.lastFallbackTime).toISOString() : null,
+            fallbackCooldown: this.fallbackOptimizer.fallbackCooldown,
+            qualityThreshold: this.fallbackOptimizer.qualityThreshold,
+            hybridMode: this.fallbackOptimizer.hybridMode,
+            dataComparison: this.fallbackOptimizer.dataComparison
         };
     }
 
@@ -663,6 +800,7 @@ app.get('/api/stats', (req, res) => {
                 new Date(comedyCellarAPI.rateLimiter.lastRequestTime).toISOString() : null
         },
         circuitBreaker: comedyCellarAPI.getCircuitBreakerInfo(),
+        fallbackOptimizer: comedyCellarAPI.getFallbackOptimizerInfo(),
         cacheStats: {
             lastUpdated: lineupCache.lastUpdated,
             cacheAge: lineupCache.lastUpdated ? 
