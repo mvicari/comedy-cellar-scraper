@@ -20,6 +20,18 @@ class Show {
         this.isSpecialShow = data.isSpecialShow || false;
         this.showTitle = data.showTitle || null;
         this.showDescription = data.showDescription || null;
+        
+        // API data properties
+        this.dataSource = data.dataSource || 'web_scraping';
+        this.cover = data.cover;
+        this.coverPrice = data.coverPrice;
+        this.available = data.available;
+        this.max = data.max;
+        this.soldout = data.soldout || false;
+        this.note = data.note;
+        this.roomId = data.roomId;
+        this.timestamp = data.timestamp;
+        this.lastUpdated = data.lastUpdated;
     }
 
     /**
@@ -199,7 +211,18 @@ class Show {
             updatedAt: this.updatedAt,
             isSpecialShow: this.isSpecialShow,
             showTitle: this.showTitle,
-            showDescription: this.showDescription
+            showDescription: this.showDescription,
+            // API data properties
+            dataSource: this.dataSource,
+            cover: this.cover,
+            coverPrice: this.coverPrice,
+            available: this.available,
+            max: this.max,
+            soldout: this.soldout,
+            note: this.note,
+            roomId: this.roomId,
+            timestamp: this.timestamp,
+            lastUpdated: this.lastUpdated
         };
     }
 
