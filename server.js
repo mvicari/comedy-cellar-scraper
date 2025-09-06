@@ -658,8 +658,9 @@ class ComedyCellarAPIClient {
         
         // First, try to extract from the description field
         if (show.description) {
-            // Remove time pattern from description (e.g., "10:30 An Hour With Louis Katz" -> "An Hour With Louis Katz")
-            const timePattern = /^\d{1,2}:\d{2}\s*/;
+            // Remove time patterns from description (e.g., "10:30 An Hour With Louis Katz" -> "An Hour With Louis Katz")
+            // Handles: "7pm", "10:30pm", "10:30", "pm", "am", etc.
+            const timePattern = /^\d{1,2}:?\d{0,2}\s*(am|pm)?\s*/i;
             const title = show.description.replace(timePattern, '').trim();
             
             if (title && title.length > 0) {
