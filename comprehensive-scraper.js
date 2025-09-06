@@ -259,13 +259,32 @@ class ComprehensiveComedyCellarScraper {
                 if (nameElement.length > 0) {
                     const nameText = nameElement.text().trim();
 
-                    // Check if this is a special show (contains "Show" and doesn't look like a person's name)
-                    if (nameText.toLowerCase().includes('show') && 
-                        (!nameText.includes(' ') || 
-                         nameText.toLowerCase().includes('work in progress') ||
-                         nameText.toLowerCase().includes('secret') ||
-                         nameText.toLowerCase().includes('special') ||
-                         nameText.toLowerCase().includes('guest'))) {
+                    // Check if this is a special show (contains "Show" or other special show indicators)
+                    const specialShowIndicators = [
+                        'show',
+                        'an hour with',
+                        'returns to',
+                        'presents',
+                        'special',
+                        'guest',
+                        'secret',
+                        'work in progress'
+                    ];
+                    
+                    const isSpecialShow = specialShowIndicators.some(indicator => 
+                        nameText.toLowerCase().includes(indicator)
+                    ) && (
+                        !nameText.includes(' ') || // Single word with special indicator
+                        nameText.toLowerCase().includes('work in progress') ||
+                        nameText.toLowerCase().includes('secret') ||
+                        nameText.toLowerCase().includes('special') ||
+                        nameText.toLowerCase().includes('guest') ||
+                        nameText.toLowerCase().includes('an hour with') ||
+                        nameText.toLowerCase().includes('returns to') ||
+                        nameText.toLowerCase().includes('presents')
+                    );
+                    
+                    if (isSpecialShow) {
                         
                         // This is a special show
                         showTitle = nameText;
@@ -280,6 +299,12 @@ class ComprehensiveComedyCellarScraper {
                             showDescription = 'A special show featuring surprise performers!';
                         } else if (nameText.toLowerCase().includes('guest')) {
                             showDescription = 'A special show with guest performers!';
+                        } else if (nameText.toLowerCase().includes('an hour with')) {
+                            showDescription = 'A special one-hour performance!';
+                        } else if (nameText.toLowerCase().includes('returns to')) {
+                            showDescription = 'A special return performance!';
+                        } else if (nameText.toLowerCase().includes('presents')) {
+                            showDescription = 'A special presentation!';
                         } else {
                             // Extract description from bio section for other special shows
                             const bioData = this.extractComedianBio($content, nameText);
@@ -315,6 +340,15 @@ class ComprehensiveComedyCellarScraper {
                         // Regular comedian
                         const bioData = this.extractComedianBio($content, nameText);
                         comedians.push(bioData);
+                    } else if (nameText && 
+                        (nameText.toLowerCase().includes('village underground') ||
+                         nameText.toLowerCase().includes('macdougal street') ||
+                         nameText.toLowerCase().includes('fat black pussycat') ||
+                         nameText.toLowerCase().includes('comedy cellar'))) {
+                        
+                        // This is a venue name being displayed as a show - likely a placeholder
+                        // Skip this entry as it's not a real show with performers
+                        console.log(`Skipping venue placeholder: "${nameText}"`);
                     }
                 }
             });
@@ -332,6 +366,12 @@ class ComprehensiveComedyCellarScraper {
             
             if (showTime24 && showTime24 < '06:00:00') {
                 console.log(`Late show ${time} (${showTime24}) keeping on ${showDate}`);
+            }
+
+            // Skip shows that have no comedians and no special show title (venue placeholders)
+            if (comedians.length === 0 && !showTitle) {
+                console.log(`Skipping show at ${time} - no comedians and no special show title (likely venue placeholder)`);
+                return null;
             }
 
             return {
