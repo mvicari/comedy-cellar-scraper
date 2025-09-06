@@ -352,14 +352,18 @@ class EnhancedComedyCellarApp {
             if (!dateSelect) return;
 
             const uniqueDates = new Set();
+            const today = new Date().toISOString().split('T')[0];
+
             shows.forEach(show => {
                 const date = show.displayDate || show.date;
-                if (date) uniqueDates.add(date);
+                if (date && date >= today) { // Only include current and future dates
+                    uniqueDates.add(date);
+                }
             });
 
             const sortedDates = Array.from(uniqueDates).sort();
             dateSelect.innerHTML = '<option value="">All Dates</option>';
-            
+
             sortedDates.forEach(date => {
                 const option = document.createElement('option');
                 option.value = date;

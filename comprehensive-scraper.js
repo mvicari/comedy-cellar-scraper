@@ -76,10 +76,19 @@ class ComprehensiveComedyCellarScraper {
                 }
 
                 // If show is today, check if the time hasn't passed yet
+                // But include late shows (after midnight) even if they've passed
                 if (show.date === currentDateNY) {
                     const showTime = this.convertTo24Hour(show.time);
-                    if (showTime && showTime > currentTimeNY) {
-                        return true;
+                    if (showTime) {
+                        // Normalize times to HH:MM format for comparison
+                        const showTimeHHMM = showTime.substring(0, 5); // Remove seconds if present
+                        const currentTimeHHMM = currentTimeNY.substring(0, 5);
+
+                        // Include shows that haven't passed OR late shows (before 6 AM)
+                        const showHour = parseInt(showTimeHHMM.split(':')[0]);
+                        if (showTimeHHMM > currentTimeHHMM || showHour < 6) {
+                            return true;
+                        }
                     }
                 }
 
@@ -272,23 +281,13 @@ class ComprehensiveComedyCellarScraper {
                 `https://www.comedycellar.com${reservationLink}` :
                 `https://www.comedycellar.com/reservations-${venueCode}`;
 
-            // Calculate displayDate: move late-night shows to previous day for display
+            // For late shows, don't move them to past dates for display
             let displayDate = showDate;
             const showTime24 = this.convertTo24Hour(time);
-            if (showTime24 && showTime24 < '06:00:00') { // Extended to 6 AM to catch all late shows
-                const prevDate = new Date(showDate);
-                prevDate.setDate(prevDate.getDate() - 1);
-                displayDate = prevDate.toISOString().split('T')[0];
-                console.log(`Moving late show ${time} (${showTime24}) from ${showDate} to ${displayDate}`);
-            }
-
-            // For very late shows (after midnight), adjust the actual date too
-            // This ensures they're not filtered out as "past" shows
-            if (showTime24 && showTime24 < '04:00:00') { // Shows between 12 AM and 4 AM
-                const nextDate = new Date(showDate);
-                nextDate.setDate(nextDate.getDate() + 1);
-                showDate = nextDate.toISOString().split('T')[0];
-                console.log(`Adjusting actual date for very late show ${time} to ${showDate}`);
+            if (showTime24 && showTime24 < '06:00:00') { // Shows between 12 AM and 6 AM
+                // Keep them on today's date for display to avoid showing past dates
+                displayDate = showDate; // Don't move to previous day
+                console.log(`Keeping late show ${time} (${showTime24}) on current date ${showDate}`);
             }
 
             return {
