@@ -110,11 +110,18 @@ class ComprehensiveComedyCellarScraper {
             
             console.log(`📅 Shows for display (displayDate >= ${currentDateNY}): ${currentDisplayShows.length}`);
             
+            // Add data source indicator to each show
+            const showsWithSource = currentDisplayShows.map(show => ({
+                ...show,
+                dataSource: 'web_scraping',
+                lastUpdated: new Date().toISOString()
+            }));
+
             return {
-                shows: currentDisplayShows,
+                shows: showsWithSource,
                 lastUpdated: new Date().toISOString(),
                 source: 'comprehensive_scraper',
-                totalShows: currentDisplayShows.length,
+                totalShows: showsWithSource.length,
                 venues: this.venues,
                 dateRange: {
                     start: dates[0],

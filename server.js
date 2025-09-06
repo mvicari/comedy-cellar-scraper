@@ -126,6 +126,8 @@ class ComedyCellarAPIClient {
             3: { name: 'Fat Black Pussy Cat', code: 'fatblackpussycat' }
         };
 
+        console.log(`🎯 Transforming ${showInfo.shows.length} shows from API data for ${showInfo.date}`);
+
         showInfo.shows.forEach(show => {
             const room = roomMapping[show.roomId] || roomMapping[1];
             const time = this.formatTime(show.time);
@@ -148,7 +150,7 @@ class ComedyCellarAPIClient {
                 showTitle: isSpecialShow ? this.extractShowTitle(show.description) : null,
                 showDescription: isSpecialShow ? this.extractShowDescription(show) : null,
                 isSpecialShow: isSpecialShow,
-                // Additional API data
+                // Rich API data - these are the key advantages of using the API
                 cover: show.cover,
                 coverPrice: `$${show.cover}`,
                 available: show.available,
@@ -157,7 +159,10 @@ class ComedyCellarAPIClient {
                 note: show.note,
                 timestamp: show.timestamp,
                 // Room information
-                roomId: show.roomId
+                roomId: show.roomId,
+                // Additional metadata from API
+                dataSource: 'api', // Mark this as API data
+                lastUpdated: new Date().toISOString()
             };
 
             shows.push(transformedShow);
