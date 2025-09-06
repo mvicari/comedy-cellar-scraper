@@ -26,9 +26,10 @@ class ComedyCellarAPIClient {
             'Sec-Fetch-Dest': 'empty',
             'Sec-Fetch-Mode': 'cors',
             'Sec-Fetch-Site': 'same-origin',
-            'Sec-Ch-Ua': '"Google Chrome";v="139", "Chromium";v="139", "Not?A_Brand";v="24"',
+            'Sec-Ch-Ua': '"Chromium";v="139", "Not;A=Brand";v="99"',
             'Sec-Ch-Ua-Mobile': '?0',
             'Sec-Ch-Ua-Platform': '"Windows"',
+            'Priority': 'u=1, i',
             'DNT': '1',
             'Connection': 'keep-alive',
             'Upgrade-Insecure-Requests': '1'
@@ -50,8 +51,9 @@ class ComedyCellarAPIClient {
             // Step 1: Visit the main page to establish session
             console.log('Step 1: Establishing session...');
             try {
-                await session.get('https://www.comedycellar.com/reservations-newyork/');
+                const sessionResponse = await session.get('https://www.comedycellar.com/reservations-newyork/');
                 console.log('✅ Session established');
+                console.log('Session cookies:', sessionResponse.headers['set-cookie']);
                 // Add human-like delay
                 await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
             } catch (error) {
@@ -73,10 +75,12 @@ class ComedyCellarAPIClient {
             // Add delay between header and getShows requests
             await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 1000));
             
-            // Step 3: Set up headers with token
+            // Step 3: Set up headers with token and page creation timestamp
+            const pageCreationTime = Math.floor(Date.now() / 1000);
             const enhancedHeaders = {
                 ...this.headers,
-                'X-Code-Localize': headerToken
+                'X-Code-Localize': headerToken,
+                'X-Page-Creation': pageCreationTime.toString()
             };
             
             // Step 4: Try to get shows data
@@ -92,6 +96,9 @@ class ComedyCellarAPIClient {
             });
 
             console.log('Response status:', response.status);
+            console.log('Response headers:', response.headers);
+            console.log('Response data:', response.data);
+            
             if (response.status === 200 && response.data && response.data.message === 'Ok' && response.data.data) {
                 console.log('✅ Successfully fetched shows from Comedy Cellar API');
                 return this.transformAPIData(response.data.data);
