@@ -786,6 +786,69 @@ async function scrapeLineupData() {
     }
 }
 
+// Function to fetch API data for all dates with shows
+async function fetchAPIDataForAllDates(webData) {
+    try {
+        if (!webData || !webData.shows || webData.shows.length === 0) {
+            console.log('⚠️ No web data available for API enhancement');
+            return null;
+        }
+        
+        // Extract all unique dates from web data
+        const uniqueDates = [...new Set(webData.shows.map(show => show.date))].sort();
+        console.log(`🎯 Found ${uniqueDates.length} unique dates to fetch API data for:`, uniqueDates);
+        
+        // Fetch API data for all dates in parallel (with rate limiting)
+        const apiDataPromises = uniqueDates.map(async (date, index) => {
+            // Add delay between requests to respect rate limits
+            if (index > 0) {
+                await new Promise(resolve => setTimeout(resolve, 2000)); // 2 second delay
+            }
+            
+            try {
+                console.log(`📡 Fetching API data for date: ${date} (${index + 1}/${uniqueDates.length})`);
+                const dateData = await comedyCellarAPI.getShowsForDate(date);
+                return dateData;
+            } catch (error) {
+                console.warn(`⚠️ Failed to fetch API data for ${date}:`, error.message);
+                return null;
+            }
+        });
+        
+        // Wait for all API requests to complete
+        const apiResults = await Promise.all(apiDataPromises);
+        
+        // Combine all successful API results
+        const allApiShows = [];
+        let successCount = 0;
+        
+        apiResults.forEach((result, index) => {
+            if (result && result.shows && result.shows.length > 0) {
+                allApiShows.push(...result.shows);
+                successCount++;
+                console.log(`✅ Successfully fetched ${result.shows.length} shows for ${uniqueDates[index]}`);
+            } else {
+                console.log(`❌ No API data for ${uniqueDates[index]}`);
+            }
+        });
+        
+        console.log(`🎉 API data fetch complete: ${successCount}/${uniqueDates.length} dates successful, ${allApiShows.length} total API shows`);
+        
+        if (allApiShows.length > 0) {
+            return {
+                shows: allApiShows,
+                lastUpdated: new Date().toISOString()
+            };
+        }
+        
+        return null;
+        
+    } catch (error) {
+        console.error('❌ Error fetching API data for all dates:', error);
+        return null;
+    }
+}
+
 // Function to merge API data with web scraped data
 function mergeAPIDataWithWebData(apiData, webData) {
     try {
@@ -882,16 +945,16 @@ app.get('/api/lineup', async (req, res) => {
         if (!lineupCache.data || cacheAge > lineupCache.cacheTimeSeconds) {
             console.log('Cache expired or empty, fetching new data...');
             
-            // Try the new Comedy Cellar API first for specific dates
-            let apiData = null;
-            if (date) {
-                console.log(`Fetching data from Comedy Cellar API for date: ${date}`);
-                apiData = await comedyCellarAPI.getShowsForDate(date);
-            }
-            
-            // Always get web scraped data for comprehensive coverage
+            // Always get web scraped data first for comprehensive coverage
             console.log('Fetching comprehensive data via web scraping...');
             const webData = await scrapeLineupData();
+            
+            // Fetch API data for ALL dates that have shows
+            let apiData = null;
+            if (webData && webData.shows && webData.shows.length > 0) {
+                console.log('🚀 Fetching API data for ALL dates with shows...');
+                apiData = await fetchAPIDataForAllDates(webData);
+            }
             
             // Merge API data with web scraped data
             let mergedData = webData;
@@ -1028,30 +1091,11 @@ cron.schedule('*/5 * * * *', async () => {
     // Get web scraped data for comprehensive coverage
     const webData = await scrapeLineupData();
     
-    // Try to get API data for today and tomorrow
-    const today = new Date().toISOString().split('T')[0];
-    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    
+    // Fetch API data for ALL dates that have shows
     let apiData = null;
-    try {
-        console.log(`Fetching API data for ${today} and ${tomorrow}...`);
-        const [todayData, tomorrowData] = await Promise.all([
-            comedyCellarAPI.getShowsForDate(today),
-            comedyCellarAPI.getShowsForDate(tomorrow)
-        ]);
-        
-        // Combine API data from multiple dates
-        if (todayData || tomorrowData) {
-            apiData = {
-                shows: [
-                    ...(todayData?.shows || []),
-                    ...(tomorrowData?.shows || [])
-                ],
-                lastUpdated: new Date().toISOString()
-            };
-        }
-    } catch (error) {
-        console.warn('API data fetch failed during scheduled refresh:', error.message);
+    if (webData && webData.shows && webData.shows.length > 0) {
+        console.log('🚀 Scheduled refresh: Fetching API data for ALL dates with shows...');
+        apiData = await fetchAPIDataForAllDates(webData);
     }
     
     // Merge data if both sources available
@@ -1114,36 +1158,17 @@ const server = app.listen(PORT, () => {
         }
     });
     
-    // Initial data fetch with API integration
+    // Initial data fetch with comprehensive API integration
     (async () => {
         try {
             // Get web scraped data for comprehensive coverage
             const webData = await scrapeLineupData();
             
-            // Try to get API data for today and tomorrow
-            const today = new Date().toISOString().split('T')[0];
-            const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-            
+            // Fetch API data for ALL dates that have shows
             let apiData = null;
-            try {
-                console.log(`Fetching initial API data for ${today} and ${tomorrow}...`);
-                const [todayData, tomorrowData] = await Promise.all([
-                    comedyCellarAPI.getShowsForDate(today),
-                    comedyCellarAPI.getShowsForDate(tomorrow)
-                ]);
-                
-                // Combine API data from multiple dates
-                if (todayData || tomorrowData) {
-                    apiData = {
-                        shows: [
-                            ...(todayData?.shows || []),
-                            ...(tomorrowData?.shows || [])
-                        ],
-                        lastUpdated: new Date().toISOString()
-                    };
-                }
-            } catch (error) {
-                console.warn('Initial API data fetch failed:', error.message);
+            if (webData && webData.shows && webData.shows.length > 0) {
+                console.log('🚀 Initial fetch: Getting API data for ALL dates with shows...');
+                apiData = await fetchAPIDataForAllDates(webData);
             }
             
             // Merge data if both sources available
