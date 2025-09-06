@@ -647,15 +647,28 @@ class ComedyCellarAPIClient {
 
     extractShowTitle(show) {
         // Extract the show title from the show data
-        // For special shows, we need to construct the title from available information
+        // The API description field often contains the show title
         
         console.log('🎯 extractShowTitle called for show:', {
             id: show.id,
+            description: show.description,
             comedians: show.comedians?.length,
             note: show.note?.substring(0, 100) + '...'
         });
         
-        // If there's a note with special show information, try to extract from it
+        // First, try to extract from the description field
+        if (show.description) {
+            // Remove time pattern from description (e.g., "10:30 An Hour With Louis Katz" -> "An Hour With Louis Katz")
+            const timePattern = /^\d{1,2}:\d{2}\s*/;
+            const title = show.description.replace(timePattern, '').trim();
+            
+            if (title && title.length > 0) {
+                console.log('🎯 Title extracted from description:', title);
+                return title;
+            }
+        }
+        
+        // Fallback: If there's a note with special show information, try to extract from it
         if (show.note) {
             const note = show.note.toLowerCase();
             
