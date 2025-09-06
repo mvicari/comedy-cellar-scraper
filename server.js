@@ -38,8 +38,8 @@ let lineupCache = {
     cacheTimeSeconds: 300 // 5 minutes
 };
 
-// WebSocket server
-const wss = new WebSocket.Server({ port: WEBSOCKET_PORT });
+// WebSocket server - will be attached to the HTTP server
+let wss;
 const connectedClients = new Set();
 
 // Analytics storage
@@ -283,10 +283,13 @@ cron.schedule('*/5 * * * *', async () => {
 });
 
 // Start server
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
     console.log(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
-    console.log(`WebSocket server running on port ${WEBSOCKET_PORT}`);
     console.log('Initial data fetch...');
+    
+    // Initialize WebSocket server on the same port
+    wss = new WebSocket.Server({ server });
+    console.log(`WebSocket server running on same port as HTTP server`);
     
     // Initial data fetch
     scrapeLineupData().then(data => {
