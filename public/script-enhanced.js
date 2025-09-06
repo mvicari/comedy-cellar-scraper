@@ -464,25 +464,10 @@ class EnhancedComedyCellarApp {
     }
 
     updateAPIStatsDisplay(stats) {
+        // API stats are no longer needed since all shows are API-sourced
         const apiStatsItem = document.getElementById('apiStatsItem');
-        const apiSuccessRate = document.getElementById('apiSuccessRate');
-        
-        if (apiStatsItem && apiSuccessRate && stats.apiStats) {
-            const successRate = Math.round(stats.apiStats.successRate || 0);
-            apiSuccessRate.textContent = `${successRate}%`;
-            
-            // Show API stats if we have API data
-            const hasAPIData = this.shows.some(show => show.dataSource === 'api');
-            apiStatsItem.style.display = hasAPIData ? 'flex' : 'none';
-            
-            // Color code based on success rate
-            if (successRate >= 80) {
-                apiStatsItem.style.borderColor = 'var(--success-color)';
-            } else if (successRate >= 50) {
-                apiStatsItem.style.borderColor = 'var(--warning-color)';
-            } else {
-                apiStatsItem.style.borderColor = 'var(--error-color)';
-            }
+        if (apiStatsItem) {
+            apiStatsItem.style.display = 'none';
         }
     }
 
@@ -883,10 +868,6 @@ class EnhancedComedyCellarApp {
             }
 
             // Enhanced show card with API data
-            const apiDataIndicator = show.dataSource === 'api' ? 
-                '<div class="data-source-indicator api-data" title="Live API Data"><i class="fas fa-bolt"></i></div>' : 
-                '<div class="data-source-indicator web-data" title="Web Scraped Data"><i class="fas fa-globe"></i></div>';
-            
             const coverPriceDisplay = show.coverPrice ? 
                 `<div class="show-price">
                     <i class="fas fa-ticket-alt" aria-hidden="true"></i>
@@ -907,12 +888,10 @@ class EnhancedComedyCellarApp {
                 </div>` : '';
 
             return `
-                <article class="show-card ${show.dataSource === 'api' ? 'api-enhanced' : 'web-data'}" 
+                <article class="show-card api-enhanced" 
                          role="listitem" 
                          aria-label="Comedy show at ${show.time}"
                          tabindex="0">
-                    ${apiDataIndicator}
-                    
                     <div class="show-header">
                         <div class="show-date">${formattedDate}</div>
                         <div class="show-time">${show.time}</div>

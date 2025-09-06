@@ -209,20 +209,7 @@ body {
     transition: var(--transition);
 }
 
-.stat-item.api-stats {
-    border: 2px solid var(--success-color);
-    background: rgba(80, 250, 123, 0.05);
-    position: relative;
-}
-
-.stat-item.api-stats::before {
-    content: '⚡';
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    font-size: 0.8rem;
-    opacity: 0.7;
-}
+/* API stats styles removed since all shows are API-sourced */
 
 .stat-item:hover {
     background: var(--hover-bg);
@@ -334,32 +321,7 @@ body {
     width: 6px;
 }
 
-/* Enhanced API Data Styles */
-.data-source-indicator {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.75rem;
-    z-index: 2;
-}
-
-.data-source-indicator.api-data {
-    background: var(--success-color);
-    color: var(--primary-color);
-    box-shadow: 0 2px 8px rgba(80, 250, 123, 0.3);
-}
-
-.data-source-indicator.web-data {
-    background: var(--text-muted);
-    color: var(--text-light);
-    box-shadow: 0 2px 8px rgba(98, 114, 164, 0.3);
-}
+/* Enhanced API Data Styles - Data source indicators removed since all shows are API-sourced */
 
 .show-price {
     display: flex;
