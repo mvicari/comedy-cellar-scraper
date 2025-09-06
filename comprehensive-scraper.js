@@ -74,7 +74,7 @@ class ComprehensiveComedyCellarScraper {
                 if (show.date > currentDateNY) {
                     return true;
                 }
-                
+
                 // If show is today, check if the time hasn't passed yet
                 if (show.date === currentDateNY) {
                     const showTime = this.convertTo24Hour(show.time);
@@ -82,7 +82,7 @@ class ComprehensiveComedyCellarScraper {
                         return true;
                     }
                 }
-                
+
                 return false;
             });
             
@@ -272,7 +272,7 @@ class ComprehensiveComedyCellarScraper {
                 `https://www.comedycellar.com${reservationLink}` :
                 `https://www.comedycellar.com/reservations-${venueCode}`;
 
-            // Calculate displayDate: move late-night shows to previous day
+            // Calculate displayDate: move late-night shows to previous day for display
             let displayDate = showDate;
             const showTime24 = this.convertTo24Hour(time);
             if (showTime24 && showTime24 < '06:00:00') { // Extended to 6 AM to catch all late shows
@@ -280,6 +280,15 @@ class ComprehensiveComedyCellarScraper {
                 prevDate.setDate(prevDate.getDate() - 1);
                 displayDate = prevDate.toISOString().split('T')[0];
                 console.log(`Moving late show ${time} (${showTime24}) from ${showDate} to ${displayDate}`);
+            }
+
+            // For very late shows (after midnight), adjust the actual date too
+            // This ensures they're not filtered out as "past" shows
+            if (showTime24 && showTime24 < '04:00:00') { // Shows between 12 AM and 4 AM
+                const nextDate = new Date(showDate);
+                nextDate.setDate(nextDate.getDate() + 1);
+                showDate = nextDate.toISOString().split('T')[0];
+                console.log(`Adjusting actual date for very late show ${time} to ${showDate}`);
             }
 
             return {
@@ -721,8 +730,10 @@ class ComprehensiveComedyCellarScraper {
     removeDuplicates(shows) {
         const seen = new Set();
         return shows.filter(show => {
-            const key = `${show.date}-${show.time}-${show.location}-${show.cityCode}`;
+            // Use displayDate for deduplication since that's what determines grouping
+            const key = `${show.displayDate}-${show.time}-${show.location}-${show.cityCode}`;
             if (seen.has(key)) {
+                console.log(`Removing duplicate: ${show.time} on ${show.displayDate} at ${show.location}`);
                 return false;
             }
             seen.add(key);
