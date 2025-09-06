@@ -26,32 +26,45 @@ class ComedyCellarAPIClient {
 
     async getShowsForDate(date) {
         try {
-            console.log(`Attempting to fetch shows for date: ${date}`);
-            console.log(`API URL: ${this.baseURL}/getShows`);
+            console.log(`Attempting to fetch shows from Comedy Cellar API for date: ${date}`);
             
-            const response = await axios.post(`${this.baseURL}/getShows`, {
-                date: date
-            }, {
+            // First, get the header token (required for authentication)
+            const headerResponse = await axios.post(`${this.baseURL}/header`, {}, {
                 headers: this.headers,
                 timeout: 10000
             });
-
-            console.log('API Response status:', response.status);
-            console.log('API Response data:', JSON.stringify(response.data, null, 2));
-
-            if (response.data && response.data.message === 'Ok' && response.data.data) {
-                const transformedData = this.transformAPIData(response.data.data);
-                console.log('Transformed data:', JSON.stringify(transformedData, null, 2));
-                return transformedData;
+            
+            if (headerResponse.status !== 200 || !headerResponse.data.data.header) {
+                console.log('Failed to get header token from API');
+                return null;
             }
-            console.log('API response did not contain expected data structure');
-            return null;
+            
+            const headerToken = headerResponse.data.data.header;
+            const enhancedHeaders = {
+                ...this.headers,
+                'X-Code-Localize': headerToken,
+                'Cookie': headerResponse.headers['set-cookie'] ? headerResponse.headers['set-cookie'].join('; ') : ''
+            };
+            
+            // Try to get shows data
+            const requestBody = { date: date };
+            const response = await axios.post(`${this.baseURL}/getShows`, requestBody, {
+                headers: enhancedHeaders,
+                timeout: 10000,
+                validateStatus: function (status) {
+                    return status < 500;
+                }
+            });
+
+            if (response.status === 200 && response.data && response.data.message === 'Ok' && response.data.data) {
+                console.log('✅ Successfully fetched shows from Comedy Cellar API');
+                return this.transformAPIData(response.data.data);
+            } else {
+                console.log(`API returned status ${response.status}, falling back to web scraping`);
+                return null;
+            }
         } catch (error) {
-            console.error('Error fetching shows from Comedy Cellar API:', error.message);
-            if (error.response) {
-                console.error('Response status:', error.response.status);
-                console.error('Response data:', error.response.data);
-            }
+            console.log('Comedy Cellar API unavailable, falling back to web scraping:', error.message);
             return null;
         }
     }
@@ -94,11 +107,14 @@ class ComedyCellarAPIClient {
                 isSpecialShow: isSpecialShow,
                 // Additional API data
                 cover: show.cover,
+                coverPrice: `$${show.cover}`,
                 available: show.available,
                 max: show.max,
                 soldout: show.soldout,
                 note: show.note,
-                timestamp: show.timestamp
+                timestamp: show.timestamp,
+                // Room information
+                roomId: show.roomId
             };
 
             shows.push(transformedShow);
@@ -129,10 +145,16 @@ class ComedyCellarAPIClient {
             'special',
             'work in progress',
             'secret',
-            'guest'
+            'guest',
+            'new joke night',
+            'chemistry set',
+            'hot soup comedy'
         ];
         
-        return specialIndicators.some(indicator => description.includes(indicator));
+        // Also check if it has a note field (indicates special show with details)
+        const hasSpecialNote = show.note && show.note.length > 0;
+        
+        return specialIndicators.some(indicator => description.includes(indicator)) || hasSpecialNote;
     }
 
     extractShowTitle(description) {
@@ -147,7 +169,11 @@ class ComedyCellarAPIClient {
     extractShowDescription(show) {
         // Use the note field if available, otherwise generate based on show type
         if (show.note) {
-            return show.note.replace(/IMPORTANT MESSAGE ABOUT THIS SHOW:\n\n/, '').trim();
+            // Clean up the note field
+            let note = show.note.replace(/IMPORTANT MESSAGE ABOUT THIS SHOW:\n\n/, '').trim();
+            // Remove pricing information for cleaner description
+            note = note.replace(/There is a \$\d+ cover plus a two-item minimum per person at this show\./, '').trim();
+            return note;
         }
         
         const description = show.description.toLowerCase();
@@ -159,6 +185,12 @@ class ComedyCellarAPIClient {
             return 'A show with a secret headliner!';
         } else if (description.includes('presents')) {
             return 'A special presentation!';
+        } else if (description.includes('new joke night')) {
+            return 'A special new joke night show!';
+        } else if (description.includes('chemistry set')) {
+            return 'The Chemistry Set - a special comedy show!';
+        } else if (description.includes('hot soup comedy')) {
+            return 'Hot Soup Comedy Show!';
         } else {
             return 'Special show with surprise performers!';
         }
