@@ -209,6 +209,21 @@ body {
     transition: var(--transition);
 }
 
+.stat-item.api-stats {
+    border: 2px solid var(--success-color);
+    background: rgba(80, 250, 123, 0.05);
+    position: relative;
+}
+
+.stat-item.api-stats::before {
+    content: '⚡';
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    font-size: 0.8rem;
+    opacity: 0.7;
+}
+
 .stat-item:hover {
     background: var(--hover-bg);
     transform: translateY(-2px);
@@ -317,6 +332,133 @@ body {
 
 .show-card:hover::before {
     width: 6px;
+}
+
+/* Enhanced API Data Styles */
+.data-source-indicator {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    z-index: 2;
+}
+
+.data-source-indicator.api-data {
+    background: var(--success-color);
+    color: var(--primary-color);
+    box-shadow: 0 2px 8px rgba(80, 250, 123, 0.3);
+}
+
+.data-source-indicator.web-data {
+    background: var(--text-muted);
+    color: var(--text-light);
+    box-shadow: 0 2px 8px rgba(98, 114, 164, 0.3);
+}
+
+.show-price {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: rgba(189, 147, 249, 0.1);
+    border: 1px solid rgba(189, 147, 249, 0.2);
+    border-radius: 8px;
+    font-weight: 600;
+    color: var(--accent-color);
+}
+
+.show-price i {
+    color: var(--accent-color);
+}
+
+.show-availability {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.show-availability.available {
+    background: rgba(80, 250, 123, 0.1);
+    border: 1px solid rgba(80, 250, 123, 0.2);
+    color: var(--success-color);
+}
+
+.show-availability.limited {
+    background: rgba(241, 250, 140, 0.1);
+    border: 1px solid rgba(241, 250, 140, 0.2);
+    color: var(--warning-color);
+}
+
+.show-availability.sold-out {
+    background: rgba(255, 85, 85, 0.1);
+    border: 1px solid rgba(255, 85, 85, 0.2);
+    color: var(--error-color);
+}
+
+.show-availability i {
+    font-size: 0.8rem;
+}
+
+.capacity {
+    font-size: 0.8rem;
+    opacity: 0.8;
+    margin-left: 0.25rem;
+}
+
+.show-note {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: rgba(139, 233, 253, 0.1);
+    border: 1px solid rgba(139, 233, 253, 0.2);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: var(--cyan);
+}
+
+.show-note i {
+    color: var(--cyan);
+    font-size: 0.8rem;
+}
+
+/* Enhanced show card variants */
+.show-card.api-enhanced {
+    border-color: var(--success-color);
+    box-shadow: 0 4px 16px rgba(80, 250, 123, 0.1);
+}
+
+.show-card.api-enhanced::before {
+    background: var(--success-color);
+}
+
+.show-card.web-data {
+    border-color: var(--text-muted);
+}
+
+.reservation-btn.sold-out-btn {
+    background: var(--error-color);
+    color: var(--text-light);
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.reservation-btn.sold-out-btn:hover {
+    transform: none;
+    box-shadow: none;
 }
 
 .show-header {

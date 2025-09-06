@@ -9,7 +9,10 @@ class EnhancedComedyCellarApp {
             search: '',
             date: '',
             location: '',
-            time: ''
+            time: '',
+            priceRange: '',
+            availability: '',
+            dataSource: ''
         };
         
         // Initialize utilities with fallbacks
@@ -411,6 +414,9 @@ class EnhancedComedyCellarApp {
                     console.warn('Show class not available, using raw data:', error);
                     this.shows = data.shows;
                 }
+                
+                // Load API stats after successful data load
+                await this.loadAPIStats();
                 this.search.init(this.shows);
                 this.updateStats(data);
                 this.populateDateFilter(this.shows);
@@ -443,6 +449,40 @@ class EnhancedComedyCellarApp {
             this.showError(error.message || 'Failed to load lineup data');
         } finally {
             this.showLoading(false);
+        }
+    }
+
+    async loadAPIStats() {
+        try {
+            const stats = await this.apiClient.get('/api/stats');
+            if (stats && stats.apiStats) {
+                this.updateAPIStatsDisplay(stats);
+            }
+        } catch (error) {
+            console.warn('Failed to load API stats:', error);
+        }
+    }
+
+    updateAPIStatsDisplay(stats) {
+        const apiStatsItem = document.getElementById('apiStatsItem');
+        const apiSuccessRate = document.getElementById('apiSuccessRate');
+        
+        if (apiStatsItem && apiSuccessRate && stats.apiStats) {
+            const successRate = Math.round(stats.apiStats.successRate || 0);
+            apiSuccessRate.textContent = `${successRate}%`;
+            
+            // Show API stats if we have API data
+            const hasAPIData = this.shows.some(show => show.dataSource === 'api');
+            apiStatsItem.style.display = hasAPIData ? 'flex' : 'none';
+            
+            // Color code based on success rate
+            if (successRate >= 80) {
+                apiStatsItem.style.borderColor = 'var(--success-color)';
+            } else if (successRate >= 50) {
+                apiStatsItem.style.borderColor = 'var(--warning-color)';
+            } else {
+                apiStatsItem.style.borderColor = 'var(--error-color)';
+            }
         }
     }
 
@@ -842,11 +882,37 @@ class EnhancedComedyCellarApp {
                 formattedDate = show.displayDate || show.date;
             }
 
+            // Enhanced show card with API data
+            const apiDataIndicator = show.dataSource === 'api' ? 
+                '<div class="data-source-indicator api-data" title="Live API Data"><i class="fas fa-bolt"></i></div>' : 
+                '<div class="data-source-indicator web-data" title="Web Scraped Data"><i class="fas fa-globe"></i></div>';
+            
+            const coverPriceDisplay = show.coverPrice ? 
+                `<div class="show-price">
+                    <i class="fas fa-ticket-alt" aria-hidden="true"></i>
+                    <span>${show.coverPrice}</span>
+                </div>` : '';
+            
+            const availabilityDisplay = show.available !== undefined && show.max !== undefined ? 
+                `<div class="show-availability ${show.soldout ? 'sold-out' : show.available === 0 ? 'limited' : 'available'}">
+                    <i class="fas fa-users" aria-hidden="true"></i>
+                    <span>${show.soldout ? 'Sold Out' : show.available === 0 ? 'Limited Seats' : `${show.available} seats available`}</span>
+                    <span class="capacity">(${show.max} max)</span>
+                </div>` : '';
+            
+            const specialNote = show.note ? 
+                `<div class="show-note">
+                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                    <span>${show.note}</span>
+                </div>` : '';
+
             return `
-                <article class="show-card" 
+                <article class="show-card ${show.dataSource === 'api' ? 'api-enhanced' : 'web-data'}" 
                          role="listitem" 
                          aria-label="Comedy show at ${show.time}"
                          tabindex="0">
+                    ${apiDataIndicator}
+                    
                     <div class="show-header">
                         <div class="show-date">${formattedDate}</div>
                         <div class="show-time">${show.time}</div>
@@ -857,14 +923,19 @@ class EnhancedComedyCellarApp {
                         <span>${locationDisplay}</span>
                     </div>
 
+                    ${coverPriceDisplay}
+                    ${availabilityDisplay}
+                    ${specialNote}
+
                     ${performerContent ? `<div class="comedians-list" role="list" aria-label="${show.isSpecialShow ? 'Special Show' : 'Comedians performing'}">${performerContent}</div>` : ''}
 
                     <a href="${show.reservationUrl}" 
-                       class="reservation-btn" 
+                       class="reservation-btn ${show.soldout ? 'sold-out-btn' : ''}" 
                        target="_blank" 
                        rel="noopener noreferrer"
-                       aria-label="Make reservation for ${show.time} show at ${locationDisplay}">
-                        Reserve Seats
+                       aria-label="Make reservation for ${show.time} show at ${locationDisplay}"
+                       ${show.soldout ? 'disabled' : ''}>
+                        ${show.soldout ? 'Sold Out' : 'Reserve Seats'}
                         <i class="fas fa-external-link-alt" aria-hidden="true"></i>
                     </a>
                 </article>
