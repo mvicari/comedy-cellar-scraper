@@ -621,6 +621,8 @@ class ComedyCellarAPIClient {
                 'special',
                 'one-man show',
                 'one man show',
+                'one comic working on a new hour',
+                'working on a new hour',
                 'returns to',
                 'an hour with',
                 'presents',
@@ -629,7 +631,9 @@ class ComedyCellarAPIClient {
                 'guest',
                 'new joke night',
                 'chemistry set',
-                'hot soup comedy'
+                'hot soup comedy',
+                'not an ordinary cellar showcase',
+                'this is not an ordinary'
             ];
             
             if (specialIndicators.some(indicator => note.includes(indicator))) {
