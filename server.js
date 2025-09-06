@@ -25,7 +25,13 @@ class ComedyCellarAPIClient {
             'Pragma': 'no-cache',
             'Sec-Fetch-Dest': 'empty',
             'Sec-Fetch-Mode': 'cors',
-            'Sec-Fetch-Site': 'same-origin'
+            'Sec-Fetch-Site': 'same-origin',
+            'Sec-Ch-Ua': '"Google Chrome";v="139", "Chromium";v="139", "Not?A_Brand";v="24"',
+            'Sec-Ch-Ua-Mobile': '?0',
+            'Sec-Ch-Ua-Platform': '"Windows"',
+            'DNT': '1',
+            'Connection': 'keep-alive',
+            'Upgrade-Insecure-Requests': '1'
         };
     }
 
@@ -46,6 +52,8 @@ class ComedyCellarAPIClient {
             try {
                 await session.get('https://www.comedycellar.com/reservations-newyork/');
                 console.log('✅ Session established');
+                // Add human-like delay
+                await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
             } catch (error) {
                 console.log('Session establishment failed:', error.message);
             }
@@ -61,6 +69,9 @@ class ComedyCellarAPIClient {
             
             const headerToken = headerResponse.data.data.header;
             console.log('✅ Got header token');
+            
+            // Add delay between header and getShows requests
+            await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 1000));
             
             // Step 3: Set up headers with token
             const enhancedHeaders = {
