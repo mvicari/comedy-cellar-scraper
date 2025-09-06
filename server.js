@@ -48,6 +48,13 @@ class ComedyCellarAPIClient {
         // Session persistence
         this.sessionCookies = null;
         this.lastSessionTime = null;
+        this.sessionExpiry = null;
+        this.sessionHealth = {
+            isValid: false,
+            lastHealthCheck: null,
+            consecutiveFailures: 0,
+            maxFailures: 3
+        };
     }
 
     async getShowsForDate(date, retryCount = 0) {
@@ -70,10 +77,10 @@ class ComedyCellarAPIClient {
             
             // Step 1: Visit the main page to establish session (or reuse existing)
             console.log('Step 1: Establishing session...');
-            const sessionAge = this.lastSessionTime ? (Date.now() - this.lastSessionTime) / 1000 : Infinity;
             
-            if (this.sessionCookies && sessionAge < 300) { // Reuse session if less than 5 minutes old
-                console.log(`✅ Reusing existing session (age: ${Math.round(sessionAge)}s)`);
+            if (this.isSessionValid()) {
+                const sessionAge = Math.round((Date.now() - this.lastSessionTime) / 1000);
+                console.log(`✅ Reusing existing session (age: ${sessionAge}s, valid: ${this.sessionHealth.isValid})`);
                 session.defaults.headers.Cookie = this.sessionCookies;
             } else {
                 try {
@@ -85,6 +92,17 @@ class ComedyCellarAPIClient {
                     if (sessionResponse.headers['set-cookie']) {
                         this.sessionCookies = sessionResponse.headers['set-cookie'].join('; ');
                         this.lastSessionTime = Date.now();
+                        
+                        // Parse cookie expiry
+                        const firstCookie = sessionResponse.headers['set-cookie'][0];
+                        this.sessionExpiry = this.parseCookieExpiry(firstCookie);
+                        
+                        // Reset session health on new session
+                        this.sessionHealth.consecutiveFailures = 0;
+                        this.sessionHealth.isValid = true;
+                        this.sessionHealth.lastHealthCheck = new Date().toISOString();
+                        
+                        console.log(`Session expiry: ${this.sessionExpiry ? new Date(this.sessionExpiry).toISOString() : 'Unknown'}`);
                     }
                     
                     // Add human-like delay
@@ -135,27 +153,35 @@ class ComedyCellarAPIClient {
             console.log('Response headers:', response.headers);
             console.log('Response data:', response.data);
             
-            if (response.status === 200 && response.data && response.data.message === 'Ok' && response.data.data) {
-                console.log('✅ Successfully fetched shows from Comedy Cellar API');
-                // Update success stats
-                this.apiStats.successfulRequests++;
-                this.apiStats.lastSuccess = new Date().toISOString();
-                this.apiStats.successRate = (this.apiStats.successfulRequests / this.apiStats.totalRequests) * 100;
-                return this.transformAPIData(response.data.data);
+                    if (response.status === 200 && response.data && response.data.message === 'Ok' && response.data.data) {
+                        console.log('✅ Successfully fetched shows from Comedy Cellar API');
+                        // Update success stats
+                        this.apiStats.successfulRequests++;
+                        this.apiStats.lastSuccess = new Date().toISOString();
+                        this.apiStats.successRate = (this.apiStats.successfulRequests / this.apiStats.totalRequests) * 100;
+                        
+                        // Update session health on success
+                        this.updateSessionHealth(true);
+                        
+                        return this.transformAPIData(response.data.data);
             } else if (response.status === 500 && retryCount < maxRetries) {
                 // Rate limiting or server error - retry with exponential backoff
                 const delay = baseDelay * Math.pow(2, retryCount) + Math.random() * 1000;
                 console.log(`API returned 500 error, retrying in ${Math.round(delay)}ms...`);
                 await new Promise(resolve => setTimeout(resolve, delay));
                 return this.getShowsForDate(date, retryCount + 1);
-            } else {
-                console.log(`API returned status ${response.status}, falling back to web scraping`);
-                // Update failure stats
-                this.apiStats.failedRequests++;
-                this.apiStats.lastFailure = new Date().toISOString();
-                this.apiStats.successRate = (this.apiStats.successfulRequests / this.apiStats.totalRequests) * 100;
-                return null;
-            }
+                    } else {
+                        console.log(`API returned status ${response.status}, falling back to web scraping`);
+                        // Update failure stats
+                        this.apiStats.failedRequests++;
+                        this.apiStats.lastFailure = new Date().toISOString();
+                        this.apiStats.successRate = (this.apiStats.successfulRequests / this.apiStats.totalRequests) * 100;
+                        
+                        // Update session health on failure
+                        this.updateSessionHealth(false);
+                        
+                        return null;
+                    }
         } catch (error) {
             if (error.response && error.response.status === 500 && retryCount < maxRetries) {
                 // Rate limiting or server error - retry with exponential backoff
@@ -169,16 +195,75 @@ class ComedyCellarAPIClient {
                 this.apiStats.failedRequests++;
                 this.apiStats.lastFailure = new Date().toISOString();
                 this.apiStats.successRate = (this.apiStats.successfulRequests / this.apiStats.totalRequests) * 100;
+                
+                // Update session health on failure
+                this.updateSessionHealth(false);
+                
                 return null;
             }
         }
+    }
+
+    parseCookieExpiry(cookieString) {
+        try {
+            const expiryMatch = cookieString.match(/Expires=([^;]+)/);
+            if (expiryMatch) {
+                return new Date(expiryMatch[1]).getTime();
+            }
+        } catch (error) {
+            console.log('Error parsing cookie expiry:', error.message);
+        }
+        return null;
+    }
+
+    isSessionValid() {
+        if (!this.sessionCookies || !this.lastSessionTime) {
+            return false;
+        }
+
+        // Check if session is expired
+        if (this.sessionExpiry && Date.now() > this.sessionExpiry) {
+            console.log('Session expired, need to refresh');
+            return false;
+        }
+
+        // Check session age (max 5 minutes)
+        const sessionAge = (Date.now() - this.lastSessionTime) / 1000;
+        if (sessionAge > 300) {
+            console.log(`Session too old (${Math.round(sessionAge)}s), need to refresh`);
+            return false;
+        }
+
+        // Check session health
+        if (this.sessionHealth.consecutiveFailures >= this.sessionHealth.maxFailures) {
+            console.log('Session has too many consecutive failures, need to refresh');
+            return false;
+        }
+
+        return true;
+    }
+
+    updateSessionHealth(success) {
+        if (success) {
+            this.sessionHealth.consecutiveFailures = 0;
+            this.sessionHealth.isValid = true;
+        } else {
+            this.sessionHealth.consecutiveFailures++;
+            if (this.sessionHealth.consecutiveFailures >= this.sessionHealth.maxFailures) {
+                this.sessionHealth.isValid = false;
+            }
+        }
+        this.sessionHealth.lastHealthCheck = new Date().toISOString();
     }
 
     getSessionInfo() {
         return {
             hasSession: !!this.sessionCookies,
             sessionAge: this.lastSessionTime ? Math.round((Date.now() - this.lastSessionTime) / 1000) : null,
-            lastSessionTime: this.lastSessionTime ? new Date(this.lastSessionTime).toISOString() : null
+            lastSessionTime: this.lastSessionTime ? new Date(this.lastSessionTime).toISOString() : null,
+            sessionExpiry: this.sessionExpiry ? new Date(this.sessionExpiry).toISOString() : null,
+            sessionValid: this.isSessionValid(),
+            sessionHealth: this.sessionHealth
         };
     }
 
