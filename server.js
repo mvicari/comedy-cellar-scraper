@@ -992,11 +992,15 @@ app.get('/api/lineup', async (req, res) => {
         
         // Filter out shows without comedians (empty time slots)
         filteredShows = filteredShows.filter(show => {
-            // Keep shows that have comedians OR are special shows with titles
+            // Keep shows that have comedians OR are special shows with titles OR have valid notes
             const hasComedians = show.comedians && show.comedians.length > 0;
             const isSpecialShowWithTitle = show.isSpecialShow && show.showTitle;
             const hasValidNote = show.note && show.note.trim().length > 0;
             
+            // Keep shows that have any of these criteria:
+            // 1. Has comedians (regular shows)
+            // 2. Is a special show with a title (like "Work In Progress Show")
+            // 3. Has a valid note (like special show messages)
             return hasComedians || isSpecialShowWithTitle || hasValidNote;
         });
         
