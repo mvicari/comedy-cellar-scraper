@@ -697,29 +697,7 @@ button:focus {
     top: 6px;
 }
 
-/* Enhanced tooltip styles */
-.comedian-tooltip {
-    position: absolute;
-    background: rgba(0, 0, 0, 0.9);
-    color: white;
-    padding: 8px 12px;
-    border-radius: 4px;
-    font-size: 0.875rem;
-    max-width: 300px;
-    z-index: 1000;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    word-wrap: break-word;
-}
-
-.comedian-tooltip.visible {
-    opacity: 1;
-}
-
-.comedian-tooltip[data-position="below"] {
-    transform: translate(-50%, 0) translateY(5px);
-}
+/* (Removed duplicate tooltip styles - using the primary definition above) */
 
 /* Loading states */
 .loading-spinner {

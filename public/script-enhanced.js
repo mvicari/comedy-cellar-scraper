@@ -657,6 +657,11 @@ class EnhancedComedyCellarApp {
 
     setupComedianTooltips() {
         try {
+            // Remove any existing tooltips first
+            document.querySelectorAll('.comedian-tooltip').forEach(tooltip => {
+                tooltip.remove();
+            });
+
             const comedians = document.querySelectorAll('.comedian, .special-show');
             comedians.forEach(comedian => {
                 const bio = comedian.getAttribute('data-bio');
@@ -702,7 +707,7 @@ class EnhancedComedyCellarApp {
                                 tooltip.removeAttribute('data-position');
                             }
 
-                            tooltip.style.position = 'absolute';
+                            // Keep as fixed positioning for better compatibility
                             tooltip.style.left = left + 'px';
                             tooltip.style.top = top + 'px';
                             tooltip.classList.add('visible');
