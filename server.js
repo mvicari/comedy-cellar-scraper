@@ -34,11 +34,27 @@ class ComedyCellarAPIClient {
             'Connection': 'keep-alive',
             'Upgrade-Insecure-Requests': '1'
         };
+        
+        // API monitoring
+        this.apiStats = {
+            totalRequests: 0,
+            successfulRequests: 0,
+            failedRequests: 0,
+            lastSuccess: null,
+            lastFailure: null,
+            successRate: 0
+        };
     }
 
-    async getShowsForDate(date) {
+    async getShowsForDate(date, retryCount = 0) {
+        const maxRetries = 3;
+        const baseDelay = 2000; // 2 seconds base delay
+        
         try {
-            console.log(`Attempting to fetch shows from Comedy Cellar API for date: ${date}`);
+            console.log(`Attempting to fetch shows from Comedy Cellar API for date: ${date} (attempt ${retryCount + 1}/${maxRetries + 1})`);
+            
+            // Update API stats
+            this.apiStats.totalRequests++;
             
             // Create a persistent session with cookies
             const session = axios.create({
@@ -101,14 +117,40 @@ class ComedyCellarAPIClient {
             
             if (response.status === 200 && response.data && response.data.message === 'Ok' && response.data.data) {
                 console.log('✅ Successfully fetched shows from Comedy Cellar API');
+                // Update success stats
+                this.apiStats.successfulRequests++;
+                this.apiStats.lastSuccess = new Date().toISOString();
+                this.apiStats.successRate = (this.apiStats.successfulRequests / this.apiStats.totalRequests) * 100;
                 return this.transformAPIData(response.data.data);
+            } else if (response.status === 500 && retryCount < maxRetries) {
+                // Rate limiting or server error - retry with exponential backoff
+                const delay = baseDelay * Math.pow(2, retryCount) + Math.random() * 1000;
+                console.log(`API returned 500 error, retrying in ${Math.round(delay)}ms...`);
+                await new Promise(resolve => setTimeout(resolve, delay));
+                return this.getShowsForDate(date, retryCount + 1);
             } else {
                 console.log(`API returned status ${response.status}, falling back to web scraping`);
+                // Update failure stats
+                this.apiStats.failedRequests++;
+                this.apiStats.lastFailure = new Date().toISOString();
+                this.apiStats.successRate = (this.apiStats.successfulRequests / this.apiStats.totalRequests) * 100;
                 return null;
             }
         } catch (error) {
-            console.log('Comedy Cellar API unavailable, falling back to web scraping:', error.message);
-            return null;
+            if (error.response && error.response.status === 500 && retryCount < maxRetries) {
+                // Rate limiting or server error - retry with exponential backoff
+                const delay = baseDelay * Math.pow(2, retryCount) + Math.random() * 1000;
+                console.log(`API error 500, retrying in ${Math.round(delay)}ms...`);
+                await new Promise(resolve => setTimeout(resolve, delay));
+                return this.getShowsForDate(date, retryCount + 1);
+            } else {
+                console.log('Comedy Cellar API unavailable, falling back to web scraping:', error.message);
+                // Update failure stats
+                this.apiStats.failedRequests++;
+                this.apiStats.lastFailure = new Date().toISOString();
+                this.apiStats.successRate = (this.apiStats.successfulRequests / this.apiStats.totalRequests) * 100;
+                return null;
+            }
         }
     }
 
@@ -361,6 +403,19 @@ async function scrapeLineupData() {
 
 
 // API Routes
+app.get('/api/stats', (req, res) => {
+    res.json({
+        apiStats: comedyCellarAPI.apiStats,
+        cacheStats: {
+            lastUpdated: lineupCache.lastUpdated,
+            cacheAge: lineupCache.lastUpdated ? 
+                Math.round((new Date() - new Date(lineupCache.lastUpdated)) / 1000) : null,
+            totalShows: lineupCache.data ? lineupCache.data.shows.length : 0
+        },
+        timestamp: new Date().toISOString()
+    });
+});
+
 app.get('/api/lineup', async (req, res) => {
     try {
         const { date, location } = req.query;
