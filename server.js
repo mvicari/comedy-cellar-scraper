@@ -20,7 +20,12 @@ class ComedyCellarAPIClient {
             'Accept-Language': 'en-US,en;q=0.9',
             'Origin': 'https://www.comedycellar.com',
             'Referer': 'https://www.comedycellar.com/reservations-newyork/',
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36'
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36',
+            'Cache-Control': 'no-cache',
+            'Pragma': 'no-cache',
+            'Sec-Fetch-Dest': 'empty',
+            'Sec-Fetch-Mode': 'cors',
+            'Sec-Fetch-Site': 'same-origin'
         };
     }
 
@@ -28,11 +33,26 @@ class ComedyCellarAPIClient {
         try {
             console.log(`Attempting to fetch shows from Comedy Cellar API for date: ${date}`);
             
-            // First, get the header token (required for authentication)
-            const headerResponse = await axios.post(`${this.baseURL}/header`, {}, {
+            // Create a persistent session with cookies
+            const session = axios.create({
+                baseURL: this.baseURL,
                 headers: this.headers,
-                timeout: 10000
+                timeout: 10000,
+                withCredentials: true
             });
+            
+            // Step 1: Visit the main page to establish session
+            console.log('Step 1: Establishing session...');
+            try {
+                await session.get('https://www.comedycellar.com/reservations-newyork/');
+                console.log('✅ Session established');
+            } catch (error) {
+                console.log('Session establishment failed:', error.message);
+            }
+            
+            // Step 2: Get the header token
+            console.log('Step 2: Getting header token...');
+            const headerResponse = await session.post('/header', {});
             
             if (headerResponse.status !== 200 || !headerResponse.data.data.header) {
                 console.log('Failed to get header token from API');
@@ -40,22 +60,27 @@ class ComedyCellarAPIClient {
             }
             
             const headerToken = headerResponse.data.data.header;
+            console.log('✅ Got header token');
+            
+            // Step 3: Set up headers with token
             const enhancedHeaders = {
                 ...this.headers,
-                'X-Code-Localize': headerToken,
-                'Cookie': headerResponse.headers['set-cookie'] ? headerResponse.headers['set-cookie'].join('; ') : ''
+                'X-Code-Localize': headerToken
             };
             
-            // Try to get shows data
+            // Step 4: Try to get shows data
+            console.log('Step 3: Fetching shows data...');
             const requestBody = { date: date };
-            const response = await axios.post(`${this.baseURL}/getShows`, requestBody, {
+            console.log('Request body:', JSON.stringify(requestBody, null, 2));
+            
+            const response = await session.post('/getShows', requestBody, {
                 headers: enhancedHeaders,
-                timeout: 10000,
                 validateStatus: function (status) {
                     return status < 500;
                 }
             });
 
+            console.log('Response status:', response.status);
             if (response.status === 200 && response.data && response.data.message === 'Ok' && response.data.data) {
                 console.log('✅ Successfully fetched shows from Comedy Cellar API');
                 return this.transformAPIData(response.data.data);
