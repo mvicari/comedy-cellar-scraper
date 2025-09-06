@@ -137,6 +137,113 @@ body {
     color: var(--text-muted);
 }
 
+/* AutoComplete Dropdown Styles */
+.autocomplete-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-top: none;
+    border-radius: 0 0 var(--border-radius) var(--border-radius);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    max-height: 300px;
+    overflow-y: auto;
+    margin-top: -1px;
+}
+
+.autocomplete-category {
+    border-bottom: 1px solid var(--border-color);
+}
+
+.autocomplete-category:last-child {
+    border-bottom: none;
+}
+
+.category-header {
+    padding: 0.5rem 1rem;
+    background: var(--bg-secondary);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.autocomplete-item {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: var(--transition);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.autocomplete-item:last-child {
+    border-bottom: none;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item.selected {
+    background: var(--accent-color);
+    color: white;
+}
+
+.autocomplete-item.selected {
+    background: var(--accent-color);
+}
+
+.suggestion-text {
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.suggestion-text mark {
+    background: rgba(255, 255, 255, 0.3);
+    color: inherit;
+    padding: 0;
+    border-radius: 2px;
+}
+
+.autocomplete-item:hover .suggestion-text mark,
+.autocomplete-item.selected .suggestion-text mark {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.suggestion-meta {
+    font-size: 0.75rem;
+    opacity: 0.8;
+    color: var(--text-muted);
+}
+
+.autocomplete-item:hover .suggestion-meta,
+.autocomplete-item.selected .suggestion-meta {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 768px) {
+    .autocomplete-dropdown {
+        max-height: 250px;
+    }
+    
+    .autocomplete-item {
+        padding: 0.6rem 0.8rem;
+    }
+    
+    .suggestion-text {
+        font-size: 0.85rem;
+    }
+    
+    .suggestion-meta {
+        font-size: 0.7rem;
+    }
+}
+
 .filter-group select {
     padding: 0.75rem 1rem;
     background: var(--card-bg);

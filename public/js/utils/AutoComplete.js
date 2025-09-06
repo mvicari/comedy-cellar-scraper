@@ -1,0 +1,346 @@
+/**
+ * AutoComplete - Provides intelligent search suggestions based on show data
+ */
+class AutoComplete {
+    constructor(searchInput, onSelect, options = {}) {
+        this.searchInput = searchInput;
+        this.onSelect = onSelect;
+        this.options = {
+            minLength: 2,
+            maxSuggestions: 8,
+            debounceDelay: 150,
+            ...options
+        };
+        
+        this.suggestions = [];
+        this.selectedIndex = -1;
+        this.isVisible = false;
+        this.debounceTimer = null;
+        
+        this.createDropdown();
+        this.bindEvents();
+    }
+
+    /**
+     * Create the dropdown container
+     */
+    createDropdown() {
+        this.dropdown = document.createElement('div');
+        this.dropdown.className = 'autocomplete-dropdown';
+        this.dropdown.style.display = 'none';
+        
+        // Insert after the search input
+        this.searchInput.parentNode.insertBefore(this.dropdown, this.searchInput.nextSibling);
+    }
+
+    /**
+     * Bind event listeners
+     */
+    bindEvents() {
+        // Input events
+        this.searchInput.addEventListener('input', (e) => {
+            this.handleInput(e.target.value);
+        });
+
+        this.searchInput.addEventListener('keydown', (e) => {
+            this.handleKeydown(e);
+        });
+
+        this.searchInput.addEventListener('focus', () => {
+            if (this.suggestions.length > 0) {
+                this.show();
+            }
+        });
+
+        // Click outside to close
+        document.addEventListener('click', (e) => {
+            if (!this.searchInput.contains(e.target) && !this.dropdown.contains(e.target)) {
+                this.hide();
+            }
+        });
+
+        // Prevent dropdown from closing when clicking inside it
+        this.dropdown.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+    }
+
+    /**
+     * Handle input changes with debouncing
+     */
+    handleInput(value) {
+        clearTimeout(this.debounceTimer);
+        
+        this.debounceTimer = setTimeout(() => {
+            if (value.length >= this.options.minLength) {
+                this.generateSuggestions(value);
+            } else {
+                this.hide();
+            }
+        }, this.options.debounceDelay);
+    }
+
+    /**
+     * Handle keyboard navigation
+     */
+    handleKeydown(e) {
+        if (!this.isVisible) return;
+
+        switch (e.key) {
+            case 'ArrowDown':
+                e.preventDefault();
+                this.navigateDown();
+                break;
+            case 'ArrowUp':
+                e.preventDefault();
+                this.navigateUp();
+                break;
+            case 'Enter':
+                e.preventDefault();
+                if (this.selectedIndex >= 0) {
+                    this.selectSuggestion(this.suggestions[this.selectedIndex]);
+                }
+                break;
+            case 'Escape':
+                this.hide();
+                break;
+        }
+    }
+
+    /**
+     * Navigate down in suggestions
+     */
+    navigateDown() {
+        if (this.selectedIndex < this.suggestions.length - 1) {
+            this.selectedIndex++;
+            this.updateSelection();
+        }
+    }
+
+    /**
+     * Navigate up in suggestions
+     */
+    navigateUp() {
+        if (this.selectedIndex > 0) {
+            this.selectedIndex--;
+            this.updateSelection();
+        }
+    }
+
+    /**
+     * Update visual selection
+     */
+    updateSelection() {
+        const items = this.dropdown.querySelectorAll('.autocomplete-item');
+        items.forEach((item, index) => {
+            item.classList.toggle('selected', index === this.selectedIndex);
+        });
+    }
+
+    /**
+     * Generate suggestions based on input
+     */
+    generateSuggestions(query) {
+        if (!this.shows || this.shows.length === 0) {
+            this.hide();
+            return;
+        }
+
+        const suggestions = new Set();
+        const queryLower = query.toLowerCase();
+
+        // Search through comedians
+        this.shows.forEach(show => {
+            if (show.comedians) {
+                show.comedians.forEach(comedian => {
+                    const name = comedian.name || comedian;
+                    if (name.toLowerCase().includes(queryLower)) {
+                        suggestions.add({
+                            text: name,
+                            type: 'comedian',
+                            category: 'Comedian',
+                            show: show
+                        });
+                    }
+                });
+            }
+
+            // Search through venues
+            if (show.venue && show.venue.toLowerCase().includes(queryLower)) {
+                suggestions.add({
+                    text: show.venue,
+                    type: 'venue',
+                    category: 'Venue',
+                    show: show
+                });
+            }
+
+            // Search through locations
+            if (show.location && show.location.toLowerCase().includes(queryLower)) {
+                suggestions.add({
+                    text: show.location,
+                    type: 'location',
+                    category: 'Location',
+                    show: show
+                });
+            }
+
+            // Search through show titles
+            if (show.showTitle && show.showTitle.toLowerCase().includes(queryLower)) {
+                suggestions.add({
+                    text: show.showTitle,
+                    type: 'show',
+                    category: 'Show',
+                    show: show
+                });
+            }
+        });
+
+        // Convert to array and sort by relevance
+        this.suggestions = Array.from(suggestions)
+            .sort((a, b) => {
+                // Prioritize exact matches
+                const aExact = a.text.toLowerCase().startsWith(queryLower);
+                const bExact = b.text.toLowerCase().startsWith(queryLower);
+                if (aExact && !bExact) return -1;
+                if (!aExact && bExact) return 1;
+                
+                // Then by length (shorter matches first)
+                return a.text.length - b.text.length;
+            })
+            .slice(0, this.options.maxSuggestions);
+
+        if (this.suggestions.length > 0) {
+            this.renderSuggestions();
+            this.show();
+        } else {
+            this.hide();
+        }
+    }
+
+    /**
+     * Render suggestions in dropdown
+     */
+    renderSuggestions() {
+        this.dropdown.innerHTML = '';
+
+        // Group suggestions by category
+        const grouped = this.suggestions.reduce((acc, suggestion) => {
+            if (!acc[suggestion.category]) {
+                acc[suggestion.category] = [];
+            }
+            acc[suggestion.category].push(suggestion);
+            return acc;
+        }, {});
+
+        // Render each category
+        Object.entries(grouped).forEach(([category, items]) => {
+            const categoryDiv = document.createElement('div');
+            categoryDiv.className = 'autocomplete-category';
+            categoryDiv.innerHTML = `<div class="category-header">${category}</div>`;
+
+            items.forEach((suggestion, index) => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.innerHTML = `
+                    <div class="suggestion-text">${this.highlightMatch(suggestion.text, this.searchInput.value)}</div>
+                    <div class="suggestion-meta">${this.getSuggestionMeta(suggestion)}</div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    this.selectSuggestion(suggestion);
+                });
+
+                categoryDiv.appendChild(item);
+            });
+
+            this.dropdown.appendChild(categoryDiv);
+        });
+
+        this.selectedIndex = -1;
+    }
+
+    /**
+     * Highlight matching text
+     */
+    highlightMatch(text, query) {
+        if (!query) return text;
+        
+        const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        return text.replace(regex, '<mark>$1</mark>');
+    }
+
+    /**
+     * Get suggestion metadata
+     */
+    getSuggestionMeta(suggestion) {
+        switch (suggestion.type) {
+            case 'comedian':
+                return `${suggestion.show.venue} • ${suggestion.show.date}`;
+            case 'venue':
+            case 'location':
+                return `${suggestion.show.date} • ${suggestion.show.time}`;
+            case 'show':
+                return `${suggestion.show.venue} • ${suggestion.show.date}`;
+            default:
+                return '';
+        }
+    }
+
+    /**
+     * Select a suggestion
+     */
+    selectSuggestion(suggestion) {
+        this.searchInput.value = suggestion.text;
+        this.hide();
+        
+        if (this.onSelect) {
+            this.onSelect(suggestion);
+        }
+
+        // Trigger input event to update search
+        this.searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    /**
+     * Show dropdown
+     */
+    show() {
+        this.dropdown.style.display = 'block';
+        this.isVisible = true;
+    }
+
+    /**
+     * Hide dropdown
+     */
+    hide() {
+        this.dropdown.style.display = 'none';
+        this.isVisible = false;
+        this.selectedIndex = -1;
+    }
+
+    /**
+     * Update shows data
+     */
+    updateShows(shows) {
+        this.shows = shows;
+    }
+
+    /**
+     * Clear suggestions
+     */
+    clear() {
+        this.suggestions = [];
+        this.hide();
+    }
+
+    /**
+     * Destroy the autocomplete instance
+     */
+    destroy() {
+        if (this.dropdown && this.dropdown.parentNode) {
+            this.dropdown.parentNode.removeChild(this.dropdown);
+        }
+        clearTimeout(this.debounceTimer);
+    }
+}

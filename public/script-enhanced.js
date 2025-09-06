@@ -82,14 +82,20 @@ class EnhancedComedyCellarApp {
                     const cachedData = await this.cache.loadLineup();
                     if (cachedData) {
                         try {
-                            this.shows = cachedData.shows.map(show => new Show(show));
-                        } catch (error) {
-                            console.warn('Show class not available for cached data:', error);
-                            this.shows = cachedData.shows;
-                        }
-                        this.search.init(this.shows);
-                        this.updateStats(cachedData);
-                        this.filterAndDisplayShows();
+                        this.shows = cachedData.shows.map(show => new Show(show));
+                    } catch (error) {
+                        console.warn('Show class not available for cached data:', error);
+                        this.shows = cachedData.shows;
+                    }
+                    this.search.init(this.shows);
+                    
+                    // Update auto-complete with cached shows data
+                    if (this.autoComplete) {
+                        this.autoComplete.updateShows(this.shows);
+                    }
+                    
+                    this.updateStats(cachedData);
+                    this.filterAndDisplayShows();
                     }
                 } catch (error) {
                     console.warn('Cache load failed:', error);
@@ -120,9 +126,28 @@ class EnhancedComedyCellarApp {
 
     setupEventListeners() {
         try {
-            // Search filter
+            // Search filter with auto-complete
             const searchFilter = document.getElementById('searchFilter');
             if (searchFilter) {
+                // Initialize auto-complete
+                this.autoComplete = new AutoComplete(searchFilter, (suggestion) => {
+                    // Handle suggestion selection
+                    this.currentFilters.search = suggestion.text.toLowerCase();
+                    if (this.analytics) {
+                        this.analytics.trackSearch(suggestion.text, this.shows.length);
+                    }
+                    this.filterAndDisplayShows();
+                }, {
+                    minLength: 2,
+                    maxSuggestions: 8,
+                    debounceDelay: 150
+                });
+
+                // Update auto-complete with shows data when available
+                if (this.shows && this.shows.length > 0) {
+                    this.autoComplete.updateShows(this.shows);
+                }
+
                 searchFilter.addEventListener('input', (e) => {
                     this.currentFilters.search = e.target.value.toLowerCase();
                     if (this.analytics) {
@@ -246,6 +271,12 @@ class EnhancedComedyCellarApp {
                     this.shows = data.shows;
                 }
                 this.search.init(this.shows);
+                
+                // Update auto-complete with new shows data
+                if (this.autoComplete) {
+                    this.autoComplete.updateShows(this.shows);
+                }
+                
                 this.updateStats(data);
                 this.filterAndDisplayShows();
                 if (this.analytics) {
@@ -272,6 +303,12 @@ class EnhancedComedyCellarApp {
                 console.log('Show cancelled:', show);
                 this.shows = this.shows.filter(s => s.id !== show.id);
                 this.search.init(this.shows);
+                
+                // Update auto-complete with updated shows data
+                if (this.autoComplete) {
+                    this.autoComplete.updateShows(this.shows);
+                }
+                
                 this.filterAndDisplayShows();
                 if (this.analytics) {
                     this.analytics.track('show_cancelled_notification', { showId: show.id });
@@ -418,6 +455,11 @@ class EnhancedComedyCellarApp {
                 // Load API stats after successful data load
                 await this.loadAPIStats();
                 this.search.init(this.shows);
+                
+                // Update auto-complete with new shows data
+                if (this.autoComplete) {
+                    this.autoComplete.updateShows(this.shows);
+                }
                 this.updateStats(data);
                 this.populateDateFilter(this.shows);
                 
