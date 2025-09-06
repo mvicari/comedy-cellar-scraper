@@ -15,6 +15,11 @@ class Show {
         this.reservationUrl = data.reservationUrl;
         this.createdAt = data.createdAt || new Date().toISOString();
         this.updatedAt = new Date().toISOString();
+        
+        // Special show properties
+        this.isSpecialShow = data.isSpecialShow || false;
+        this.showTitle = data.showTitle || null;
+        this.showDescription = data.showDescription || null;
     }
 
     /**
@@ -55,12 +60,15 @@ class Show {
     get searchableText() {
         const comedianNames = this.comedians.map(c => c.name).join(' ');
         const comedianBios = this.comedians.map(c => c.bio).join(' ');
+        const specialShowInfo = this.isSpecialShow ? 
+            `${this.showTitle || ''} ${this.showDescription || ''}` : '';
         return [
             this.venue,
             this.location,
             this.city,
             comedianNames,
-            comedianBios
+            comedianBios,
+            specialShowInfo
         ].join(' ').toLowerCase();
     }
 
@@ -188,7 +196,10 @@ class Show {
             comedians: this.comedians,
             reservationUrl: this.reservationUrl,
             createdAt: this.createdAt,
-            updatedAt: this.updatedAt
+            updatedAt: this.updatedAt,
+            isSpecialShow: this.isSpecialShow,
+            showTitle: this.showTitle,
+            showDescription: this.showDescription
         };
     }
 
