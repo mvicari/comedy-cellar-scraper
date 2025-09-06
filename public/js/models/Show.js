@@ -72,6 +72,22 @@ class Show {
     }
 
     /**
+     * Get time for sorting - late shows (after midnight) appear at end of day
+     */
+    get sortTime() {
+        const time24 = this.time24Hour;
+        if (!time24) return '00:00';
+        
+        // For shows after midnight (00:00 - 05:59), add 24 hours for sorting
+        if (time24 < '06:00') {
+            const hours = parseInt(time24.split(':')[0]) + 24;
+            return hours.toString().padStart(2, '0') + time24.substring(2);
+        }
+        
+        return time24;
+    }
+
+    /**
      * Convert 12-hour time to 24-hour format
      */
     convertTo24Hour(time12h) {

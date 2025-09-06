@@ -799,7 +799,25 @@ class ComprehensiveComedyCellarScraper {
     compareShowTimes(timeA, timeB) {
         const time24A = this.convertTo24Hour(timeA);
         const time24B = this.convertTo24Hour(timeB);
-        return time24A.localeCompare(time24B);
+        
+        if (!time24A || !time24B) return 0;
+        
+        // For shows after midnight (00:00 - 05:59), treat them as if they're at the end of the day
+        // by adding 24 hours for sorting purposes only
+        let sortTimeA = time24A;
+        let sortTimeB = time24B;
+        
+        if (time24A < '06:00:00') {
+            const hours = parseInt(time24A.split(':')[0]) + 24;
+            sortTimeA = hours.toString().padStart(2, '0') + time24A.substring(2);
+        }
+        
+        if (time24B < '06:00:00') {
+            const hours = parseInt(time24B.split(':')[0]) + 24;
+            sortTimeB = hours.toString().padStart(2, '0') + time24B.substring(2);
+        }
+        
+        return sortTimeA.localeCompare(sortTimeB);
     }
 }
 

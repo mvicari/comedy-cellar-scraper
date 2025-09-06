@@ -570,6 +570,34 @@ class EnhancedComedyCellarApp {
         }
     }
 
+    getShowSortTime(timeString) {
+        try {
+            const match = timeString.match(/(\d{1,2}):?(\d{0,2})\s*(am|pm)/i);
+            if (!match) return '00:00';
+
+            let hours = parseInt(match[1]);
+            const minutes = match[2] || '00';
+            const ampm = match[3].toLowerCase();
+
+            if (ampm === 'pm' && hours < 12) {
+                hours += 12;
+            } else if (ampm === 'am' && hours === 12) {
+                hours = 0;
+            }
+
+            // For after-midnight shows (00:00 - 05:59), add 24 hours for sorting
+            // This makes them appear at the end of the day
+            if (hours >= 0 && hours < 6 && ampm === 'am') {
+                hours += 24;
+            }
+
+            return `${hours.toString().padStart(2, '0')}:${minutes.padStart(2, '0')}`;
+        } catch (error) {
+            console.warn('Sort time parsing failed:', error);
+            return '00:00';
+        }
+    }
+
     displayShows(shows) {
         try {
             const container = document.getElementById('lineupContainer');
@@ -714,7 +742,15 @@ class EnhancedComedyCellarApp {
     renderDateGroup(date, shows) {
         try {
             const formattedDate = this.formatDateForDisplay(date);
-            const showCards = shows.map(show => this.createShowCard(show)).join('');
+            
+            // Sort shows within the date group - late shows (after midnight) at the end
+            const sortedShows = shows.sort((a, b) => {
+                const timeA = this.getShowSortTime(a.time);
+                const timeB = this.getShowSortTime(b.time);
+                return timeA.localeCompare(timeB);
+            });
+            
+            const showCards = sortedShows.map(show => this.createShowCard(show)).join('');
 
             return `
                 <div class="date-section" role="region" aria-label="Shows for ${formattedDate}">
