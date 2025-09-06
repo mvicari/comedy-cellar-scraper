@@ -661,7 +661,13 @@ class ComedyCellarAPIClient {
             // Remove time patterns from description (e.g., "10:30 An Hour With Louis Katz" -> "An Hour With Louis Katz")
             // Handles: "7pm", "10:30pm", "10:30", "pm", "am", etc.
             const timePattern = /^\d{1,2}:?\d{0,2}\s*(am|pm)?\s*/i;
-            const title = show.description.replace(timePattern, '').trim();
+            let title = show.description.replace(timePattern, '').trim();
+            
+            // Fix known typos in show titles
+            if (title.includes('Work In Progresso Show')) {
+                title = title.replace('Work In Progresso Show', 'Work In Progress Show');
+                console.log('🎯 Fixed typo: Work In Progresso Show -> Work In Progress Show');
+            }
             
             if (title && title.length > 0) {
                 console.log('🎯 Title extracted from description:', title);

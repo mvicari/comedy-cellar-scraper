@@ -888,3 +888,31 @@ button:focus {
         color: #000;
     }
 }
+
+/* Important Message Icon */
+.important-message-icon {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    color: #007bff;
+    cursor: help;
+    font-size: 14px;
+    opacity: 0.8;
+    transition: opacity 0.2s ease;
+    z-index: 10;
+}
+
+.important-message-icon:hover {
+    opacity: 1;
+    color: #0056b3;
+}
+
+.important-message-icon i {
+    font-size: 16px;
+}
+
+/* Show header positioning for icon */
+.show-header {
+    position: relative;
+    padding-right: 30px; /* Make room for the icon */
+}

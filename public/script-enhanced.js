@@ -881,10 +881,10 @@ class EnhancedComedyCellarApp {
                     <span class="capacity">(${show.max} max)</span>
                 </div>` : '';
             
-            const specialNote = show.note ? 
-                `<div class="show-note">
+            // Show 'i' icon for important messages instead of full note text
+            const importantMessageIcon = show.note && show.note.includes('IMPORTANT MESSAGE') ? 
+                `<div class="important-message-icon" title="${show.note.replace(/"/g, '&quot;')}" aria-label="Important message about this show">
                     <i class="fas fa-info-circle" aria-hidden="true"></i>
-                    <span>${show.note}</span>
                 </div>` : '';
 
             return `
@@ -895,6 +895,7 @@ class EnhancedComedyCellarApp {
                     <div class="show-header">
                         <div class="show-date">${formattedDate}</div>
                         <div class="show-time">${show.time}</div>
+                        ${importantMessageIcon}
                     </div>
 
                     <div class="show-location">
@@ -904,7 +905,6 @@ class EnhancedComedyCellarApp {
 
                     ${coverPriceDisplay}
                     ${availabilityDisplay}
-                    ${specialNote}
 
                     ${performerContent ? `<div class="comedians-list" role="list" aria-label="${show.isSpecialShow ? 'Special Show' : 'Comedians performing'}">${performerContent}</div>` : ''}
 
