@@ -44,6 +44,10 @@ class ComedyCellarAPIClient {
             lastFailure: null,
             successRate: 0
         };
+        
+        // Session persistence
+        this.sessionCookies = null;
+        this.lastSessionTime = null;
     }
 
     async getShowsForDate(date, retryCount = 0) {
@@ -64,16 +68,30 @@ class ComedyCellarAPIClient {
                 withCredentials: true
             });
             
-            // Step 1: Visit the main page to establish session
+            // Step 1: Visit the main page to establish session (or reuse existing)
             console.log('Step 1: Establishing session...');
-            try {
-                const sessionResponse = await session.get('https://www.comedycellar.com/reservations-newyork/');
-                console.log('✅ Session established');
-                console.log('Session cookies:', sessionResponse.headers['set-cookie']);
-                // Add human-like delay
-                await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
-            } catch (error) {
-                console.log('Session establishment failed:', error.message);
+            const sessionAge = this.lastSessionTime ? (Date.now() - this.lastSessionTime) / 1000 : Infinity;
+            
+            if (this.sessionCookies && sessionAge < 300) { // Reuse session if less than 5 minutes old
+                console.log(`✅ Reusing existing session (age: ${Math.round(sessionAge)}s)`);
+                session.defaults.headers.Cookie = this.sessionCookies;
+            } else {
+                try {
+                    const sessionResponse = await session.get('https://www.comedycellar.com/reservations-newyork/');
+                    console.log('✅ Session established');
+                    console.log('Session cookies:', sessionResponse.headers['set-cookie']);
+                    
+                    // Store cookies for reuse
+                    if (sessionResponse.headers['set-cookie']) {
+                        this.sessionCookies = sessionResponse.headers['set-cookie'].join('; ');
+                        this.lastSessionTime = Date.now();
+                    }
+                    
+                    // Add human-like delay
+                    await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+                } catch (error) {
+                    console.log('Session establishment failed:', error.message);
+                }
             }
             
             // Step 2: Get the header token
@@ -96,7 +114,9 @@ class ComedyCellarAPIClient {
             const enhancedHeaders = {
                 ...this.headers,
                 'X-Code-Localize': headerToken,
-                'X-Page-Creation': pageCreationTime.toString()
+                'X-Page-Creation': pageCreationTime.toString(),
+                // Add dynamic referer with date context
+                'Referer': `https://www.comedycellar.com/reservations-newyork/?date=${date}`
             };
             
             // Step 4: Try to get shows data
@@ -152,6 +172,14 @@ class ComedyCellarAPIClient {
                 return null;
             }
         }
+    }
+
+    getSessionInfo() {
+        return {
+            hasSession: !!this.sessionCookies,
+            sessionAge: this.lastSessionTime ? Math.round((Date.now() - this.lastSessionTime) / 1000) : null,
+            lastSessionTime: this.lastSessionTime ? new Date(this.lastSessionTime).toISOString() : null
+        };
     }
 
     transformAPIData(apiData) {
@@ -406,6 +434,7 @@ async function scrapeLineupData() {
 app.get('/api/stats', (req, res) => {
     res.json({
         apiStats: comedyCellarAPI.apiStats,
+        sessionInfo: comedyCellarAPI.getSessionInfo(),
         cacheStats: {
             lastUpdated: lineupCache.lastUpdated,
             cacheAge: lineupCache.lastUpdated ? 
