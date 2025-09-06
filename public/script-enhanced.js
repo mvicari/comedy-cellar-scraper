@@ -657,7 +657,7 @@ class EnhancedComedyCellarApp {
 
     setupComedianTooltips() {
         try {
-            const comedians = document.querySelectorAll('.comedian');
+            const comedians = document.querySelectorAll('.comedian, .special-show');
             comedians.forEach(comedian => {
                 const bio = comedian.getAttribute('data-bio');
                 if (bio && bio !== 'No bio available') {
@@ -775,18 +775,31 @@ class EnhancedComedyCellarApp {
 
     createShowCard(show) {
         try {
-            const comedians = show.comedians || [];
-            const comedianTags = comedians.map(comedian => {
-                const name = typeof comedian === 'string' ? comedian : comedian.name;
-                const bio = typeof comedian === 'string' 
-                    ? 'No bio available' 
-                    : (comedian.bio || 'No bio available');
+            let performerContent = '';
+            
+            // Check if this is a special show
+            if (show.isSpecialShow && show.showTitle) {
+                // Special show - display show title with description on hover
+                const description = show.showDescription || 'Special show with surprise performers';
+                performerContent = `<span class="special-show" data-bio="${description.replace(/"/g, '&quot;')}" 
+                                           aria-label="Special Show: ${show.showTitle}" 
+                                           role="button" 
+                                           tabindex="0">${show.showTitle}</span>`;
+            } else {
+                // Regular show - display comedians
+                const comedians = show.comedians || [];
+                performerContent = comedians.map(comedian => {
+                    const name = typeof comedian === 'string' ? comedian : comedian.name;
+                    const bio = typeof comedian === 'string' 
+                        ? 'No bio available' 
+                        : (comedian.bio || 'No bio available');
 
-                return `<span class="comedian" data-bio="${bio.replace(/"/g, '&quot;')}" 
-                               aria-label="Comedian: ${name}" 
-                               role="button" 
-                               tabindex="0">${name}</span>`;
-            }).join('');
+                    return `<span class="comedian" data-bio="${bio.replace(/"/g, '&quot;')}" 
+                                   aria-label="Comedian: ${name}" 
+                                   role="button" 
+                                   tabindex="0">${name}</span>`;
+                }).join('');
+            }
 
             // Ensure proper location display
             let locationDisplay = show.location || show.venue || 'Unknown Location';
@@ -825,7 +838,7 @@ class EnhancedComedyCellarApp {
                         <span>${locationDisplay}</span>
                     </div>
 
-                    ${comedianTags ? `<div class="comedians-list" role="list" aria-label="Comedians performing">${comedianTags}</div>` : ''}
+                    ${performerContent ? `<div class="comedians-list" role="list" aria-label="${show.isSpecialShow ? 'Special Show' : 'Comedians performing'}">${performerContent}</div>` : ''}
 
                     <a href="${show.reservationUrl}" 
                        class="reservation-btn" 

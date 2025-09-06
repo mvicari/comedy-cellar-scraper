@@ -381,6 +381,33 @@ body {
     color: var(--primary-color);
 }
 
+/* Special Show Styling */
+.special-show {
+    background: linear-gradient(135deg, #ffd700, #ffb347);
+    color: #2d3748;
+    padding: 0.5rem 1rem;
+    margin: 0.25rem 0.25rem 0.25rem 0;
+    border-radius: 16px;
+    display: inline-block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: 2px solid #ffd700;
+    transition: var(--transition);
+    cursor: help;
+    position: relative;
+}
+
+.special-show:hover {
+    background: linear-gradient(135deg, #ffed4e, #ffc947);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+}
+
+.special-show::before {
+    content: '✨';
+    margin-right: 0.5rem;
+}
+
 /* Comedian Tooltips */
 .comedian-tooltip {
     position: fixed;

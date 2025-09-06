@@ -247,35 +247,59 @@ class ComprehensiveComedyCellarScraper {
                 venueCode = 'macdougal'; // Use proper venue code
             }
             
-            // Extract comedians from lineup with bio information
+            // Extract comedians and special shows from lineup
             const comedians = [];
+            let showTitle = null;
+            let showDescription = null;
+            
             $lineup.find('.set-content').each((i, content) => {
                 const $content = $(content);
                 const nameElement = $content.find('.name');
 
                 if (nameElement.length > 0) {
-                    const comedianName = nameElement.text().trim();
+                    const nameText = nameElement.text().trim();
 
-                    // Only add if it's a valid comedian name
-                    if (comedianName &&
-                        comedianName.length > 2 &&
-                        comedianName.includes(' ') && // Must be a full name
-                        !comedianName.toLowerCase().includes('village underground') &&
-                        !comedianName.toLowerCase().includes('macdougal street') &&
-                        !comedianName.toLowerCase().includes('fat black pussycat') &&
-                        !comedianName.toLowerCase().includes('website') &&
-                        !comedianName.toLowerCase().includes('from') &&
-                        !comedianName.toLowerCase().includes('show') &&
-                        !comedianName.toLowerCase().includes('the ') &&
-                        !comedianName.toLowerCase().includes('and ') &&
-                        !comedianName.toLowerCase().includes('an hour with') &&
-                        !comedianName.toLowerCase().includes('residencies') &&
-                        !comedianName.toLowerCase().includes('streaming') &&
-                        !comedianName.toLowerCase().includes('mint comedy')) {
+                    // Check if this is a special show (contains "Show" and doesn't look like a person's name)
+                    if (nameText.toLowerCase().includes('show') && 
+                        (!nameText.includes(' ') || 
+                         nameText.toLowerCase().includes('work in progress') ||
+                         nameText.toLowerCase().includes('secret') ||
+                         nameText.toLowerCase().includes('special') ||
+                         nameText.toLowerCase().includes('guest'))) {
+                        
+                        // This is a special show
+                        showTitle = nameText;
+                        
+                        // Fix the typo in the title: "progresso" -> "progress"
+                        showTitle = showTitle.replace(/progresso/gi, 'Progress');
+                        
+                        // Extract description from bio section
+                        const bioData = this.extractComedianBio($content, nameText);
+                        showDescription = bioData.bio;
+                        
+                        // Fix the typo in description too: "progresso" -> "progress"
+                        if (showDescription) {
+                            showDescription = showDescription.replace(/progresso/gi, 'Progress');
+                        }
+                        
+                        console.log(`Found special show: "${showTitle}" with description: "${showDescription}"`);
+                    } else if (nameText &&
+                        nameText.length > 2 &&
+                        nameText.includes(' ') && // Must be a full name
+                        !nameText.toLowerCase().includes('village underground') &&
+                        !nameText.toLowerCase().includes('macdougal street') &&
+                        !nameText.toLowerCase().includes('fat black pussycat') &&
+                        !nameText.toLowerCase().includes('website') &&
+                        !nameText.toLowerCase().includes('from') &&
+                        !nameText.toLowerCase().includes('the ') &&
+                        !nameText.toLowerCase().includes('and ') &&
+                        !nameText.toLowerCase().includes('an hour with') &&
+                        !nameText.toLowerCase().includes('residencies') &&
+                        !nameText.toLowerCase().includes('streaming') &&
+                        !nameText.toLowerCase().includes('mint comedy')) {
 
-                        // Enhanced bio extraction with multiple strategies
-                        const bioData = this.extractComedianBio($content, comedianName);
-
+                        // Regular comedian
+                        const bioData = this.extractComedianBio($content, nameText);
                         comedians.push(bioData);
                     }
                 }
@@ -305,7 +329,11 @@ class ComprehensiveComedyCellarScraper {
                 comedians: comedians,
                 venue: venueCode,
                 cityCode: venueCode,
-                reservationUrl: reservationUrl
+                reservationUrl: reservationUrl,
+                // Special show information
+                showTitle: showTitle,
+                showDescription: showDescription,
+                isSpecialShow: !!showTitle
             };
             
         } catch (error) {
