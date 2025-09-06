@@ -55,6 +55,26 @@ class ComedyCellarAPIClient {
             consecutiveFailures: 0,
             maxFailures: 3
         };
+        
+        // Rate limiting and circuit breaker
+        this.rateLimiter = {
+            lastRequestTime: 0,
+            minDelayBetweenRequests: 1000, // 1 second minimum
+            adaptiveDelay: 1000,
+            maxDelay: 10000, // 10 seconds max
+            backoffMultiplier: 1.5,
+            jitterRange: 0.3 // 30% jitter
+        };
+        
+        this.circuitBreaker = {
+            state: 'CLOSED', // CLOSED, OPEN, HALF_OPEN
+            failureCount: 0,
+            failureThreshold: 5,
+            recoveryTimeout: 30000, // 30 seconds
+            lastFailureTime: null,
+            successCount: 0,
+            successThreshold: 3
+        };
     }
 
     async getShowsForDate(date, retryCount = 0) {
@@ -63,6 +83,15 @@ class ComedyCellarAPIClient {
         
         try {
             console.log(`Attempting to fetch shows from Comedy Cellar API for date: ${date} (attempt ${retryCount + 1}/${maxRetries + 1})`);
+            
+            // Check circuit breaker
+            if (!this.canMakeRequest()) {
+                console.log('🚨 Circuit breaker is OPEN, skipping API request');
+                return null;
+            }
+            
+            // Enforce rate limiting
+            await this.enforceRateLimit();
             
             // Update API stats
             this.apiStats.totalRequests++;
@@ -163,6 +192,10 @@ class ComedyCellarAPIClient {
                         // Update session health on success
                         this.updateSessionHealth(true);
                         
+                        // Update rate limiting and circuit breaker on success
+                        this.updateRateLimitDelay(true);
+                        this.recordRequestResult(true);
+                        
                         return this.transformAPIData(response.data.data);
             } else if (response.status === 500 && retryCount < maxRetries) {
                 // Rate limiting or server error - retry with exponential backoff
@@ -179,6 +212,10 @@ class ComedyCellarAPIClient {
                         
                         // Update session health on failure
                         this.updateSessionHealth(false);
+                        
+                        // Update rate limiting and circuit breaker on failure
+                        this.updateRateLimitDelay(false);
+                        this.recordRequestResult(false);
                         
                         return null;
                     }
@@ -198,6 +235,10 @@ class ComedyCellarAPIClient {
                 
                 // Update session health on failure
                 this.updateSessionHealth(false);
+                
+                // Update rate limiting and circuit breaker on failure
+                this.updateRateLimitDelay(false);
+                this.recordRequestResult(false);
                 
                 return null;
             }
@@ -264,6 +305,100 @@ class ComedyCellarAPIClient {
             sessionExpiry: this.sessionExpiry ? new Date(this.sessionExpiry).toISOString() : null,
             sessionValid: this.isSessionValid(),
             sessionHealth: this.sessionHealth
+        };
+    }
+
+    // Rate limiting methods
+    async enforceRateLimit() {
+        const now = Date.now();
+        const timeSinceLastRequest = now - this.rateLimiter.lastRequestTime;
+        
+        if (timeSinceLastRequest < this.rateLimiter.adaptiveDelay) {
+            const delayNeeded = this.rateLimiter.adaptiveDelay - timeSinceLastRequest;
+            console.log(`⏱️ Rate limiting: waiting ${delayNeeded}ms before next request`);
+            await new Promise(resolve => setTimeout(resolve, delayNeeded));
+        }
+        
+        this.rateLimiter.lastRequestTime = Date.now();
+    }
+
+    updateRateLimitDelay(success) {
+        if (success) {
+            // Decrease delay on success (but not below minimum)
+            this.rateLimiter.adaptiveDelay = Math.max(
+                this.rateLimiter.minDelayBetweenRequests,
+                this.rateLimiter.adaptiveDelay / this.rateLimiter.backoffMultiplier
+            );
+        } else {
+            // Increase delay on failure (but not above maximum)
+            this.rateLimiter.adaptiveDelay = Math.min(
+                this.rateLimiter.maxDelay,
+                this.rateLimiter.adaptiveDelay * this.rateLimiter.backoffMultiplier
+            );
+        }
+        
+        // Add jitter to prevent thundering herd
+        const jitter = this.rateLimiter.adaptiveDelay * this.rateLimiter.jitterRange * (Math.random() - 0.5);
+        this.rateLimiter.adaptiveDelay = Math.max(0, this.rateLimiter.adaptiveDelay + jitter);
+        
+        console.log(`📊 Rate limit delay updated: ${Math.round(this.rateLimiter.adaptiveDelay)}ms (success: ${success})`);
+    }
+
+    // Circuit breaker methods
+    canMakeRequest() {
+        const now = Date.now();
+        
+        switch (this.circuitBreaker.state) {
+            case 'CLOSED':
+                return true;
+                
+            case 'OPEN':
+                if (now - this.circuitBreaker.lastFailureTime > this.circuitBreaker.recoveryTimeout) {
+                    console.log('🔄 Circuit breaker: transitioning to HALF_OPEN');
+                    this.circuitBreaker.state = 'HALF_OPEN';
+                    this.circuitBreaker.successCount = 0;
+                    return true;
+                }
+                return false;
+                
+            case 'HALF_OPEN':
+                return true;
+                
+            default:
+                return true;
+        }
+    }
+
+    recordRequestResult(success) {
+        if (success) {
+            this.circuitBreaker.failureCount = 0;
+            
+            if (this.circuitBreaker.state === 'HALF_OPEN') {
+                this.circuitBreaker.successCount++;
+                if (this.circuitBreaker.successCount >= this.circuitBreaker.successThreshold) {
+                    console.log('✅ Circuit breaker: transitioning to CLOSED');
+                    this.circuitBreaker.state = 'CLOSED';
+                }
+            }
+        } else {
+            this.circuitBreaker.failureCount++;
+            this.circuitBreaker.lastFailureTime = Date.now();
+            
+            if (this.circuitBreaker.failureCount >= this.circuitBreaker.failureThreshold) {
+                console.log('🚨 Circuit breaker: transitioning to OPEN');
+                this.circuitBreaker.state = 'OPEN';
+            }
+        }
+    }
+
+    getCircuitBreakerInfo() {
+        return {
+            state: this.circuitBreaker.state,
+            failureCount: this.circuitBreaker.failureCount,
+            failureThreshold: this.circuitBreaker.failureThreshold,
+            lastFailureTime: this.circuitBreaker.lastFailureTime ? new Date(this.circuitBreaker.lastFailureTime).toISOString() : null,
+            successCount: this.circuitBreaker.successCount,
+            successThreshold: this.circuitBreaker.successThreshold
         };
     }
 
@@ -520,6 +655,14 @@ app.get('/api/stats', (req, res) => {
     res.json({
         apiStats: comedyCellarAPI.apiStats,
         sessionInfo: comedyCellarAPI.getSessionInfo(),
+        rateLimiter: {
+            adaptiveDelay: Math.round(comedyCellarAPI.rateLimiter.adaptiveDelay),
+            minDelay: comedyCellarAPI.rateLimiter.minDelayBetweenRequests,
+            maxDelay: comedyCellarAPI.rateLimiter.maxDelay,
+            lastRequestTime: comedyCellarAPI.rateLimiter.lastRequestTime ? 
+                new Date(comedyCellarAPI.rateLimiter.lastRequestTime).toISOString() : null
+        },
+        circuitBreaker: comedyCellarAPI.getCircuitBreakerInfo(),
         cacheStats: {
             lastUpdated: lineupCache.lastUpdated,
             cacheAge: lineupCache.lastUpdated ? 
