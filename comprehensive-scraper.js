@@ -275,10 +275,11 @@ class ComprehensiveComedyCellarScraper {
             // Calculate displayDate: move late-night shows to previous day
             let displayDate = showDate;
             const showTime24 = this.convertTo24Hour(time);
-            if (showTime24 && showTime24 < '04:00:00') {
+            if (showTime24 && showTime24 < '06:00:00') { // Extended to 6 AM to catch all late shows
                 const prevDate = new Date(showDate);
                 prevDate.setDate(prevDate.getDate() - 1);
                 displayDate = prevDate.toISOString().split('T')[0];
+                console.log(`Moving late show ${time} (${showTime24}) from ${showDate} to ${displayDate}`);
             }
 
             return {
@@ -755,11 +756,15 @@ class ComprehensiveComedyCellarScraper {
 
     convertTo24Hour(time12h) {
         try {
-            const match = time12h.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
-            if (!match) return null;
+            // Handle various time formats: "1:00 AM", "1:00AM", "1 AM", "1AM"
+            const match = time12h.match(/(\d{1,2}):?(\d{0,2})\s*(am|pm)/i);
+            if (!match) {
+                console.log('Could not parse time format:', time12h);
+                return null;
+            }
 
             let hours = parseInt(match[1]);
-            const minutes = match[2];
+            const minutes = match[2] || '00';
             const ampm = match[3].toLowerCase();
 
             if (ampm === 'pm' && hours < 12) {
@@ -768,7 +773,7 @@ class ComprehensiveComedyCellarScraper {
                 hours = 0;
             }
 
-            return `${hours.toString().padStart(2, '0')}:${minutes}:00`;
+            return `${hours.toString().padStart(2, '0')}:${minutes.padStart(2, '0')}:00`;
         } catch (error) {
             console.log('Error converting time:', time12h, error.message);
             return null;

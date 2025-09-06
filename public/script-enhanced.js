@@ -536,7 +536,7 @@ class EnhancedComedyCellarApp {
                                 case 'morning': return hour >= 6 && hour < 12;
                                 case 'afternoon': return hour >= 12 && hour < 17;
                                 case 'evening': return hour >= 17 && hour < 24;
-                                case 'late': return hour >= 0 && hour < 6;
+                                case 'late': return hour >= 0 && hour < 6; // 12 AM to 6 AM
                                 default: return true;
                             }
                         }
