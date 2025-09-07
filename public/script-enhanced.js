@@ -178,6 +178,24 @@ class EnhancedComedyCellarApp {
 
     setupEventListeners() {
         try {
+            // Masthead scroll effect
+            this.setupMastheadScrollEffect();
+            
+            // Mobile menu toggle
+            this.setupMobileMenu();
+            
+            // Header quick action buttons
+            this.setupHeaderQuickActions();
+            
+            // Header search functionality
+            this.setupHeaderSearch();
+            
+            // Live stats updates
+            this.setupLiveStats();
+            
+            // Rotating taglines
+            this.setupRotatingTaglines();
+            
             // Quick filters chips
             const quickFilters = document.getElementById('quickFilters');
             if (quickFilters) {
@@ -1416,6 +1434,359 @@ class EnhancedComedyCellarApp {
             }
         } catch (error) {
             console.warn('Error hiding failed:', error);
+        }
+    }
+
+    // New masthead functionality methods
+    setupMastheadScrollEffect() {
+        try {
+            const masthead = document.getElementById('masthead');
+            if (!masthead) return;
+
+            let lastScrollTop = 0;
+            const scrollThreshold = 50;
+
+            const handleScroll = () => {
+                const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                
+                if (scrollTop > scrollThreshold) {
+                    masthead.classList.add('scrolled');
+                } else {
+                    masthead.classList.remove('scrolled');
+                }
+                
+                lastScrollTop = scrollTop;
+            };
+
+            // Throttle scroll events for performance
+            let ticking = false;
+            const requestTick = () => {
+                if (!ticking) {
+                    window.requestAnimationFrame(() => {
+                        handleScroll();
+                        ticking = false;
+                    });
+                    ticking = true;
+                }
+            };
+
+            window.addEventListener('scroll', requestTick, { passive: true });
+            
+            // Initial check
+            handleScroll();
+        } catch (error) {
+            console.warn('Masthead scroll effect setup failed:', error);
+        }
+    }
+
+    setupMobileMenu() {
+        try {
+            const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+            const mobileNav = document.getElementById('mobileNav');
+            const mobileNavClose = document.getElementById('mobileNavClose');
+            const mobileSearchFilter = document.getElementById('mobileSearchFilter');
+
+            if (!mobileMenuToggle || !mobileNav) return;
+
+            const openMobileMenu = () => {
+                mobileNav.hidden = false;
+                mobileMenuToggle.setAttribute('aria-expanded', 'true');
+                // Prevent body scroll when menu is open
+                document.body.style.overflow = 'hidden';
+                
+                // Focus search input for better UX
+                setTimeout(() => {
+                    if (mobileSearchFilter) {
+                        mobileSearchFilter.focus();
+                    }
+                }, 100);
+            };
+
+            const closeMobileMenu = () => {
+                mobileNav.classList.remove('open');
+                mobileMenuToggle.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+                
+                // Wait for animation to complete before hiding
+                setTimeout(() => {
+                    mobileNav.hidden = true;
+                }, 300);
+            };
+
+            mobileMenuToggle.addEventListener('click', openMobileMenu);
+            mobileNavClose.addEventListener('click', closeMobileMenu);
+
+            // Close menu when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!mobileNav.hidden && 
+                    !mobileNav.contains(e.target) && 
+                    !mobileMenuToggle.contains(e.target)) {
+                    closeMobileMenu();
+                }
+            });
+
+            // Close menu on escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !mobileNav.hidden) {
+                    closeMobileMenu();
+                }
+            });
+
+            // Setup mobile search functionality
+            if (mobileSearchFilter) {
+                mobileSearchFilter.addEventListener('input', (e) => {
+                    this.currentFilters.search = e.target.value.toLowerCase();
+                    this.filterAndDisplayShows();
+                });
+
+                mobileSearchFilter.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.currentFilters.search = e.target.value.toLowerCase();
+                        this.filterAndDisplayShows();
+                        closeMobileMenu();
+                    }
+                });
+            }
+        } catch (error) {
+            console.warn('Mobile menu setup failed:', error);
+        }
+    }
+
+    setupHeaderQuickActions() {
+        try {
+            // Header quick action buttons
+            const quickActionBtns = document.querySelectorAll('.quick-action-btn');
+            const mobileQuickActionBtns = document.querySelectorAll('.mobile-quick-action-btn');
+
+            const handleQuickAction = (action) => {
+                // Apply the quick filter
+                this.applyQuickFilter(action);
+                
+                // Close mobile menu if open
+                const mobileNav = document.getElementById('mobileNav');
+                if (mobileNav && !mobileNav.hidden) {
+                    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+                    if (mobileMenuToggle) {
+                        mobileMenuToggle.setAttribute('aria-expanded', 'false');
+                    }
+                    mobileNav.classList.remove('open');
+                    document.body.style.overflow = '';
+                    setTimeout(() => {
+                        mobileNav.hidden = true;
+                    }, 300);
+                }
+
+                // Scroll to shows section
+                const mainContent = document.getElementById('main-content');
+                if (mainContent) {
+                    mainContent.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+
+                // Track the action
+                if (this.analytics) {
+                    this.analytics.track('quick_action', { action });
+                }
+            };
+
+            // Desktop quick actions
+            quickActionBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const action = btn.getAttribute('data-action');
+                    handleQuickAction(action);
+                });
+            });
+
+            // Mobile quick actions
+            mobileQuickActionBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const action = btn.getAttribute('data-action');
+                    handleQuickAction(action);
+                });
+            });
+        } catch (error) {
+            console.warn('Header quick actions setup failed:', error);
+        }
+    }
+
+    setupHeaderSearch() {
+        try {
+            const headerSearchFilter = document.getElementById('headerSearchFilter');
+            if (!headerSearchFilter) return;
+
+            // Initialize auto-complete for header search
+            try {
+                this.headerAutoComplete = new AutoComplete(headerSearchFilter, (suggestion) => {
+                    this.currentFilters.search = suggestion.text.toLowerCase();
+                    if (this.analytics) {
+                        this.analytics.trackSearch(suggestion.text, this.shows.length);
+                    }
+                    this.filterAndDisplayShows();
+                }, {
+                    minLength: 2,
+                    maxSuggestions: 8,
+                    debounceDelay: 150
+                });
+
+                // Update auto-complete with shows data when available
+                if (this.shows && this.shows.length > 0) {
+                    this.headerAutoComplete.updateShows(this.shows);
+                }
+            } catch (error) {
+                console.warn('Header auto-complete not available:', error);
+            }
+
+            headerSearchFilter.addEventListener('input', (e) => {
+                this.currentFilters.search = e.target.value.toLowerCase();
+                if (this.analytics) {
+                    this.analytics.trackSearch(e.target.value, this.shows.length);
+                }
+                this.filterAndDisplayShows();
+            });
+
+            headerSearchFilter.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this.currentFilters.search = e.target.value.toLowerCase();
+                    if (this.analytics) {
+                        this.analytics.trackSearch(e.target.value, this.shows.length);
+                    }
+                    this.filterAndDisplayShows();
+                }
+            });
+        } catch (error) {
+            console.warn('Header search setup failed:', error);
+        }
+    }
+
+    setupLiveStats() {
+        try {
+            // Update live stats in the masthead
+            this.updateLiveStats();
+            
+            // Set up periodic updates
+            setInterval(() => {
+                this.updateLiveStats();
+            }, 30000); // Update every 30 seconds
+        } catch (error) {
+            console.warn('Live stats setup failed:', error);
+        }
+    }
+
+    updateLiveStats() {
+        try {
+            const today = new Date().toISOString().split('T')[0];
+            const todayShows = this.shows.filter(show => 
+                (show.displayDate || show.date) === today
+            );
+
+            // Update desktop stats
+            const liveShowsCount = document.getElementById('liveShowsCount');
+            const liveVenuesCount = document.getElementById('liveVenuesCount');
+            const liveComediansCount = document.getElementById('liveComediansCount');
+
+            if (liveShowsCount) {
+                liveShowsCount.textContent = todayShows.length;
+            }
+
+            if (liveVenuesCount) {
+                const uniqueLocations = new Set(todayShows.map(show => show.venue || show.location));
+                liveVenuesCount.textContent = uniqueLocations.size;
+            }
+
+            if (liveComediansCount) {
+                const allComedians = new Set();
+                todayShows.forEach(show => {
+                    if (show.comedians) {
+                        show.comedians.forEach(comedian => {
+                            const name = typeof comedian === 'string' ? comedian : comedian.name;
+                            if (name) allComedians.add(name);
+                        });
+                    }
+                });
+                liveComediansCount.textContent = allComedians.size;
+            }
+
+            // Update mobile stats
+            const mobileShowsCount = document.getElementById('mobileShowsCount');
+            const mobileVenuesCount = document.getElementById('mobileVenuesCount');
+            const mobileComediansCount = document.getElementById('mobileComediansCount');
+
+            if (mobileShowsCount) {
+                mobileShowsCount.textContent = todayShows.length;
+            }
+
+            if (mobileVenuesCount) {
+                const uniqueLocations = new Set(todayShows.map(show => show.venue || show.location));
+                mobileVenuesCount.textContent = uniqueLocations.size;
+            }
+
+            if (mobileComediansCount) {
+                const allComedians = new Set();
+                todayShows.forEach(show => {
+                    if (show.comedians) {
+                        show.comedians.forEach(comedian => {
+                            const name = typeof comedian === 'string' ? comedian : comedian.name;
+                            if (name) allComedians.add(name);
+                        });
+                    }
+                });
+                mobileComediansCount.textContent = allComedians.size;
+            }
+
+            // Update last updated time
+            this.updateLastUpdatedTime();
+        } catch (error) {
+            console.warn('Live stats update failed:', error);
+        }
+    }
+
+    updateLastUpdatedTime() {
+        try {
+            const lastUpdatedText = document.getElementById('lastUpdatedText');
+            if (lastUpdatedText) {
+                const now = new Date();
+                const timeString = this.formatTime(now);
+                lastUpdatedText.textContent = `Updated ${timeString}`;
+            }
+        } catch (error) {
+            console.warn('Last updated time update failed:', error);
+        }
+    }
+
+    setupRotatingTaglines() {
+        try {
+            const taglines = [
+                'NYC\'s Premier Comedy Venue Lineup',
+                'Real-time Show Schedules & Lineups',
+                'Your Gateway to NYC Comedy',
+                'Discover Tonight\'s Best Comedy',
+                'Live Comedy Shows Across NYC',
+                'Where Laughter Takes Center Stage'
+            ];
+
+            const rotatingTagline = document.getElementById('rotatingTagline');
+            if (!rotatingTagline) return;
+
+            let currentIndex = 0;
+
+            const rotateTagline = () => {
+                currentIndex = (currentIndex + 1) % taglines.length;
+                
+                // Fade out
+                rotatingTagline.style.opacity = '0';
+                
+                setTimeout(() => {
+                    rotatingTagline.textContent = taglines[currentIndex];
+                    // Fade in
+                    rotatingTagline.style.opacity = '1';
+                }, 300);
+            };
+
+            // Rotate taglines every 5 seconds
+            setInterval(rotateTagline, 5000);
+        } catch (error) {
+            console.warn('Rotating taglines setup failed:', error);
         }
     }
 }
