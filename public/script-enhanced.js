@@ -328,7 +328,7 @@ class EnhancedComedyCellarApp {
             if (container && this.shows.length > 50) {
                 try {
                     const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
-                    const dynamicHeight = vw <= 480 ? 220 : vw <= 768 ? 240 : 200;
+                    const dynamicHeight = vw <= 480 ? 240 : vw <= 768 ? 260 : 220;
                     this.virtualScroller = new VirtualScroller(container, {
                         itemHeight: dynamicHeight,
                         buffer: 5
