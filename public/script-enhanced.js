@@ -133,13 +133,20 @@ class EnhancedComedyCellarApp {
             const filtersToggle = document.getElementById('filtersToggle');
             const filtersPanel = document.getElementById('filtersPanel');
             if (filtersToggle && filtersPanel) {
+                const closePanel = () => {
+                    filtersToggle.setAttribute('aria-expanded', 'false');
+                    filtersPanel.hidden = true;
+                };
+                const openPanel = () => {
+                    filtersToggle.setAttribute('aria-expanded', 'true');
+                    filtersPanel.hidden = false;
+                };
                 const togglePanel = () => {
                     const expanded = filtersToggle.getAttribute('aria-expanded') === 'true';
-                    filtersToggle.setAttribute('aria-expanded', String(!expanded));
                     if (expanded) {
-                        filtersPanel.hidden = true;
+                        closePanel();
                     } else {
-                        filtersPanel.hidden = false;
+                        openPanel();
                         // copy current values into panel controls
                         const sf = document.getElementById('searchFilterPanel');
                         const lf = document.getElementById('locationFilterPanel');
@@ -152,6 +159,16 @@ class EnhancedComedyCellarApp {
                     }
                 };
                 filtersToggle.addEventListener('click', togglePanel);
+
+                // Close panel on outside click (mobile-friendly)
+                document.addEventListener('click', (e) => {
+                    if (!filtersPanel.hidden && !filtersPanel.contains(e.target) && !filtersToggle.contains(e.target)) {
+                        closePanel();
+                    }
+                });
+
+                // Expose helper for inner handlers
+                this._closeFiltersPanel = closePanel;
             }
 
             // Search filter with auto-complete
@@ -209,6 +226,7 @@ class EnhancedComedyCellarApp {
                         e.preventDefault();
                         this.currentFilters.search = e.target.value.toLowerCase();
                         this.filterAndDisplayShows();
+                        if (this._closeFiltersPanel) this._closeFiltersPanel();
                     }
                 });
             }
@@ -218,6 +236,7 @@ class EnhancedComedyCellarApp {
                 locationFilterPanel.addEventListener('change', (e) => {
                     this.currentFilters.location = e.target.value;
                     this.filterAndDisplayShows();
+                    if (this._closeFiltersPanel) this._closeFiltersPanel();
                 });
             }
 
@@ -226,6 +245,7 @@ class EnhancedComedyCellarApp {
                 dateFilterPanel.addEventListener('change', (e) => {
                     this.currentFilters.date = e.target.value;
                     this.filterAndDisplayShows();
+                    if (this._closeFiltersPanel) this._closeFiltersPanel();
                 });
             }
 
@@ -234,6 +254,7 @@ class EnhancedComedyCellarApp {
                 timeFilterPanel.addEventListener('change', (e) => {
                     this.currentFilters.time = e.target.value;
                     this.filterAndDisplayShows();
+                    if (this._closeFiltersPanel) this._closeFiltersPanel();
                 });
             }
 
@@ -241,6 +262,7 @@ class EnhancedComedyCellarApp {
             if (refreshBtnPanel) {
                 refreshBtnPanel.addEventListener('click', async () => {
                     await this.loadLineupData();
+                    if (this._closeFiltersPanel) this._closeFiltersPanel();
                 });
             }
 
