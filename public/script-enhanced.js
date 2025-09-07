@@ -1141,7 +1141,7 @@ class EnhancedComedyCellarApp {
             
             // Check if this is a special show
             if (show.isSpecialShow && show.showTitle) {
-                // Special show - keep title separate from comedian chips
+                // Special show - keep title separate from comedian chips; do not render as chip
                 let description = show.showDescription || 'Special show with surprise performers';
                 
                 // Ensure we have a good description for special shows
@@ -1157,10 +1157,8 @@ class EnhancedComedyCellarApp {
                     }
                 }
                 
-                performerContent = `<span class="special-show" data-bio="${description.replace(/"/g, '&quot;')}" 
-                                           aria-label="Special Show: ${show.showTitle}" 
-                                           role="button" 
-                                           tabindex="0">${show.showTitle}</span>`;
+                // Do not include title chip; show title is rendered separately above
+                performerContent = '';
             } else {
                 // Regular show - display comedians
                 const comedians = show.comedians || [];

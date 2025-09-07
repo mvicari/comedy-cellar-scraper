@@ -123,7 +123,7 @@ html { max-width: 100%; overflow-x: hidden; }
     margin: 0 auto;
     padding: 0 clamp(1rem, 3vw, 2rem) 1rem clamp(1rem, 3vw, 2rem);
     display: grid;
-    grid-template-columns: 1fr repeat(3, minmax(140px, 200px)) auto auto;
+    grid-template-columns: 1fr repeat(3, minmax(140px, 200px));
     gap: 0.5rem 0.75rem;
 }
 
@@ -201,9 +201,10 @@ html { max-width: 100%; overflow-x: hidden; }
 
 @media (max-width: 640px) {
     .filters-toggle { display: inline-flex; }
+    .filter-bar { grid-template-columns: 1fr; }
     .filter-bar .search-group,
     .filter-bar .filter-group,
-    .filter-bar #refreshBtn { display: none; }
+    .filter-bar #refreshBtn { display: block; }
     .filters-panel { padding: 0 1rem 1rem 1rem; }
     .filters-panel .panel-row { grid-template-columns: 1fr; }
 }
@@ -991,6 +992,7 @@ html { max-width: 100%; overflow-x: hidden; }
 
 @media (max-width: 480px) {
     .actions-row { grid-template-columns: 1fr; }
+    .reservation-btn { min-height: 44px; font-size: 0.95rem; }
 }
 
 /* Special show title separate from chips */
