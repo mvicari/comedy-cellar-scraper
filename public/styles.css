@@ -58,7 +58,7 @@ html { max-width: 100%; overflow-x: hidden; }
     margin: 0 auto;
     padding: 0 clamp(1rem, 3vw, 2rem);
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 1rem;
 }
@@ -84,6 +84,12 @@ html { max-width: 100%; overflow-x: hidden; }
     color: var(--text-muted);
     font-size: 0.9rem;
     font-weight: 500;
+}
+
+.header-cta { display: block; }
+
+@media (max-width: 640px) {
+    .header-cta { display: none; }
 }
 
 /* Filters */
