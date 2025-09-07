@@ -1248,6 +1248,17 @@ class EnhancedComedyCellarApp {
                         ${show.soldout ? 'Sold Out' : 'Reserve Seats'}
                         <i class="fas fa-external-link-alt" aria-hidden="true"></i>
                     </a>
+
+                    ${show.forwardUrl ? `
+                    <a href="${show.forwardUrl}" 
+                       class="reservation-btn alt"
+                       target="_blank" 
+                       rel="noopener noreferrer"
+                       aria-label="Visit event page for ${show.time} show at ${locationDisplay}">
+                        Event Page
+                        <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                    </a>
+                    ` : ''}
                 </article>
             `;
         } catch (error) {

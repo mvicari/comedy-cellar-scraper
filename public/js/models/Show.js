@@ -13,6 +13,7 @@ class Show {
         this.cityCode = data.cityCode;
         this.comedians = this.normalizeComedians(data.comedians || []);
         this.reservationUrl = data.reservationUrl;
+        this.forwardUrl = data.forwardUrl || null;
         this.createdAt = data.createdAt || new Date().toISOString();
         this.updatedAt = new Date().toISOString();
         

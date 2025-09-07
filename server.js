@@ -244,6 +244,7 @@ function mergeAPIDataWithWebData(apiData, webData) {
                 webShow.available = apiShow.available;
                 webShow.max = apiShow.max;
                 webShow.soldout = apiShow.soldout;
+                webShow.forwardUrl = apiShow.forwardUrl || webShow.forwardUrl;
                 webShow.note = apiShow.note;
                 webShow.roomId = apiShow.roomId;
                 webShow.dataSource = 'api';
