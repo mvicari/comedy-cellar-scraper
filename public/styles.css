@@ -1012,6 +1012,25 @@ html { max-width: 100%; overflow-x: hidden; }
     text-align: center;
 }
 
+.footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+}
+
+.footer-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.support-button {
+    margin: 0.5rem auto;
+}
+
 .footer p {
     color: var(--text-muted);
     font-size: 0.9rem;
@@ -1432,4 +1451,20 @@ button:focus {
 .show-header {
     position: relative;
     padding-right: 30px; /* Make room for the icon */
+}
+
+/* Footer responsive */
+@media (max-width: 768px) {
+    .footer-row {
+        flex-direction: column;
+    }
+    
+    .footer-col {
+        width: 100%;
+        text-align: center;
+    }
+    
+    .support-button {
+        margin-top: 1rem;
+    }
 }
