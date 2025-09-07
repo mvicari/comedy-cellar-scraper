@@ -31,6 +31,8 @@ const apiLimiter = rateLimit({
 });
 
 const app = express();
+// Trust proxy when running in containerized environments
+app.set('trust proxy', 1);
 const PORT = config.server.port;
 const WEBSOCKET_PORT = config.websocket.port;
 
