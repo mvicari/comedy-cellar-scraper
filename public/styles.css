@@ -89,8 +89,25 @@ html { max-width: 100%; overflow-x: hidden; }
 .header-cta { display: block; }
 
 @media (max-width: 640px) {
-    .header-cta { display: none; }
+    .header-cta { display: block; }
 }
+
+/* Buy Me a Coffee fallback button */
+.bmc-fallback {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: #FFDD00;
+    color: #000;
+    padding: 0.4rem 0.6rem;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid rgba(0,0,0,0.15);
+}
+.bmc-fallback:hover { filter: brightness(0.95); }
+.bmc-emoji { line-height: 1; }
+.bmc-label { font-size: 0.9rem; }
 
 /* Filters */
 .filters {
