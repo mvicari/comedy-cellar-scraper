@@ -398,35 +398,22 @@ html { max-width: 100%; overflow-x: hidden; }
 /* Shows Grid */
 .shows-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     grid-auto-flow: row;
-    gap: 1.5rem;
-    overflow-x: auto;
+    gap: 1.25rem;
+    overflow: visible;
     padding-bottom: 1rem;
-    scrollbar-width: thin;
-    scrollbar-color: var(--accent-color) var(--secondary-color);
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x mandatory;
 }
 
 /* Custom scrollbar for webkit browsers */
-.shows-grid::-webkit-scrollbar {
-    height: 8px;
-}
+/* Remove horizontal scrollbars from card grid on WebKit */
+.shows-grid::-webkit-scrollbar { height: 0; }
 
-.shows-grid::-webkit-scrollbar-track {
-    background: var(--secondary-color);
-    border-radius: 4px;
-}
+.shows-grid::-webkit-scrollbar-track { background: transparent; }
 
-.shows-grid::-webkit-scrollbar-thumb {
-    background: var(--accent-color);
-    border-radius: 4px;
-}
+.shows-grid::-webkit-scrollbar-thumb { background: transparent; }
 
-.shows-grid::-webkit-scrollbar-thumb:hover {
-    background: var(--pink);
-}
+.shows-grid::-webkit-scrollbar-thumb:hover { background: transparent; }
 
 .show-card {
     background: var(--card-bg);
@@ -603,7 +590,9 @@ html { max-width: 100%; overflow-x: hidden; }
 }
 
 .comedians-list {
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
 }
 
 .comedian {
@@ -637,9 +626,11 @@ html { max-width: 100%; overflow-x: hidden; }
     font-weight: 600;
     border: 1px solid rgba(255, 215, 0, 0.5);
     transition: var(--transition);
-    cursor: help;
+    cursor: pointer;
     position: relative;
     backdrop-filter: blur(10px);
+    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .special-show:hover {
@@ -799,9 +790,7 @@ html { max-width: 100%; overflow-x: hidden; }
 
 /* Responsive Design */
 @media (max-width: 1024px) {
-    .shows-grid {
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    }
+    .shows-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 }
 
 @media (max-width: 768px) {
@@ -834,12 +823,7 @@ html { max-width: 100%; overflow-x: hidden; }
         gap: 1rem;
     }
 
-    .shows-grid {
-        grid-template-columns: 1fr;
-        grid-auto-flow: row;
-        overflow-x: visible;
-        scroll-snap-type: none;
-    }
+    .shows-grid { grid-template-columns: 1fr; }
     
     .show-card {
         scroll-snap-align: start;
@@ -944,10 +928,7 @@ html { max-width: 100%; overflow-x: hidden; }
         padding: 0.2rem 0.6rem;
     }
 
-    .comedian {
-        font-size: 0.85rem;
-        padding: 0.4rem 0.7rem; /* bigger tap target */
-    }
+    .comedian { font-size: 0.85rem; padding: 0.4rem 0.7rem; }
 
     .comedian-tooltip {
         max-width: 250px;
@@ -959,6 +940,12 @@ html { max-width: 100%; overflow-x: hidden; }
         min-height: 44px; /* a11y tap target */
         font-size: 0.95rem;
     }
+}
+
+/* Very large displays: wider columns for readability */
+@media (min-width: 1400px) {
+    .main-content { max-width: 1400px; }
+    .shows-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
 }
 
 /* Accessibility improvements */

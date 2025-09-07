@@ -921,12 +921,10 @@ class EnhancedComedyCellarApp {
             const showCards = sortedShows.map(show => this.createShowCard(show)).join('');
 
             return `
-                <div class="date-section" role="region" aria-label="Shows for ${formattedDate}">
+                <section class="date-section" role="region" aria-label="Shows for ${formattedDate}">
                     <h2 class="date-header">${formattedDate}</h2>
-                    <div class="shows-grid" role="list" aria-label="Shows for ${formattedDate}">
-                        ${showCards}
-                    </div>
-                </div>
+                    <div class="shows-grid" role="list" aria-label="Shows for ${formattedDate}">${showCards}</div>
+                </section>
             `;
         } catch (error) {
             console.warn('Date group rendering failed:', error);
