@@ -134,6 +134,17 @@ html { max-width: 100%; overflow-x: hidden; }
     gap: 0.75rem;
 }
 
+.filters-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    transition: opacity 220ms ease;
+}
+
+.filters-overlay.open { opacity: 1; }
+
 @media (max-width: 640px) {
     .filters-toggle { display: inline-flex; }
     .filter-bar .search-group,
@@ -152,6 +163,28 @@ html { max-width: 100%; overflow-x: hidden; }
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
     .filters-panel { transition: none; }
+    .filters-overlay { transition: none; }
+}
+
+/* Mobile slide-in variant */
+@media (max-width: 640px) {
+    .filters-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-height: 70vh;
+        border-top-left-radius: 16px;
+        border-top-right-radius: 16px;
+        border: 1px solid var(--border-color);
+        transform: translateY(100%);
+        transition: transform 280ms ease, opacity 280ms ease;
+        opacity: 1; /* we control with transform on mobile */
+        background: var(--secondary-color);
+        padding-top: 0.75rem;
+        z-index: 1000;
+    }
+    .filters-panel.open { transform: translateY(0); }
 }
 
 /* Compact filter bar on small screens */

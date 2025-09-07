@@ -132,17 +132,26 @@ class EnhancedComedyCellarApp {
             // Mobile filters toggle
             const filtersToggle = document.getElementById('filtersToggle');
             const filtersPanel = document.getElementById('filtersPanel');
+            const filtersOverlay = document.getElementById('filtersOverlay');
             if (filtersToggle && filtersPanel) {
                 const closePanel = () => {
                     filtersToggle.setAttribute('aria-expanded', 'false');
                     filtersPanel.classList.remove('open');
+                    if (filtersOverlay) filtersOverlay.classList.remove('open');
+                    if (filtersOverlay) filtersOverlay.hidden = true;
                     // Wait for animation before hiding for accessibility
-                    setTimeout(() => { filtersPanel.hidden = true; }, 220);
+                    setTimeout(() => { filtersPanel.hidden = true; }, 300);
                 };
                 const openPanel = () => {
                     filtersToggle.setAttribute('aria-expanded', 'true');
                     filtersPanel.hidden = false;
-                    requestAnimationFrame(() => filtersPanel.classList.add('open'));
+                    requestAnimationFrame(() => {
+                        filtersPanel.classList.add('open');
+                        if (filtersOverlay) {
+                            filtersOverlay.hidden = false;
+                            filtersOverlay.classList.add('open');
+                        }
+                    });
                 };
                 const togglePanel = () => {
                     const expanded = filtersToggle.getAttribute('aria-expanded') === 'true';
@@ -165,7 +174,7 @@ class EnhancedComedyCellarApp {
 
                 // Close panel on outside click (mobile-friendly)
                 document.addEventListener('click', (e) => {
-                    if (!filtersPanel.hidden && !filtersPanel.contains(e.target) && !filtersToggle.contains(e.target)) {
+                    if (!filtersPanel.hidden && filtersOverlay && filtersOverlay.contains(e.target)) {
                         closePanel();
                     }
                 });
