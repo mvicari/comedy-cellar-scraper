@@ -26,6 +26,10 @@
 
         <nav class="filters">
             <div class="filter-bar">
+                <button class="filters-toggle" id="filtersToggle" aria-expanded="false" aria-controls="filtersPanel">
+                    <i class="fas fa-sliders-h"></i>
+                    <span>Filters</span>
+                </button>
                 <div class="search-group">
                     <i class="fas fa-search"></i>
                     <input type="text" id="searchFilter" placeholder="Search comedians, venues...">
@@ -56,6 +60,36 @@
                 <button id="refreshBtn" class="refresh-btn" aria-label="Refresh lineup">
                     <i class="fas fa-rotate-right" aria-hidden="true"></i>
                 </button>
+            </div>
+            <div class="filters-panel" id="filtersPanel" hidden>
+                <div class="panel-row">
+                    <div class="search-group">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchFilterPanel" placeholder="Search comedians, venues...">
+                    </div>
+                    <div class="filter-group">
+                        <select id="locationFilterPanel">
+                            <option value="">All Venues</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <select id="dateFilterPanel">
+                            <option value="">All Dates</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <select id="timeFilterPanel">
+                            <option value="">All Times</option>
+                            <option value="morning">Morning (6AM-12PM)</option>
+                            <option value="afternoon">Afternoon (12PM-5PM)</option>
+                            <option value="evening">Evening (5PM-12AM)</option>
+                            <option value="late">Late Night (12AM-6AM)</option>
+                        </select>
+                    </div>
+                    <button id="refreshBtnPanel" class="refresh-btn" aria-label="Refresh lineup">
+                        <i class="fas fa-rotate-right" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
         </nav>
 
