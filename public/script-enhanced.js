@@ -43,6 +43,9 @@ class EnhancedComedyCellarApp {
             };
         }
         this.virtualScroller = null;
+        this.bioModal = null;
+        this.bioModalCloseBtn = null;
+        this.bioModalPrevFocus = null;
         
         this.init();
     }
@@ -708,6 +711,8 @@ class EnhancedComedyCellarApp {
 
             // Set up comedian tooltips after rendering
             this.setupComedianTooltips();
+            // Set up tap-to-open bios for mobile and keyboard users
+            this.setupBioTapHandlers();
         } catch (error) {
             console.error('Display shows failed:', error);
             const container = document.getElementById('lineupContainer');
@@ -808,6 +813,95 @@ class EnhancedComedyCellarApp {
             });
         } catch (error) {
             console.warn('Tooltip setup failed:', error);
+        }
+    }
+
+    // Create or get a reusable modal for bios
+    ensureBioModal() {
+        if (this.bioModal) return this.bioModal;
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.style.display = 'none';
+
+        overlay.innerHTML = `
+            <div class="modal" role="document">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="bioModalTitle">Performer</h3>
+                    <button class="modal-close" aria-label="Close bio">×</button>
+                </div>
+                <div class="modal-body" id="bioModalBody"></div>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+
+        this.bioModal = overlay;
+        this.bioModalCloseBtn = overlay.querySelector('.modal-close');
+
+        // Close interactions
+        this.bioModalCloseBtn.addEventListener('click', () => this.closeBioModal());
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) this.closeBioModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.bioModal && this.bioModal.style.display === 'block') {
+                this.closeBioModal();
+            }
+        });
+
+        return this.bioModal;
+    }
+
+    openBioModal(title, bio) {
+        const modal = this.ensureBioModal();
+        const titleEl = modal.querySelector('#bioModalTitle');
+        const bodyEl = modal.querySelector('#bioModalBody');
+        titleEl.textContent = title || 'Performer';
+        bodyEl.textContent = bio || 'No bio available';
+
+        // Save focus and show modal
+        this.bioModalPrevFocus = document.activeElement;
+        modal.style.display = 'block';
+
+        // Focus close for accessibility
+        this.bioModalCloseBtn.focus();
+    }
+
+    closeBioModal() {
+        if (!this.bioModal) return;
+        this.bioModal.style.display = 'none';
+        if (this.bioModalPrevFocus && typeof this.bioModalPrevFocus.focus === 'function') {
+            this.bioModalPrevFocus.focus();
+        }
+        this.bioModalPrevFocus = null;
+    }
+
+    setupBioTapHandlers() {
+        try {
+            const items = document.querySelectorAll('.comedian, .special-show');
+            items.forEach((el) => {
+                // Remove existing to avoid duplicates
+                el.removeEventListener('click', el._bioClickHandler || (() => {}));
+                const handler = (e) => {
+                    const name = el.classList.contains('special-show') ? 'Special Show' : el.textContent.trim();
+                    const bio = el.getAttribute('data-bio') || 'No bio available';
+                    this.openBioModal(name, bio);
+                };
+                el._bioClickHandler = handler;
+                el.addEventListener('click', handler);
+
+                // Keyboard activation
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handler(e);
+                    }
+                });
+            });
+        } catch (error) {
+            console.warn('Bio tap handlers setup failed:', error);
         }
     }
 
