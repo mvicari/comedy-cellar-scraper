@@ -94,7 +94,7 @@ class EnhancedComedyCellarApp {
                     break;
             }
 
-            this.applyFilters();
+            this.filterAndDisplayShows();
         } catch (error) {
             console.warn('Quick filter failed:', error);
         }
@@ -195,20 +195,6 @@ class EnhancedComedyCellarApp {
             
             // Rotating taglines
             this.setupRotatingTaglines();
-            
-            // Quick filters chips
-            const quickFilters = document.getElementById('quickFilters');
-            if (quickFilters) {
-                quickFilters.addEventListener('click', (e) => {
-                    const target = e.target;
-                    if (!(target instanceof HTMLElement)) return;
-                    if (!target.matches('.chip')) return;
-                    quickFilters.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-                    target.classList.add('active');
-                    const val = target.getAttribute('data-qf');
-                    this.applyQuickFilter(val);
-                });
-            }
             // Desktop filters collapse toggle
             const collapseFiltersBtn = document.getElementById('collapseFiltersBtn');
             const filtersContent = document.getElementById('filtersContent');
@@ -242,154 +228,6 @@ class EnhancedComedyCellarApp {
                 });
             }
 
-            // Mobile filters toggle
-            const filtersToggle = document.getElementById('filtersToggle');
-            const filtersPanel = document.getElementById('filtersPanel');
-            const filtersOverlay = document.getElementById('filtersOverlay');
-            if (filtersToggle && filtersPanel) {
-                const closePanel = () => {
-                    filtersToggle.setAttribute('aria-expanded', 'false');
-                    filtersPanel.classList.remove('open');
-                    if (filtersOverlay) filtersOverlay.classList.remove('open');
-                    if (filtersOverlay) filtersOverlay.hidden = true;
-                    // Wait for animation before hiding for accessibility
-                    setTimeout(() => { filtersPanel.hidden = true; }, 300);
-                };
-                const openPanel = () => {
-                    filtersToggle.setAttribute('aria-expanded', 'true');
-                    filtersPanel.hidden = false;
-                    requestAnimationFrame(() => {
-                        filtersPanel.classList.add('open');
-                        if (filtersOverlay) {
-                            filtersOverlay.hidden = false;
-                            filtersOverlay.classList.add('open');
-                        }
-                    });
-                };
-                const togglePanel = () => {
-                    const expanded = filtersToggle.getAttribute('aria-expanded') === 'true';
-                    if (expanded) {
-                        closePanel();
-                    } else {
-                        openPanel();
-                        // copy current values into panel controls
-                        const sf = document.getElementById('searchFilterPanel');
-                        const lf = document.getElementById('locationFilterPanel');
-                        const df = document.getElementById('dateFilterPanel');
-                        const tf = document.getElementById('timeFilterPanel');
-                        if (sf) sf.value = this.currentFilters.search;
-                        if (lf) lf.value = this.currentFilters.location;
-                        if (df) df.value = this.currentFilters.date;
-                        if (tf) tf.value = this.currentFilters.time;
-                    }
-                };
-                filtersToggle.addEventListener('click', togglePanel);
-
-                // Close panel on outside click (mobile-friendly)
-                document.addEventListener('click', (e) => {
-                    if (!filtersPanel.hidden && filtersOverlay && filtersOverlay.contains(e.target)) {
-                        closePanel();
-                    }
-                });
-
-                // Expose helper for inner handlers
-                this._closeFiltersPanel = closePanel;
-            }
-
-            // Search filter with auto-complete
-            const searchFilter = document.getElementById('searchFilter');
-            if (searchFilter) {
-                // Initialize auto-complete
-                this.autoComplete = new AutoComplete(searchFilter, (suggestion) => {
-                    // Handle suggestion selection
-                    this.currentFilters.search = suggestion.text.toLowerCase();
-                    if (this.analytics) {
-                        this.analytics.trackSearch(suggestion.text, this.shows.length);
-                    }
-                    this.filterAndDisplayShows();
-                }, {
-                    minLength: 2,
-                    maxSuggestions: 8,
-                    debounceDelay: 150
-                });
-
-                // Update auto-complete with shows data when available
-                if (this.shows && this.shows.length > 0) {
-                    this.autoComplete.updateShows(this.shows);
-                }
-
-                searchFilter.addEventListener('input', (e) => {
-                    this.currentFilters.search = e.target.value.toLowerCase();
-                    if (this.analytics) {
-                        this.analytics.trackSearch(e.target.value, this.shows.length);
-                    }
-                    this.filterAndDisplayShows();
-                });
-                
-                // Handle Enter key for search
-                searchFilter.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        this.currentFilters.search = e.target.value.toLowerCase();
-                        if (this.analytics) {
-                            this.analytics.trackSearch(e.target.value, this.shows.length);
-                        }
-                        this.filterAndDisplayShows();
-                    }
-                });
-            }
-
-            // Panel controls wire-up
-            const searchFilterPanel = document.getElementById('searchFilterPanel');
-            if (searchFilterPanel) {
-                searchFilterPanel.addEventListener('input', (e) => {
-                    this.currentFilters.search = e.target.value.toLowerCase();
-                    this.filterAndDisplayShows();
-                });
-                searchFilterPanel.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        this.currentFilters.search = e.target.value.toLowerCase();
-                        this.filterAndDisplayShows();
-                        if (this._closeFiltersPanel) this._closeFiltersPanel();
-                    }
-                });
-            }
-
-            const locationFilterPanel = document.getElementById('locationFilterPanel');
-            if (locationFilterPanel) {
-                locationFilterPanel.addEventListener('change', (e) => {
-                    this.currentFilters.location = e.target.value;
-                    this.filterAndDisplayShows();
-                    if (this._closeFiltersPanel) this._closeFiltersPanel();
-                });
-            }
-
-            const dateFilterPanel = document.getElementById('dateFilterPanel');
-            if (dateFilterPanel) {
-                dateFilterPanel.addEventListener('change', (e) => {
-                    this.currentFilters.date = e.target.value;
-                    this.filterAndDisplayShows();
-                    if (this._closeFiltersPanel) this._closeFiltersPanel();
-                });
-            }
-
-            const timeFilterPanel = document.getElementById('timeFilterPanel');
-            if (timeFilterPanel) {
-                timeFilterPanel.addEventListener('change', (e) => {
-                    this.currentFilters.time = e.target.value;
-                    this.filterAndDisplayShows();
-                    if (this._closeFiltersPanel) this._closeFiltersPanel();
-                });
-            }
-
-            const refreshBtnPanel = document.getElementById('refreshBtnPanel');
-            if (refreshBtnPanel) {
-                refreshBtnPanel.addEventListener('click', async () => {
-                    await this.loadLineupData();
-                    if (this._closeFiltersPanel) this._closeFiltersPanel();
-                });
-            }
 
             // Location filter
             const locationFilter = document.getElementById('locationFilter');
