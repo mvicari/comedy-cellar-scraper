@@ -1,12 +1,12 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const CACHE_NAME = 'comedy-cellar-v3'; // Bumped version
-const STATIC_CACHE = 'comedy-cellar-static-v3'; // Bumped version
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v3'; // Bumped version
+const CACHE_NAME = 'comedy-cellar-v4'; // Bumped version
+const STATIC_CACHE = 'comedy-cellar-static-v4'; // Bumped version
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v4'; // Bumped version
 
 // This will force the service worker to update when changed
-const BUILD_VERSION = '1.0.1';
+const BUILD_VERSION = '1.0.2';
 
 // Files to cache on install
 const STATIC_FILES = [
@@ -166,7 +166,41 @@ async function handleAPIRequest(request) {
  * Handle static file requests
  */
 async function handleStaticRequest(request) {
-    // Try cache first for static files
+    const url = new URL(request.url);
+
+    // Network-first for HTML navigations to ensure latest deploy is shown
+    if (request.mode === 'navigate' || request.destination === 'document' || url.pathname === '/' || url.pathname.endsWith('/index.html')) {
+        try {
+            const networkResponse = await fetch(request);
+            if (networkResponse && networkResponse.ok) {
+                const cache = await caches.open(DYNAMIC_CACHE);
+                cache.put(request, networkResponse.clone());
+            }
+            return networkResponse;
+        } catch (error) {
+            const cached = await caches.match(request);
+            if (cached) return cached;
+            return caches.match('/index.html');
+        }
+    }
+
+    // Network-first for main app script to avoid stale JS after deploy
+    if (url.pathname === '/script-enhanced.js') {
+        try {
+            const networkResponse = await fetch(request, { cache: 'no-cache' });
+            if (networkResponse && networkResponse.ok) {
+                const cache = await caches.open(DYNAMIC_CACHE);
+                cache.put(request, networkResponse.clone());
+            }
+            return networkResponse;
+        } catch (error) {
+            const cached = await caches.match(request);
+            if (cached) return cached;
+            throw error;
+        }
+    }
+
+    // Cache-first for other static assets
     const cachedResponse = await caches.match(request);
     if (cachedResponse) {
         return cachedResponse;

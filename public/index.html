@@ -188,16 +188,51 @@
     <!-- Load main application script -->
     <script src="script-enhanced.js"></script>
     
-    <!-- Register service worker -->
+    <!-- Register service worker with auto-update handling -->
     <script>
         if ('serviceWorker' in navigator) {
+            const onControllerChangeReloadOnce = (() => {
+                let reloaded = false;
+                return () => {
+                    if (reloaded) return;
+                    reloaded = true;
+                    window.location.reload();
+                };
+            })();
+
+            navigator.serviceWorker.addEventListener('controllerchange', onControllerChangeReloadOnce);
+
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/sw.js')
                     .then(registration => {
-                        console.log('SW registered: ', registration);
+                        console.log('SW registered:', registration);
+
+                        // Proactively check for updates
+                        if (registration.update) {
+                            try { registration.update(); } catch (e) {}
+                        }
+
+                        // If there's an updated SW waiting, activate it immediately
+                        if (registration.waiting) {
+                            registration.waiting.postMessage({ action: 'skipWaiting' });
+                        }
+
+                        // Listen for new installing worker
+                        registration.addEventListener('updatefound', () => {
+                            const installing = registration.installing;
+                            if (!installing) return;
+                            installing.addEventListener('statechange', () => {
+                                if (installing.state === 'installed') {
+                                    if (navigator.serviceWorker.controller) {
+                                        // New update ready, activate immediately
+                                        installing.postMessage({ action: 'skipWaiting' });
+                                    }
+                                }
+                            });
+                        });
                     })
-                    .catch(registrationError => {
-                        console.log('SW registration failed: ', registrationError);
+                    .catch(err => {
+                        console.log('SW registration failed:', err);
                     });
             });
         }

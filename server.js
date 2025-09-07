@@ -52,7 +52,21 @@ app.use(helmet({
 app.use(compression());
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
-app.use(express.static('public'));
+app.use(express.static('public', {
+    setHeaders: (res, filePath) => {
+        const basename = path.basename(filePath);
+        if (basename === 'sw.js') {
+            // Ensure service worker is never cached
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+        }
+        if (basename === 'index.html') {
+            // Ensure HTML is fetched fresh to detect new deploys
+            res.setHeader('Cache-Control', 'no-store');
+        }
+    }
+}));
 
 // Request logging middleware
 app.use((req, res, next) => {
