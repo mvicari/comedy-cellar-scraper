@@ -1,16 +1,16 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const CACHE_NAME = 'comedy-cellar-v1';
-const STATIC_CACHE = 'comedy-cellar-static-v1';
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v1';
+const CACHE_NAME = 'comedy-cellar-v2'; // Bumped version
+const STATIC_CACHE = 'comedy-cellar-static-v2'; // Bumped version
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v2'; // Bumped version
 
 // Files to cache on install
 const STATIC_FILES = [
     '/',
     '/index.html',
     '/styles.css',
-    '/script.js',
+    '/script-enhanced.js', // Corrected JS file
     '/js/models/Show.js',
     '/js/utils/LineupCache.js',
     '/js/utils/APIClient.js',
