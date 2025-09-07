@@ -193,6 +193,11 @@ html { max-width: 100%; overflow-x: hidden; }
     .search-group { order: 2; width: 100%; }
     .filter-group { flex: 1 1 48%; }
     #refreshBtn { order: 3; }
+    /* Minimize initial footprint on phones */
+    .filter-bar .search-group,
+    .filter-bar .filter-group,
+    .filter-bar #refreshBtn { display: none; }
+    .filters-toggle { display: inline-flex; }
 }
 
 .search-group {
