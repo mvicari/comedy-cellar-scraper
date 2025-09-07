@@ -96,11 +96,11 @@ class ComedyCellarAPIClient {
         const baseDelay = 2000; // 2 seconds base delay
         
         try {
-            console.log(`Attempting to fetch shows from Comedy Cellar API for date: ${date} (attempt ${retryCount + 1}/${maxRetries + 1})`);
+            // console.log(`Attempting to fetch shows from Comedy Cellar API for date: ${date} (attempt ${retryCount + 1}/${maxRetries + 1})`);
             
             // Check if we should attempt API (fallback optimization)
             if (!this.shouldAttemptAPI(date)) {
-                console.log('📊 Fallback optimizer suggests skipping API attempt');
+                // console.log('📊 Fallback optimizer suggests skipping API attempt');
                 return null;
             }
             
@@ -119,17 +119,17 @@ class ComedyCellarAPIClient {
             });
             
             // Step 1: Visit the main page to establish session (or reuse existing)
-            console.log('Step 1: Establishing session...');
+            // console.log('Step 1: Establishing session...');
             
             if (this.isSessionValid()) {
                 const sessionAge = Math.round((Date.now() - this.lastSessionTime) / 1000);
-                console.log(`✅ Reusing existing session (age: ${sessionAge}s, valid: ${this.sessionHealth.isValid})`);
+                // console.log(`✅ Reusing existing session (age: ${sessionAge}s, valid: ${this.sessionHealth.isValid})`);
                 session.defaults.headers.Cookie = this.sessionCookies;
             } else {
                 try {
                     const sessionResponse = await session.get('https://www.comedycellar.com/reservations-newyork/');
-                    console.log('✅ Session established');
-                    console.log('Session cookies:', sessionResponse.headers['set-cookie']);
+                    // console.log('✅ Session established');
+                    // console.log('Session cookies:', sessionResponse.headers['set-cookie']);
                     
                     // Store cookies for reuse
                     if (sessionResponse.headers['set-cookie']) {
@@ -145,27 +145,27 @@ class ComedyCellarAPIClient {
                         this.sessionHealth.isValid = true;
                         this.sessionHealth.lastHealthCheck = new Date().toISOString();
                         
-                        console.log(`Session expiry: ${this.sessionExpiry ? new Date(this.sessionExpiry).toISOString() : 'Unknown'}`);
+                        // console.log(`Session expiry: ${this.sessionExpiry ? new Date(this.sessionExpiry).toISOString() : 'Unknown'}`);
                     }
                     
                     // Add human-like delay
                     await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
                 } catch (error) {
-                    console.log('Session establishment failed:', error.message);
+                    console.warn('Session establishment failed:', error.message);
                 }
             }
             
             // Step 2: Get the header token
-            console.log('Step 2: Getting header token...');
+            // console.log('Step 2: Getting header token...');
             const headerResponse = await session.post('/header', {});
             
             if (headerResponse.status !== 200 || !headerResponse.data.data.header) {
-                console.log('Failed to get header token from API');
+                console.warn('Failed to get header token from API');
                 return null;
             }
             
             const headerToken = headerResponse.data.data.header;
-            console.log('✅ Got header token');
+            // console.log('✅ Got header token');
             
             // Add delay between header and getShows requests
             await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 1000));
@@ -181,9 +181,9 @@ class ComedyCellarAPIClient {
             };
             
             // Step 4: Try to get shows data
-            console.log('Step 3: Fetching shows data...');
+            // console.log('Step 3: Fetching shows data...');
             const requestBody = { date: date };
-            console.log('Request body:', JSON.stringify(requestBody, null, 2));
+            // console.log('Request body:', JSON.stringify(requestBody, null, 2));
             
             const response = await session.post('/getShows', requestBody, {
                 headers: enhancedHeaders,
@@ -192,12 +192,12 @@ class ComedyCellarAPIClient {
                 }
             });
 
-            console.log('Response status:', response.status);
-            console.log('Response headers:', response.headers);
-            console.log('Response data:', response.data);
+            // console.log('Response status:', response.status);
+            // console.log('Response headers:', response.headers);
+            // console.log('Response data:', response.data);
             
                     if (response.status === 200 && response.data && response.data.message === 'Ok' && response.data.data) {
-                        console.log('✅ Successfully fetched shows from Comedy Cellar API');
+                        // console.log(`✅ Successfully fetched shows from Comedy Cellar API for ${date}`);
                         // Update success stats
                         this.apiStats.successfulRequests++;
                         this.apiStats.lastSuccess = new Date().toISOString();
@@ -217,11 +217,11 @@ class ComedyCellarAPIClient {
             } else if (response.status === 500 && retryCount < maxRetries) {
                 // Rate limiting or server error - retry with exponential backoff
                 const delay = baseDelay * Math.pow(2, retryCount) + Math.random() * 1000;
-                console.log(`API returned 500 error, retrying in ${Math.round(delay)}ms...`);
+                // console.log(`API returned 500 error, retrying in ${Math.round(delay)}ms...`);
                 await new Promise(resolve => setTimeout(resolve, delay));
                 return this.getShowsForDate(date, retryCount + 1);
                     } else {
-                        console.log(`API returned status ${response.status}, falling back to web scraping`);
+                        // console.log(`API returned status ${response.status}, falling back to web scraping`);
                         // Update failure stats
                         this.apiStats.failedRequests++;
                         this.apiStats.lastFailure = new Date().toISOString();
@@ -244,11 +244,11 @@ class ComedyCellarAPIClient {
             if (error.response && error.response.status === 500 && retryCount < maxRetries) {
                 // Rate limiting or server error - retry with exponential backoff
                 const delay = baseDelay * Math.pow(2, retryCount) + Math.random() * 1000;
-                console.log(`API error 500, retrying in ${Math.round(delay)}ms...`);
+                // console.log(`API error 500, retrying in ${Math.round(delay)}ms...`);
                 await new Promise(resolve => setTimeout(resolve, delay));
                 return this.getShowsForDate(date, retryCount + 1);
             } else {
-                console.log('Comedy Cellar API unavailable, falling back to web scraping:', error.message);
+                // console.log('Comedy Cellar API unavailable, falling back to web scraping:', error.message);
                 // Update failure stats
                 this.apiStats.failedRequests++;
                 this.apiStats.lastFailure = new Date().toISOString();
@@ -277,7 +277,7 @@ class ComedyCellarAPIClient {
                 return new Date(expiryMatch[1]).getTime();
             }
         } catch (error) {
-            console.log('Error parsing cookie expiry:', error.message);
+            console.warn('Error parsing cookie expiry:', error.message);
         }
         return null;
     }
@@ -289,20 +289,20 @@ class ComedyCellarAPIClient {
 
         // Check if session is expired
         if (this.sessionExpiry && Date.now() > this.sessionExpiry) {
-            console.log('Session expired, need to refresh');
+            // console.log('Session expired, need to refresh');
             return false;
         }
 
         // Check session age (max 5 minutes)
         const sessionAge = (Date.now() - this.lastSessionTime) / 1000;
         if (sessionAge > 300) {
-            console.log(`Session too old (${Math.round(sessionAge)}s), need to refresh`);
+            // console.log(`Session too old (${Math.round(sessionAge)}s), need to refresh`);
             return false;
         }
 
         // Check session health
         if (this.sessionHealth.consecutiveFailures >= this.sessionHealth.maxFailures) {
-            console.log('Session has too many consecutive failures, need to refresh');
+            // console.log('Session has too many consecutive failures, need to refresh');
             return false;
         }
 
@@ -340,7 +340,7 @@ class ComedyCellarAPIClient {
         
         if (timeSinceLastRequest < this.rateLimiter.adaptiveDelay) {
             const delayNeeded = this.rateLimiter.adaptiveDelay - timeSinceLastRequest;
-            console.log(`⏱️ Rate limiting: waiting ${delayNeeded}ms before next request`);
+            // console.log(`⏱️ Rate limiting: waiting ${delayNeeded}ms before next request`);
             await new Promise(resolve => setTimeout(resolve, delayNeeded));
         }
         
@@ -366,7 +366,7 @@ class ComedyCellarAPIClient {
         const jitter = this.rateLimiter.adaptiveDelay * this.rateLimiter.jitterRange * (Math.random() - 0.5);
         this.rateLimiter.adaptiveDelay = Math.max(0, this.rateLimiter.adaptiveDelay + jitter);
         
-        console.log(`📊 Rate limit delay updated: ${Math.round(this.rateLimiter.adaptiveDelay)}ms (success: ${success})`);
+        // console.log(`📊 Rate limit delay updated: ${Math.round(this.rateLimiter.adaptiveDelay)}ms (success: ${success})`);
     }
 
     // Circuit breaker methods
@@ -379,7 +379,7 @@ class ComedyCellarAPIClient {
                 
             case 'OPEN':
                 if (now - this.circuitBreaker.lastFailureTime > this.circuitBreaker.recoveryTimeout) {
-                    console.log('🔄 Circuit breaker: transitioning to HALF_OPEN');
+                    // console.log('🔄 Circuit breaker: transitioning to HALF_OPEN');
                     this.circuitBreaker.state = 'HALF_OPEN';
                     this.circuitBreaker.successCount = 0;
                     return true;
@@ -401,7 +401,7 @@ class ComedyCellarAPIClient {
             if (this.circuitBreaker.state === 'HALF_OPEN') {
                 this.circuitBreaker.successCount++;
                 if (this.circuitBreaker.successCount >= this.circuitBreaker.successThreshold) {
-                    console.log('✅ Circuit breaker: transitioning to CLOSED');
+                    // console.log('✅ Circuit breaker: transitioning to CLOSED');
                     this.circuitBreaker.state = 'CLOSED';
                 }
             }
@@ -410,7 +410,7 @@ class ComedyCellarAPIClient {
             this.circuitBreaker.lastFailureTime = Date.now();
             
             if (this.circuitBreaker.failureCount >= this.circuitBreaker.failureThreshold) {
-                console.log('🚨 Circuit breaker: transitioning to OPEN');
+                // console.warn('🚨 Circuit breaker: transitioning to OPEN');
                 this.circuitBreaker.state = 'OPEN';
             }
         }
@@ -438,17 +438,17 @@ class ComedyCellarAPIClient {
         // 2. Date has very low success rate (< 20%)
         // 3. We just did a fallback recently (< 1 minute)
         if (!this.canMakeRequest()) {
-            console.log('🚨 Circuit breaker is OPEN, skipping API attempt');
+            // console.warn('🚨 Circuit breaker is OPEN, skipping API attempt');
             return false;
         }
         
         if (dateSuccessRate < 0.2) {
-            console.log(`📊 Date ${date} has low success rate (${(dateSuccessRate * 100).toFixed(1)}%), skipping API attempt`);
+            // console.warn(`📊 Date ${date} has low success rate (${(dateSuccessRate * 100).toFixed(1)}%), skipping API attempt`);
             return false;
         }
         
         if (timeSinceLastFallback < this.fallbackOptimizer.fallbackCooldown) {
-            console.log(`⏱️ Recent fallback (${Math.round(timeSinceLastFallback / 1000)}s ago), skipping API attempt`);
+            // console.log(`⏱️ Recent fallback (${Math.round(timeSinceLastFallback / 1000)}s ago), skipping API attempt`);
             return false;
         }
         
@@ -462,7 +462,7 @@ class ComedyCellarAPIClient {
             Math.max(0.0, currentRate - 0.2);  // Decrease on failure
         
         this.fallbackOptimizer.dateSuccessRate.set(date, newRate);
-        console.log(`📊 Date ${date} success rate updated: ${(newRate * 100).toFixed(1)}%`);
+        // console.log(`📊 Date ${date} success rate updated: ${(newRate * 100).toFixed(1)}%`);
     }
 
     assessDataQuality(apiData, webScrapingData) {
@@ -475,7 +475,7 @@ class ComedyCellarAPIClient {
         this.fallbackOptimizer.dataComparison.webScrapingQuality = webQuality;
         this.fallbackOptimizer.dataComparison.lastComparison = new Date().toISOString();
         
-        console.log(`📊 Data quality assessment - API: ${(apiQuality * 100).toFixed(1)}%, Web: ${(webQuality * 100).toFixed(1)}%`);
+        // console.log(`📊 Data quality assessment - API: ${(apiQuality * 100).toFixed(1)}%, Web: ${(webQuality * 100).toFixed(1)}%`);
         
         return { api: apiQuality, web: webQuality };
     }
@@ -553,7 +553,7 @@ class ComedyCellarAPIClient {
             3: { name: 'Fat Black Pussy Cat', code: 'fatblackpussycat' }
         };
 
-        console.log(`🎯 Transforming ${showInfo.shows.length} shows from API data for ${showInfo.date}`);
+        // console.log(`🎯 Transforming ${showInfo.shows.length} shows from API data for ${showInfo.date}`);
 
         showInfo.shows.forEach(show => {
             const room = roomMapping[show.roomId] || roomMapping[1];
@@ -653,12 +653,12 @@ class ComedyCellarAPIClient {
         // Extract the show title from the show data
         // The API description field often contains the show title
         
-        console.log('🎯 extractShowTitle called for show:', {
-            id: show.id,
-            description: show.description,
-            comedians: show.comedians?.length,
-            note: show.note?.substring(0, 100) + '...'
-        });
+        // console.log('🎯 extractShowTitle called for show:', {
+        //     id: show.id,
+        //     description: show.description,
+        //     comedians: show.comedians?.length,
+        //     note: show.note?.substring(0, 100) + '...'
+        // });
         
         // First, try to extract from the description field
         if (show.description) {
@@ -670,11 +670,11 @@ class ComedyCellarAPIClient {
             // Fix known typos in show titles
             if (title.includes('Work In Progresso Show')) {
                 title = title.replace('Work In Progresso Show', 'Work In Progress Show');
-                console.log('🎯 Fixed typo: Work In Progresso Show -> Work In Progress Show');
+                // console.log('🎯 Fixed typo: Work In Progresso Show -> Work In Progress Show');
             }
             
             if (title && title.length > 0) {
-                console.log('🎯 Title extracted from description:', title);
+                // console.log('🎯 Title extracted from description:', title);
                 return title;
             }
         }
@@ -688,24 +688,24 @@ class ComedyCellarAPIClient {
                 // This is a one-man show, construct title from comedian name
                 if (show.comedians && show.comedians.length === 1) {
                     const comedianName = show.comedians[0].name;
-                    console.log('🎯 Creating title for one-man show:', `An Hour with ${comedianName}`);
+                    // console.log('🎯 Creating title for one-man show:', `An Hour with ${comedianName}`);
                     return `An Hour with ${comedianName}`;
                 }
             }
             
             // Check for other special show patterns
             if (note.includes('work in progress')) {
-                console.log('🎯 Creating title for work in progress show');
+                // console.log('🎯 Creating title for work in progress show');
                 return 'Work In Progress Show';
             }
             
             if (note.includes('secret')) {
-                console.log('🎯 Creating title for secret show');
+                // console.log('🎯 Creating title for secret show');
                 return 'Secret Show';
             }
             
             if (note.includes('guest')) {
-                console.log('🎯 Creating title for guest show');
+                // console.log('🎯 Creating title for guest show');
                 return 'Guest Show';
             }
         }
@@ -713,11 +713,11 @@ class ComedyCellarAPIClient {
         // If it's a single comedian show, create a title
         if (show.comedians && show.comedians.length === 1) {
             const comedianName = show.comedians[0].name;
-            console.log('🎯 Creating title for single comedian show:', `An Hour with ${comedianName}`);
+            // console.log('🎯 Creating title for single comedian show:', `An Hour with ${comedianName}`);
             return `An Hour with ${comedianName}`;
         }
         
-        console.log('🎯 No title extracted for show');
+        // console.log('🎯 No title extracted for show');
         return null;
     }
 
@@ -848,20 +848,20 @@ const locations = {
 // Function to scrape lineup data from Comedy Cellar API
 async function scrapeLineupData() {
     try {
-        console.log('Scraping Comedy Cellar lineup data (next 30 days)...');
+        // console.log('Scraping Comedy Cellar lineup data (next 30 days)...');
         const scraper = new ComprehensiveComedyCellarScraper();
         const data = await scraper.scrapeAllUpcomingShows(30); // Next 30 days
 
         if (data && data.shows && data.shows.length > 0) {
-            console.log(`Found ${data.shows.length} shows across ${Object.keys(data.venues || {}).length} cities`);
+            // console.log(`Found ${data.shows.length} shows across ${Object.keys(data.venues || {}).length} cities`);
             return data;
         }
 
-        console.log('No data available from scraper');
+        // console.log('No data available from scraper');
         return null;
 
     } catch (error) {
-        console.error('Error scraping lineup data:', error.message);
+        // console.error('Error scraping lineup data:', error.message);
         return null;
     }
 }
@@ -870,13 +870,13 @@ async function scrapeLineupData() {
 async function fetchAPIDataForAllDates(webData) {
     try {
         if (!webData || !webData.shows || webData.shows.length === 0) {
-            console.log('⚠️ No web data available for API enhancement');
+            // console.log('⚠️ No web data available for API enhancement');
             return null;
         }
         
         // Extract all unique dates from web data
         const uniqueDates = [...new Set(webData.shows.map(show => show.date))].sort();
-        console.log(`🎯 Found ${uniqueDates.length} unique dates to fetch API data for:`, uniqueDates);
+        // console.log(`🎯 Found ${uniqueDates.length} unique dates to fetch API data for`);
         
         // Fetch API data for all dates in parallel (with rate limiting)
         const apiDataPromises = uniqueDates.map(async (date, index) => {
@@ -886,11 +886,11 @@ async function fetchAPIDataForAllDates(webData) {
             }
             
             try {
-                console.log(`📡 Fetching API data for date: ${date} (${index + 1}/${uniqueDates.length})`);
+                // console.log(`📡 Fetching API data for date: ${date} (${index + 1}/${uniqueDates.length})`);
                 const dateData = await comedyCellarAPI.getShowsForDate(date);
                 return dateData;
             } catch (error) {
-                console.warn(`⚠️ Failed to fetch API data for ${date}:`, error.message);
+                // console.warn(`⚠️ Failed to fetch API data for ${date}:`, error.message);
                 return null;
             }
         });
@@ -906,13 +906,13 @@ async function fetchAPIDataForAllDates(webData) {
             if (result && result.shows && result.shows.length > 0) {
                 allApiShows.push(...result.shows);
                 successCount++;
-                console.log(`✅ Successfully fetched ${result.shows.length} shows for ${uniqueDates[index]}`);
+                // console.log(`✅ Successfully fetched ${result.shows.length} shows for ${uniqueDates[index]}`);
             } else {
-                console.log(`❌ No API data for ${uniqueDates[index]}`);
+                // console.log(`❌ No API data for ${uniqueDates[index]}`);
             }
         });
         
-        console.log(`🎉 API data fetch complete: ${successCount}/${uniqueDates.length} dates successful, ${allApiShows.length} total API shows`);
+        // console.log(`🎉 API data fetch complete: ${successCount}/${uniqueDates.length} dates successful, ${allApiShows.length} total API shows`);
         
         if (allApiShows.length > 0) {
             return {
@@ -924,7 +924,7 @@ async function fetchAPIDataForAllDates(webData) {
         return null;
         
     } catch (error) {
-        console.error('❌ Error fetching API data for all dates:', error);
+        // console.error('❌ Error fetching API data for all dates:', error);
         return null;
     }
 }
@@ -932,10 +932,10 @@ async function fetchAPIDataForAllDates(webData) {
 // Function to merge API data with web scraped data
 function mergeAPIDataWithWebData(apiData, webData) {
     try {
-        console.log('🔄 Merging API data with web scraped data...');
+        // console.log('🔄 Merging API data with web scraped data...');
         
         if (!apiData || !apiData.shows || !webData || !webData.shows) {
-            console.log('⚠️ Missing data for merge, returning web data');
+            // console.warn('⚠️ Missing data for merge, returning web data');
             return webData;
         }
         
@@ -980,7 +980,7 @@ function mergeAPIDataWithWebData(apiData, webData) {
             // This prevents stale/incorrect API data from appearing
         });
         
-        console.log(`✅ Successfully merged ${mergedCount} API shows with web data`);
+        // console.log(`✅ Successfully merged ${mergedCount} API shows with web data`);
         
         return {
             ...webData,
@@ -989,7 +989,7 @@ function mergeAPIDataWithWebData(apiData, webData) {
         };
         
     } catch (error) {
-        console.error('❌ Error merging API data:', error);
+        // console.error('❌ Error merging API data:', error);
         return webData; // Return web data as fallback
     }
 }
@@ -1029,29 +1029,29 @@ app.get('/api/lineup', async (req, res) => {
             (now - new Date(lineupCache.lastUpdated)) / 1000 : Infinity;
         
         if (!lineupCache.data || cacheAge > lineupCache.cacheTimeSeconds) {
-            console.log('Cache expired or empty, fetching new data...');
+            // console.log('Cache expired or empty, fetching new data...');
             
             // Always get web scraped data first for comprehensive coverage
-            console.log('Fetching comprehensive data via web scraping...');
+            // console.log('Fetching comprehensive data via web scraping...');
             const webData = await scrapeLineupData();
             
             // Fetch API data for ALL dates that have shows
             let apiData = null;
             if (webData && webData.shows && webData.shows.length > 0) {
-                console.log('🚀 Fetching API data for ALL dates with shows...');
+                // console.log('🚀 Fetching API data for ALL dates with shows...');
                 apiData = await fetchAPIDataForAllDates(webData);
             }
             
             // Merge API data with web scraped data
             let mergedData = webData;
             if (apiData && webData) {
-                console.log('Merging API data with web scraped data...');
+                // console.log('Merging API data with web scraped data...');
                 mergedData = mergeAPIDataWithWebData(apiData, webData);
             } else if (apiData && !webData) {
-                console.log('Using API data only (web scraping failed)');
+                // console.log('Using API data only (web scraping failed)');
                 mergedData = apiData;
             } else if (!apiData && webData) {
-                console.log('Using web scraped data only (API failed)');
+                // console.log('Using web scraped data only (API failed)');
                 mergedData = webData;
             }
             
@@ -1116,7 +1116,7 @@ app.get('/api/lineup', async (req, res) => {
         });
         
     } catch (error) {
-        console.error('Error in /api/lineup:', error);
+        // console.error('Error in /api/lineup:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 });
@@ -1146,7 +1146,7 @@ app.post('/api/analytics', (req, res) => {
         
         res.json({ success: true, received: events.length });
     } catch (error) {
-        console.error('Error in /api/analytics:', error);
+        // console.error('Error in /api/analytics:', error);
         res.status(500).json({ error: 'Failed to store analytics' });
     }
 });
@@ -1174,7 +1174,7 @@ app.get('/api/analytics', (req, res) => {
             filtered: filteredData.length
         });
     } catch (error) {
-        console.error('Error in /api/analytics GET:', error);
+        // console.error('Error in /api/analytics GET:', error);
         res.status(500).json({ error: 'Failed to retrieve analytics' });
     }
 });
@@ -1186,7 +1186,7 @@ app.get('/', (req, res) => {
 
 // Schedule data refresh every 5 minutes
 cron.schedule('*/5 * * * *', async () => {
-    console.log('Scheduled data refresh...');
+    // console.log('Scheduled data refresh...');
     
     // Get web scraped data for comprehensive coverage
     const webData = await scrapeLineupData();
@@ -1194,7 +1194,7 @@ cron.schedule('*/5 * * * *', async () => {
     // Fetch API data for ALL dates that have shows
     let apiData = null;
     if (webData && webData.shows && webData.shows.length > 0) {
-        console.log('🚀 Scheduled refresh: Fetching API data for ALL dates with shows...');
+        // console.log('🚀 Scheduled refresh: Fetching API data for ALL dates with shows...');
         apiData = await fetchAPIDataForAllDates(webData);
     }
     
@@ -1209,7 +1209,7 @@ cron.schedule('*/5 * * * *', async () => {
     if (finalData) {
         lineupCache.data = finalData;
         lineupCache.lastUpdated = new Date().toISOString();
-        console.log('Data refreshed successfully');
+        // console.log('Data refreshed successfully');
         
         // Broadcast update to WebSocket clients
         broadcastToClients('lineup_update', finalData);
@@ -1218,16 +1218,16 @@ cron.schedule('*/5 * * * *', async () => {
 
 // Start server
 const server = app.listen(PORT, () => {
-    console.log(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
-    console.log('Initial data fetch...');
+    // console.log(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
+    // console.log('Initial data fetch...');
     
     // Initialize WebSocket server on the same port
     wss = new WebSocket.Server({ server });
-    console.log(`WebSocket server running on same port as HTTP server`);
+    // console.log(`WebSocket server running on same port as HTTP server`);
     
     // Set up WebSocket connection handling
     wss.on('connection', (ws) => {
-        console.log('WebSocket client connected');
+        // console.log('WebSocket client connected');
         connectedClients.add(ws);
         
         ws.on('message', (message) => {
@@ -1235,17 +1235,17 @@ const server = app.listen(PORT, () => {
                 const data = JSON.parse(message);
                 handleWebSocketMessage(ws, data);
             } catch (error) {
-                console.error('WebSocket message error:', error);
+                // console.error('WebSocket message error:', error);
             }
         });
         
         ws.on('close', () => {
-            console.log('WebSocket client disconnected');
+            // console.log('WebSocket client disconnected');
             connectedClients.delete(ws);
         });
         
         ws.on('error', (error) => {
-            console.error('WebSocket error:', error);
+            // console.error('WebSocket error:', error);
             connectedClients.delete(ws);
         });
         
@@ -1267,7 +1267,7 @@ const server = app.listen(PORT, () => {
             // Fetch API data for ALL dates that have shows
             let apiData = null;
             if (webData && webData.shows && webData.shows.length > 0) {
-                console.log('🚀 Initial fetch: Getting API data for ALL dates with shows...');
+                // console.log('🚀 Initial fetch: Getting API data for ALL dates with shows...');
                 apiData = await fetchAPIDataForAllDates(webData);
             }
             
@@ -1282,10 +1282,10 @@ const server = app.listen(PORT, () => {
             if (finalData) {
                 lineupCache.data = finalData;
                 lineupCache.lastUpdated = new Date().toISOString();
-                console.log('Initial data loaded successfully');
+                // console.log('Initial data loaded successfully');
             }
         } catch (error) {
-            console.error('Initial data fetch failed:', error);
+            // console.error('Initial data fetch failed:', error);
         }
     })();
 });
