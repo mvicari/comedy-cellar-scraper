@@ -1206,19 +1206,10 @@ class EnhancedComedyCellarApp {
                     <span>${show.coverPrice}</span>
                 </div>` : '';
             
-            const availabilityDisplay = show.available !== undefined && show.max !== undefined ?
-                `<div class="show-availability ${
-                    show.soldout ? 'sold-out' :
-                    (typeof show.available === 'number' && show.available > 5) ? 'available' :
-                    (typeof show.available === 'number' && show.available > 0) ? 'limited' : 'unavailable'
-                }">
+            const availabilityDisplay = show.soldout ?
+                `<div class="show-availability sold-out">
                     <i class="fas fa-users" aria-hidden="true"></i>
-                    <span>${
-                        show.soldout ? 'Sold Out' :
-                        (typeof show.available === 'number' && show.available > 5) ? `${show.available} seats available` :
-                        (typeof show.available === 'number' && show.available > 0) ? 'Limited Seats' : 'No online availability'
-                    }</span>
-                    <span class="capacity">(${show.max} max)</span>
+                    <span>Sold Out</span>
                 </div>` : '';
             
             // Show 'i' icon for important messages instead of full note text
