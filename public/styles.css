@@ -487,6 +487,16 @@ html { max-width: 100%; overflow-x: hidden; }
     transform: rotate(180deg);
 }
 
+.force-refresh-btn {
+    background: var(--orange);
+    color: var(--text-light);
+    margin-left: 4px;
+}
+
+.force-refresh-btn:hover {
+    background: var(--red);
+}
+
 .refresh-btn svg {
     width: 18px;
     height: 18px;

@@ -1,9 +1,12 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const CACHE_NAME = 'comedy-cellar-v2'; // Bumped version
-const STATIC_CACHE = 'comedy-cellar-static-v2'; // Bumped version
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v2'; // Bumped version
+const CACHE_NAME = 'comedy-cellar-v3'; // Bumped version
+const STATIC_CACHE = 'comedy-cellar-static-v3'; // Bumped version
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v3'; // Bumped version
+
+// This will force the service worker to update when changed
+const BUILD_VERSION = '1.0.1';
 
 // Files to cache on install
 const STATIC_FILES = [
@@ -51,6 +54,7 @@ self.addEventListener('activate', (event) => {
             .then((cacheNames) => {
                 return Promise.all(
                     cacheNames.map((cacheName) => {
+                        // Delete ALL previous caches to ensure fresh data
                         if (cacheName !== STATIC_CACHE && cacheName !== DYNAMIC_CACHE) {
                             console.log('Deleting old cache:', cacheName);
                             return caches.delete(cacheName);
@@ -59,10 +63,39 @@ self.addEventListener('activate', (event) => {
                 );
             })
             .then(() => {
-                console.log('Service Worker activated');
+                console.log('Service Worker activated and caches cleaned');
                 return self.clients.claim();
             })
     );
+});
+
+// Message event handler - allows the main page to communicate with the service worker
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.action === 'skipWaiting') {
+        self.skipWaiting();
+    }
+    
+    if (event.data && event.data.action === 'clearCache') {
+        event.waitUntil(
+            caches.keys().then(cacheNames => {
+                return Promise.all(
+                    cacheNames.map(cacheName => {
+                        console.log('Clearing cache:', cacheName);
+                        return caches.delete(cacheName);
+                    })
+                );
+            }).then(() => {
+                console.log('All caches cleared successfully');
+                // Notify the client that caches were cleared
+                if (event.source) {
+                    event.source.postMessage({
+                        action: 'cacheCleared',
+                        success: true
+                    });
+                }
+            })
+        );
+    }
 });
 
 // Fetch event
@@ -93,14 +126,11 @@ async function handleAPIRequest(request) {
     const url = new URL(request.url);
     
     try {
-        // Try network first for API requests
+        // Always go to network first for API requests
         const networkResponse = await fetch(request);
         
-        if (networkResponse.ok) {
-            // Cache successful responses
-            const cache = await caches.open(DYNAMIC_CACHE);
-            cache.put(request, networkResponse.clone());
-        }
+        // Don't cache API responses to ensure fresh data
+        // Removing the caching here ensures we always get fresh data
         
         return networkResponse;
     } catch (error) {

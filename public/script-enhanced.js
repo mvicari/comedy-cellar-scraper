@@ -359,6 +359,68 @@ class EnhancedComedyCellarApp {
                     }
                 });
             }
+            
+            // Force refresh button (clears cache and reloads page)
+            const forceRefreshBtn = document.getElementById('forceRefreshBtn');
+            if (forceRefreshBtn) {
+                forceRefreshBtn.addEventListener('click', async () => {
+                    try {
+                        if (this.analytics) {
+                            this.analytics.track('force_refresh');
+                        }
+                        
+                        // First try to clear service worker caches if available
+                        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+                            try {
+                                // Request cache clearing from service worker
+                                navigator.serviceWorker.controller.postMessage({
+                                    action: 'clearCache'
+                                });
+                                console.log('Requested service worker cache clearing');
+                                
+                                // Listen for the response (timeout after 2 seconds)
+                                const cacheCleared = await new Promise((resolve) => {
+                                    const timeout = setTimeout(() => resolve(false), 2000);
+                                    
+                                    const messageHandler = (event) => {
+                                        if (event.data && event.data.action === 'cacheCleared') {
+                                            clearTimeout(timeout);
+                                            navigator.serviceWorker.removeEventListener('message', messageHandler);
+                                            resolve(true);
+                                        }
+                                    };
+                                    
+                                    navigator.serviceWorker.addEventListener('message', messageHandler);
+                                });
+                                
+                                console.log('Cache cleared:', cacheCleared);
+                            } catch (swError) {
+                                console.error('Error communicating with service worker:', swError);
+                            }
+                        }
+                        
+                        // Also clear IndexedDB cache
+                        if (this.cache) {
+                            await this.cache.clearAll();
+                            console.log('IndexedDB cache cleared');
+                        }
+                        
+                        // Clear localStorage items related to app
+                        localStorage.removeItem('comedy_cellar_last_filters');
+                        localStorage.removeItem('comedy_cellar_settings');
+                        
+                        // Finally reload the page with cache busting param
+                        window.location.href = window.location.pathname + '?cache_bust=' + Date.now();
+                    } catch (error) {
+                        console.error('Error during force refresh:', error);
+                        if (this.analytics) {
+                            this.analytics.trackError(error, { context: 'force_refresh' });
+                        }
+                        // Still try to reload the page
+                        window.location.reload(true);
+                    }
+                });
+            }
 
             // Keyboard shortcuts
             document.addEventListener('keydown', (e) => {
