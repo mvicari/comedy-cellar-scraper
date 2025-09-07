@@ -129,6 +129,34 @@ class EnhancedComedyCellarApp {
 
     setupEventListeners() {
         try {
+            // Desktop filters collapse toggle
+            const collapseFiltersBtn = document.getElementById('collapseFiltersBtn');
+            const filtersContent = document.getElementById('filtersContent');
+            if (collapseFiltersBtn && filtersContent) {
+                collapseFiltersBtn.addEventListener('click', () => {
+                    const isExpanded = collapseFiltersBtn.getAttribute('aria-expanded') === 'true';
+                    collapseFiltersBtn.setAttribute('aria-expanded', !isExpanded);
+                    filtersContent.classList.toggle('collapsed');
+
+                    // Update filters toggle button state if it exists
+                    const filtersToggle = document.getElementById('filtersToggle');
+                    if (filtersToggle) {
+                        filtersToggle.setAttribute('aria-expanded', !isExpanded);
+                    }
+                });
+            }
+
+            // Stats collapse toggle
+            const collapseStatsBtn = document.getElementById('collapseStatsBtn');
+            const statsContent = document.getElementById('statsContent');
+            if (collapseStatsBtn && statsContent) {
+                collapseStatsBtn.addEventListener('click', () => {
+                    const isExpanded = collapseStatsBtn.getAttribute('aria-expanded') === 'true';
+                    collapseStatsBtn.setAttribute('aria-expanded', !isExpanded);
+                    statsContent.classList.toggle('collapsed');
+                });
+            }
+
             // Mobile filters toggle
             const filtersToggle = document.getElementById('filtersToggle');
             const filtersPanel = document.getElementById('filtersPanel');
