@@ -102,9 +102,18 @@ Thumbs.db
 # Temporary files
 tmp/
 temp/
+*.bak
+*.old
+*.temp
+*_part*.js
+*_fixed.js
 
 # Website logs (specific to this project)
 website logs/
+logs/
+
+# Data files
+data/analytics/analytics-*.json
 
 # HAR files (network logs)
 *.har
