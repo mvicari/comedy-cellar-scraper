@@ -47,29 +47,52 @@ html { max-width: 100%; overflow-x: hidden; }
 }
 
 /* Enhanced Header Styles */
+
 .header {
-    background: linear-gradient(135deg, 
-        var(--primary-color) 0%, 
-        rgba(68,71,90,0.95) 40%, 
-        rgba(189,147,249,0.1) 100%
-    );
+    background: var(--primary-color);
     border-bottom: 1px solid var(--border-color);
     position: sticky;
     top: 0;
     z-index: 200;
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: var(--transition);
 }
 
 .header.scrolled {
-    padding: 0.5rem 0;
-    background: linear-gradient(135deg, 
-        var(--primary-color) 0%, 
-        rgba(68,71,90,0.98) 50%, 
-        rgba(189,147,249,0.05) 100%
-    );
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+}
+
+.masthead-primary,
+.masthead-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 0;
+}
+
+.masthead-meta {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.logo-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.support-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 
 /* Header Top Section */

@@ -42,7 +42,7 @@ if (config.server.env === 'production') {
 }
 
 // Create child loggers for different modules
-logger.child = function(module) {
+logger.child = function (module) {
     return {
         debug: (message, meta = {}) => logger.debug(message, { module, ...meta }),
         info: (message, meta = {}) => logger.info(message, { module, ...meta }),

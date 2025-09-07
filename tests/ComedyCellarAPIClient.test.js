@@ -14,7 +14,8 @@ describe('ComedyCellarAPIClient', () => {
         });
 
         test('should parse cookie expiry correctly', () => {
-            const cookieString = 'sessionid=abc123; Expires=Wed, 09 Jun 2025 10:18:14 GMT; Path=/';
+            const futureDate = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toUTCString();
+            const cookieString = `sessionid=abc123; Expires=${futureDate}; Path=/`;
             const expiry = client.parseCookieExpiry(cookieString);
             expect(expiry).toBeGreaterThan(Date.now());
         });
@@ -28,7 +29,7 @@ describe('ComedyCellarAPIClient', () => {
         test('should update session health on failure', () => {
             client.updateSessionHealth(false);
             expect(client.sessionHealth.consecutiveFailures).toBe(1);
-            
+
             // Multiple failures should invalidate session
             client.updateSessionHealth(false);
             client.updateSessionHealth(false);
@@ -76,7 +77,7 @@ describe('ComedyCellarAPIClient', () => {
             client.recordRequestResult(false);
             client.recordRequestResult(false);
             expect(client.circuitBreaker.failureCount).toBe(2);
-            
+
             client.recordRequestResult(true);
             expect(client.circuitBreaker.failureCount).toBe(0);
         });
@@ -137,7 +138,7 @@ describe('ComedyCellarAPIClient', () => {
                     comedians: [{ name: 'John Doe' }]
                 }]
             };
-            
+
             const quality = client.calculateDataQuality(goodData);
             expect(quality).toBeGreaterThan(0.5);
         });
