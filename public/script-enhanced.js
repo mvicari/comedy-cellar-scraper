@@ -1141,7 +1141,7 @@ class EnhancedComedyCellarApp {
             
             // Check if this is a special show
             if (show.isSpecialShow && show.showTitle) {
-                // Special show - display show title with description on hover
+                // Special show - keep title separate from comedian chips
                 let description = show.showDescription || 'Special show with surprise performers';
                 
                 // Ensure we have a good description for special shows
@@ -1237,28 +1237,33 @@ class EnhancedComedyCellarApp {
                     ${coverPriceDisplay}
                     ${availabilityDisplay}
 
+                    ${show.isSpecialShow && show.showTitle ? `
+                    <div class=\"show-title\">${show.showTitle}</div>
+                    ` : ''}
+
                     ${performerContent ? `<div class="comedians-list" role="list" aria-label="${show.isSpecialShow ? 'Special Show' : 'Comedians performing'}">${performerContent}</div>` : ''}
 
-                    <a href="${show.reservationUrl}" 
-                       class="reservation-btn ${show.soldout ? 'sold-out-btn' : ''}" 
-                       target="_blank" 
-                       rel="noopener noreferrer"
-                       aria-label="Make reservation for ${show.time} show at ${locationDisplay}"
-                       ${show.soldout ? 'disabled' : ''}>
-                        ${show.soldout ? 'Sold Out' : 'Reserve Seats'}
-                        <i class="fas fa-external-link-alt" aria-hidden="true"></i>
-                    </a>
-
-                    ${show.forwardUrl ? `
-                    <a href="${show.forwardUrl}" 
-                       class="reservation-btn alt"
-                       target="_blank" 
-                       rel="noopener noreferrer"
-                       aria-label="Visit event page for ${show.time} show at ${locationDisplay}">
-                        Event Page
-                        <i class="fas fa-external-link-alt" aria-hidden="true"></i>
-                    </a>
-                    ` : ''}
+                    <div class="actions-row">
+                        <a href="${show.reservationUrl}" 
+                           class="reservation-btn ${show.soldout ? 'sold-out-btn' : ''}" 
+                           target="_blank" 
+                           rel="noopener noreferrer"
+                           aria-label="Make reservation for ${show.time} show at ${locationDisplay}"
+                           ${show.soldout ? 'disabled' : ''}>
+                            ${show.soldout ? 'Sold Out' : 'Reserve Seats'}
+                            <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                        </a>
+                        ${show.forwardUrl ? `
+                        <a href="${show.forwardUrl}" 
+                           class="reservation-btn alt"
+                           target="_blank" 
+                           rel="noopener noreferrer"
+                           aria-label="Visit event page for ${show.time} show at ${locationDisplay}">
+                            Event Page
+                            <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                        </a>
+                        ` : ''}
+                    </div>
                 </article>
             `;
         } catch (error) {
