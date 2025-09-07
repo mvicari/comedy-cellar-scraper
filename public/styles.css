@@ -135,6 +135,26 @@ html { max-width: 100%; overflow-x: hidden; }
     transition: max-height 300ms ease, padding 300ms ease;
 }
 
+/* Quick filters chip row */
+.quick-filters {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1rem 0.5rem 1rem;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.quick-filters .chip {
+    background: var(--card-bg);
+    color: var(--text-light);
+    border: 1px solid var(--border-color);
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.quick-filters .chip.active { border-color: var(--accent-color); background: rgba(189,147,249,0.15); }
+
 .filter-content.collapsed {
     max-height: 0;
     padding-top: 0;

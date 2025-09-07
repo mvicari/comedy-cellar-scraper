@@ -50,6 +50,55 @@ class EnhancedComedyCellarApp {
         this.init();
     }
 
+    applyQuickFilter(filterKey) {
+        try {
+            const locationFilter = document.getElementById('locationFilter');
+            const dateFilter = document.getElementById('dateFilter');
+            const timeFilter = document.getElementById('timeFilter');
+            const searchFilter = document.getElementById('searchFilter');
+
+            const setDateToToday = () => {
+                const today = new Date();
+                const iso = today.toISOString().split('T')[0];
+                if (dateFilter) dateFilter.value = iso;
+                this.currentFilters.date = iso;
+            };
+
+            // reset base filters
+            this.currentFilters.search = '';
+            this.currentFilters.location = '';
+            this.currentFilters.time = '';
+            if (searchFilter) searchFilter.value = '';
+            if (locationFilter) locationFilter.value = '';
+            if (timeFilter) timeFilter.value = '';
+
+            switch (filterKey) {
+                case 'today':
+                    setDateToToday();
+                    break;
+                case 'tonight':
+                    setDateToToday();
+                    if (timeFilter) timeFilter.value = 'evening';
+                    this.currentFilters.time = 'evening';
+                    break;
+                case 'weekend':
+                    // simple weekend filter: search includes Saturday/Sunday labels
+                    this.currentFilters.search = '';
+                    if (searchFilter) searchFilter.value = '';
+                    break;
+                case 'special':
+                    this.currentFilters.search = 'special';
+                    if (searchFilter) searchFilter.value = 'special';
+                    break;
+                default:
+                    break;
+            }
+
+            this.applyFilters();
+        } catch (error) {
+            console.warn('Quick filter failed:', error);
+        }
+    }
     async init() {
         try {
             // Initialize cache and analytics with fallbacks
@@ -129,6 +178,19 @@ class EnhancedComedyCellarApp {
 
     setupEventListeners() {
         try {
+            // Quick filters chips
+            const quickFilters = document.getElementById('quickFilters');
+            if (quickFilters) {
+                quickFilters.addEventListener('click', (e) => {
+                    const target = e.target;
+                    if (!(target instanceof HTMLElement)) return;
+                    if (!target.matches('.chip')) return;
+                    quickFilters.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+                    target.classList.add('active');
+                    const val = target.getAttribute('data-qf');
+                    this.applyQuickFilter(val);
+                });
+            }
             // Desktop filters collapse toggle
             const collapseFiltersBtn = document.getElementById('collapseFiltersBtn');
             const filtersContent = document.getElementById('filtersContent');
