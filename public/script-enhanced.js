@@ -740,7 +740,7 @@ class EnhancedComedyCellarApp {
             comedians.forEach(comedian => {
                 const bio = comedian.getAttribute('data-bio');
                 if (bio && bio !== 'No bio available') {
-                    comedian.style.cursor = 'help';
+                    comedian.style.cursor = 'pointer';
                     comedian.setAttribute('aria-label', bio);
                     comedian.setAttribute('role', 'button');
                     comedian.setAttribute('tabindex', '0');
