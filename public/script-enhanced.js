@@ -135,11 +135,14 @@ class EnhancedComedyCellarApp {
             if (filtersToggle && filtersPanel) {
                 const closePanel = () => {
                     filtersToggle.setAttribute('aria-expanded', 'false');
-                    filtersPanel.hidden = true;
+                    filtersPanel.classList.remove('open');
+                    // Wait for animation before hiding for accessibility
+                    setTimeout(() => { filtersPanel.hidden = true; }, 220);
                 };
                 const openPanel = () => {
                     filtersToggle.setAttribute('aria-expanded', 'true');
                     filtersPanel.hidden = false;
+                    requestAnimationFrame(() => filtersPanel.classList.add('open'));
                 };
                 const togglePanel = () => {
                     const expanded = filtersToggle.getAttribute('aria-expanded') === 'true';

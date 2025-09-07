@@ -122,6 +122,10 @@ html { max-width: 100%; overflow-x: hidden; }
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 2rem 1rem 2rem;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 220ms ease, opacity 220ms ease;
 }
 
 .filters-panel .panel-row {
@@ -137,6 +141,17 @@ html { max-width: 100%; overflow-x: hidden; }
     .filter-bar #refreshBtn { display: none; }
     .filters-panel { padding: 0 1rem 1rem 1rem; }
     .filters-panel .panel-row { grid-template-columns: 1fr; }
+}
+
+/* Animated open state */
+.filters-panel.open {
+    max-height: 80vh;
+    opacity: 1;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .filters-panel { transition: none; }
 }
 
 /* Compact filter bar on small screens */
