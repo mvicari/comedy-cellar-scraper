@@ -48,9 +48,9 @@ html { max-width: 100%; overflow-x: hidden; }
 
 /* Header */
 .header {
-    background: linear-gradient(135deg, #282a36 0%, #44475a 100%);
+    background: linear-gradient(180deg, rgba(68,71,90,0.6), rgba(68,71,90,0.2));
     border-bottom: 1px solid var(--border-color);
-    padding: 2rem 0;
+    padding: 1.25rem 0 1rem 0;
 }
 
 .header-content {
@@ -111,7 +111,7 @@ html { max-width: 100%; overflow-x: hidden; }
 
 /* Filters */
 .filters {
-    background: var(--secondary-color);
+    background: linear-gradient(180deg, rgba(68,71,90,0.35), rgba(68,71,90,0));
     border-bottom: 1px solid var(--border-color);
     position: sticky;
     top: 0;
@@ -344,7 +344,7 @@ html { max-width: 100%; overflow-x: hidden; }
     padding: 0.75rem 1rem 0.75rem 2.5rem;
     background: var(--card-bg);
     border: 1px solid var(--border-color);
-    border-radius: var(--border-radius);
+    border-radius: 999px;
     color: var(--text-light);
     font-size: 0.9rem;
     transition: var(--transition);
@@ -471,7 +471,7 @@ html { max-width: 100%; overflow-x: hidden; }
     padding: 0.75rem 1rem;
     background: var(--card-bg);
     border: 1px solid var(--border-color);
-    border-radius: var(--border-radius);
+    border-radius: 999px;
     color: var(--text-light);
     font-size: 0.9rem;
     transition: var(--transition);
@@ -545,15 +545,13 @@ html { max-width: 100%; overflow-x: hidden; }
 }
 
 /* Stats Section */
-.stats-section {
-    margin-bottom: 2rem;
-}
+.stats-section { margin-bottom: 1.25rem; }
 
 .stats-header {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1rem;
+    margin-bottom: 0.5rem;
     padding: 0 clamp(1rem, 3vw, 2rem);
 }
 

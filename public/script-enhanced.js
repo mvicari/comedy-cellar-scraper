@@ -150,6 +150,11 @@ class EnhancedComedyCellarApp {
             const collapseStatsBtn = document.getElementById('collapseStatsBtn');
             const statsContent = document.getElementById('statsContent');
             if (collapseStatsBtn && statsContent) {
+                // Default collapse on small screens for a cleaner first view
+                if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) {
+                    collapseStatsBtn.setAttribute('aria-expanded', 'false');
+                    statsContent.classList.add('collapsed');
+                }
                 collapseStatsBtn.addEventListener('click', () => {
                     const isExpanded = collapseStatsBtn.getAttribute('aria-expanded') === 'true';
                     collapseStatsBtn.setAttribute('aria-expanded', !isExpanded);
