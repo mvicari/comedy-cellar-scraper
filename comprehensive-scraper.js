@@ -1,6 +1,32 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 
+// Load logger if available, otherwise create a basic console logger
+let logger;
+try {
+    logger = require('./utils/logger').child('Scraper');
+} catch (error) {
+    logger = {
+        debug: console.debug || console.log,
+        info: console.info || console.log,
+        warn: console.warn,
+        error: console.error
+    };
+}
+
+// Load config if available, otherwise use defaults
+let config;
+try {
+    config = require('./config/default');
+} catch (error) {
+    config = {
+        scraping: {
+            daysAhead: 30,
+            delayMs: 100
+        }
+    };
+}
+
 class ComprehensiveComedyCellarScraper {
     constructor() {
         this.baseUrl = 'https://www.comedycellar.com';
@@ -17,9 +43,14 @@ class ComprehensiveComedyCellarScraper {
         };
     }
     
-    async scrapeAllUpcomingShows(daysAhead = 30) {
+    /**
+     * Scrape all upcoming shows from Comedy Cellar
+     * @param {number} daysAhead - Number of days ahead to scrape (defaults to config value or 30)
+     * @returns {Promise<Object>} - Shows data with metadata
+     */
+    async scrapeAllUpcomingShows(daysAhead = config.scraping.daysAhead || 30) {
         try {
-            console.log(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
+            logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
             
             const allShows = [];
             const today = new Date();
@@ -35,13 +66,13 @@ class ComprehensiveComedyCellarScraper {
             
             // Scrape each venue and date combination
             for (const [venueCode, venueName] of Object.entries(this.venues)) {
-                // console.log(`\n📍 Scraping ${venueName} (${venueCode})...`);
+                logger.debug(`Scraping ${venueName} (${venueCode})...`);
                 
                 for (const date of dates) {
                     try {
                         const shows = await this.scrapeVenueDate(venueCode, date);
                         if (shows && shows.length > 0) {
-                            // console.log(`  📅 ${date}: ${shows.length} shows`);
+                            logger.debug(`${date}: ${shows.length} shows found for ${venueCode}`);
                             allShows.push(...shows);
                         }
                         
@@ -49,7 +80,7 @@ class ComprehensiveComedyCellarScraper {
                         await new Promise(resolve => setTimeout(resolve, 100));
                         
                     } catch (error) {
-                        console.warn(`  ❌ ${date}: Error - ${error.message}`);
+                        logger.warn(`Error scraping ${date}: ${error.message}`);
                     }
                 }
             }
@@ -66,7 +97,7 @@ class ComprehensiveComedyCellarScraper {
             const currentDateNY = dateFormatter.format(now);
             const currentTimeNY = timeFormatter.format(now);
             
-            // console.log(`Current NY date: ${currentDateNY}, time: ${currentTimeNY}`);
+            logger.debug(`Current NY date: ${currentDateNY}, time: ${currentTimeNY}`);
 
             // Filter out shows that have already passed
             const futureShows = uniqueShows.filter(show => {
@@ -82,7 +113,7 @@ class ComprehensiveComedyCellarScraper {
                         // Special handling for late shows (after midnight)
                         if (showTime < '06:00:00') {
                             // Late shows are always future (they happen tonight/early morning)
-                            // console.log(`Keeping late show ${show.time} (${showTime}) as future`);
+                            logger.debug(`Keeping late show ${show.time} (${showTime}) as future show`);
                             return true;
                         } else if (showTime > currentTimeNY) {
                             // Regular show that hasn't started yet
@@ -100,15 +131,15 @@ class ComprehensiveComedyCellarScraper {
                 return a.location.localeCompare(b.location);
             });
             
-            console.log(`\n🎉 Total unique shows found: ${uniqueShows.length}`);
-            console.log(`📅 Future shows (after ${currentDateNY} ${currentTimeNY}): ${futureShows.length}`);
+            logger.info(`Total unique shows found: ${uniqueShows.length}`);
+            logger.info(`Future shows (after ${currentDateNY} ${currentTimeNY}): ${futureShows.length}`);
             
             // Filter out shows with displayDate in the past (for UI display)
             const currentDisplayShows = futureShows.filter(show => {
                 return show.displayDate >= currentDateNY;
             });
             
-            // console.log(`📅 Shows for display (displayDate >= ${currentDateNY}): ${currentDisplayShows.length}`);
+            logger.debug(`Shows for display (displayDate >= ${currentDateNY}): ${currentDisplayShows.length}`);
             
             // Add data source indicator to each show
             const showsWithSource = currentDisplayShows.map(show => ({
@@ -131,11 +162,18 @@ class ComprehensiveComedyCellarScraper {
             };
             
         } catch (error) {
-            console.error('Error in comprehensive scraping:', error.message);
+            logger.error(`Error in comprehensive scraping: ${error.message}`);
+            logger.error(`Stack trace: ${error.stack}`);
             return null;
         }
     }
     
+    /**
+     * Scrape shows for a specific venue and date
+     * @param {string} venueCode - Venue code
+     * @param {string} date - Date in YYYY-MM-DD format
+     * @returns {Promise<Array>} - Array of shows for this venue and date
+     */
     async scrapeVenueDate(venueCode, date) {
         try {
             const response = await axios.post(this.apiUrl, 
@@ -162,11 +200,18 @@ class ComprehensiveComedyCellarScraper {
             return [];
             
         } catch (error) {
-            console.warn(`    Error scraping ${venueCode} ${date}: ${error.message}`);
+            logger.warn(`Error scraping venue ${venueCode} on ${date}: ${error.message}`);
             return [];
         }
     }
     
+    /**
+     * Extract shows from HTML
+     * @param {CheerioAPI} $ - Cheerio API instance
+     * @param {string} date - Date in YYYY-MM-DD format
+     * @param {string} venueCode - Venue code
+     * @returns {Array} - Array of shows
+     */
     extractShowsFromHtml($, date, venueCode) {
         const shows = [];
         
@@ -185,6 +230,15 @@ class ComprehensiveComedyCellarScraper {
         return shows;
     }
     
+    /**
+     * Parse show details from HTML structure
+     * @param {CheerioAPI} $ - Cheerio API instance
+     * @param {Cheerio} $header - Header element
+     * @param {Cheerio} $lineup - Lineup element
+     * @param {string} date - Date in YYYY-MM-DD format
+     * @param {string} venueCode - Venue code
+     * @returns {Object|null} - Show data or null if parsing failed
+     */
     parseShowFromStructure($, $header, $lineup, date, venueCode) {
         try {
             // Extract time and venue from header
@@ -328,7 +382,7 @@ class ComprehensiveComedyCellarScraper {
                             }
                         }
                         
-                        // console.log(`Found special show: "${showTitle}" with description: "${showDescription}"`);
+                        logger.debug(`Found special show: "${showTitle}" with description: "${showDescription}"`);
                     } else if (nameText &&
                         nameText.length > 2 &&
                         nameText.includes(' ') && // Must be a full name
@@ -355,7 +409,7 @@ class ComprehensiveComedyCellarScraper {
                         
                         // This is a venue name being displayed as a show - likely a placeholder
                         // Skip this entry as it's not a real show with performers
-                        // console.log(`Skipping venue placeholder: "${nameText}"`);
+                        logger.debug(`Skipping venue placeholder: "${nameText}"`);
                     }
                 }
             });
@@ -372,12 +426,12 @@ class ComprehensiveComedyCellarScraper {
             const showTime24 = this.convertTo24Hour(time);
             
             if (showTime24 && showTime24 < '06:00:00') {
-                // console.log(`Late show ${time} (${showTime24}) keeping on ${showDate}`);
+                logger.debug(`Late show ${time} (${showTime24}) keeping on ${showDate}`);
             }
 
             // Skip shows that have no comedians and no special show title (venue placeholders)
             if (comedians.length === 0 && !showTitle) {
-                // console.log(`Skipping show at ${time} - no comedians and no special show title (likely venue placeholder)`);
+                logger.debug(`Skipping show at ${time} - no comedians and no special show title (likely venue placeholder)`);
                 return null;
             }
 
@@ -398,11 +452,16 @@ class ComprehensiveComedyCellarScraper {
             };
             
         } catch (error) {
-            console.warn('Error parsing show structure:', error.message);
+            logger.warn(`Error parsing show structure: ${error.message}`);
             return null;
         }
     }
     
+    /**
+     * Get venue code from venue name
+     * @param {string} venue - Venue name
+     * @returns {string} - Venue code
+     */
     getVenueCode(venue) {
         const venueLower = venue.toLowerCase();
 
@@ -417,6 +476,12 @@ class ComprehensiveComedyCellarScraper {
 
     /**
      * Enhanced comedian bio extraction with multiple strategies
+     */
+    /**
+     * Extract comedian bio information
+     * @param {Cheerio} $content - Content element
+     * @param {string} comedianName - Comedian name
+     * @returns {Object} - Comedian bio data
      */
     extractComedianBio($content, comedianName) {
         const bioData = {
@@ -468,7 +533,7 @@ class ComprehensiveComedyCellarScraper {
             bioData.website = basicBio.website;
 
         } catch (error) {
-            console.warn('Error extracting comedian bio:', error.message);
+            logger.warn(`Error extracting comedian bio: ${error.message}`);
         }
 
         return bioData;
@@ -821,13 +886,18 @@ class ComprehensiveComedyCellarScraper {
         return 'Social Media';
     }
     
+    /**
+     * Remove duplicate shows from array
+     * @param {Array} shows - Array of shows
+     * @returns {Array} - Array of unique shows
+     */
     removeDuplicates(shows) {
         const seen = new Set();
         return shows.filter(show => {
             // Use displayDate for deduplication since that's what determines grouping
             const key = `${show.displayDate}-${show.time}-${show.location}-${show.cityCode}`;
             if (seen.has(key)) {
-                // console.log(`Removing duplicate: ${show.time} on ${show.displayDate} at ${show.location}`);
+                logger.debug(`Removing duplicate: ${show.time} on ${show.displayDate} at ${show.location}`);
                 return false;
             }
             seen.add(key);
@@ -854,7 +924,7 @@ class ComprehensiveComedyCellarScraper {
 
             return false;
         } catch (error) {
-            console.warn('Error checking if after midnight:', time12h, error.message);
+            logger.warn(`Error checking if time '${time12h}' is after midnight: ${error.message}`);
             return false;
         }
     }
@@ -864,7 +934,7 @@ class ComprehensiveComedyCellarScraper {
             // Handle various time formats: "1:00 AM", "1:00AM", "1 AM", "1AM"
             const match = time12h.match(/(\d{1,2}):?(\d{0,2})\s*(am|pm)/i);
             if (!match) {
-                // console.log('Could not parse time format:', time12h);
+                logger.debug(`Could not parse time format: ${time12h}`);
                 return null;
             }
 
@@ -880,7 +950,7 @@ class ComprehensiveComedyCellarScraper {
 
             return `${hours.toString().padStart(2, '0')}:${minutes.padStart(2, '0')}:00`;
         } catch (error) {
-            console.warn('Error converting time:', time12h, error.message);
+            logger.warn(`Error converting time '${time12h}': ${error.message}`);
             return null;
         }
     }
