@@ -1,0 +1,32 @@
+# Server Configuration
+PORT=3000
+NODE_ENV=development
+
+# WebSocket Configuration
+WEBSOCKET_PORT=8080
+WEBSOCKET_URL=ws://localhost:8080
+
+# API Configuration
+API_BASE_URL=https://www.comedycellar.com
+API_TIMEOUT=10000
+API_RETRY_ATTEMPTS=3
+
+# Cache Configuration
+CACHE_TIME_SECONDS=300
+CACHE_MAX_SIZE=1000
+
+# Analytics Configuration
+ANALYTICS_ENABLED=true
+ANALYTICS_MAX_ENTRIES=1000
+
+# Logging Configuration
+LOG_LEVEL=debug
+LOG_FILE=logs/app.log
+
+# Scraping Configuration
+SCRAPE_DAYS_AHEAD=30
+SCRAPE_DELAY_MS=100
+
+# Rate Limiting
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX_REQUESTS=100

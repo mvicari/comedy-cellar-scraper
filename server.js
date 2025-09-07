@@ -1,16 +1,34 @@
+// Load environment variables
+require('dotenv').config();
+
 const express = require('express');
-const axios = require('axios');
-const cheerio = require('cheerio');
 const cors = require('cors');
 const cron = require('node-cron');
 const path = require('path');
 const compression = require('compression');
 const helmet = require('helmet');
 const WebSocket = require('ws');
-const ComprehensiveComedyCellarScraper = require('./comprehensive-scraper');
+const rateLimit = require('express-rate-limit');
 
-// Comedy Cellar API Client
-class ComedyCellarAPIClient {
+// Custom modules
+const ComprehensiveComedyCellarScraper = require('./comprehensive-scraper');
+const ComedyCellarAPIClient = require('./lib/ComedyCellarAPIClient');
+const AnalyticsStore = require('./lib/AnalyticsStore');
+const logger = require('./utils/logger').child('Server');
+const config = require('./config/default');
+
+// Initialize API client and analytics store
+const comedyCellarAPI = new ComedyCellarAPIClient();
+const analyticsStore = new AnalyticsStore();
+
+// Setup rate limiting
+const apiLimiter = rateLimit({
+    windowMs: config.rateLimit.windowMs,
+    max: config.rateLimit.maxRequests,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: 'Too many requests, please try again later'
+});
     constructor() {
         this.baseURL = 'https://www.comedycellar.com/reservations/api';
         this.headers = {
@@ -759,11 +777,9 @@ class ComedyCellarAPIClient {
         const displayHour = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
         return `${displayHour}:${minutes} ${ampm}`;
     }
-}
-
 const app = express();
-const PORT = process.env.PORT || 3000;
-const WEBSOCKET_PORT = process.env.WEBSOCKET_PORT || 8080;
+const PORT = config.server.port;
+const WEBSOCKET_PORT = config.websocket.port;
 
 // Middleware
 app.use(helmet({
@@ -783,22 +799,16 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static('public'));
 
-// Initialize API client
-const comedyCellarAPI = new ComedyCellarAPIClient();
-
 // In-memory cache for lineup data
 let lineupCache = {
     data: null,
     lastUpdated: null,
-    cacheTimeSeconds: 300 // 5 minutes
+    cacheTimeSeconds: config.cache.timeSeconds || 300 // Using config value with fallback
 };
 
 // WebSocket server - will be attached to the HTTP server
 let wss;
 const connectedClients = new Set();
-
-// Analytics storage
-const analyticsData = [];
 
 // WebSocket connection handling will be set up after server starts
 
@@ -996,7 +1006,7 @@ function mergeAPIDataWithWebData(apiData, webData) {
 
 
 // API Routes
-app.get('/api/stats', (req, res) => {
+app.get('/api/stats', apiLimiter, (req, res) => {
     res.json({
         apiStats: comedyCellarAPI.apiStats,
         sessionInfo: comedyCellarAPI.getSessionInfo(),
@@ -1125,56 +1135,49 @@ app.get('/api/locations', (req, res) => {
     res.json(locations);
 });
 
-// Analytics endpoint
-app.post('/api/analytics', (req, res) => {
+// Analytics endpoint with rate limiting
+app.post('/api/analytics', apiLimiter, async (req, res) => {
     try {
         const { sessionId, events } = req.body;
         
-        // Store analytics data
-        analyticsData.push({
-            sessionId,
-            events,
-            timestamp: Date.now(),
-            ip: req.ip,
-            userAgent: req.get('User-Agent')
-        });
+        // Store analytics data in persistent storage
+        const result = await analyticsStore.store(sessionId, events);
         
-        // Keep only last 1000 entries to prevent memory issues
-        if (analyticsData.length > 1000) {
-            analyticsData.splice(0, analyticsData.length - 1000);
-        }
+        logger.debug(`Received ${events.length} analytics events from ${sessionId}`);
         
         res.json({ success: true, received: events.length });
     } catch (error) {
-        // console.error('Error in /api/analytics:', error);
+        logger.error('Error in /api/analytics:', error);
         res.status(500).json({ error: 'Failed to store analytics' });
     }
 });
 
 // Get analytics data (admin endpoint)
-app.get('/api/analytics', (req, res) => {
+app.get('/api/analytics', apiLimiter, async (req, res) => {
     try {
-        const { limit = 100, event } = req.query;
+        const { limit = 100, event, sessionId, startTime, endTime } = req.query;
         
-        let filteredData = analyticsData;
+        const options = {
+            limit: parseInt(limit),
+            event,
+            sessionId,
+            startTime: startTime ? parseInt(startTime) : undefined,
+            endTime: endTime ? parseInt(endTime) : undefined
+        };
         
-        if (event) {
-            filteredData = analyticsData.filter(entry => 
-                entry.events.some(e => e.event === event)
-            );
-        }
+        // Query from persistent storage
+        const results = await analyticsStore.query(options);
+        const stats = await analyticsStore.getStats();
         
-        const limitedData = filteredData
-            .sort((a, b) => b.timestamp - a.timestamp)
-            .slice(0, parseInt(limit));
+        logger.debug(`Analytics query returned ${results.length} results`);
         
         res.json({
-            data: limitedData,
-            total: analyticsData.length,
-            filtered: filteredData.length
+            data: results,
+            stats: stats,
+            queryOptions: options
         });
     } catch (error) {
-        // console.error('Error in /api/analytics GET:', error);
+        logger.error('Error in /api/analytics GET:', error);
         res.status(500).json({ error: 'Failed to retrieve analytics' });
     }
 });
@@ -1184,8 +1187,11 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Schedule data refresh every 5 minutes
-cron.schedule('*/5 * * * *', async () => {
+// Schedule data refresh using config cache time
+const cronSchedule = `*/${Math.floor(config.cache.timeSeconds / 60)} * * * *`;
+logger.info(`Setting up cron job to refresh data every ${Math.floor(config.cache.timeSeconds / 60)} minutes`);
+
+cron.schedule(cronSchedule, async () => {
     // console.log('Scheduled data refresh...');
     
     // Get web scraped data for comprehensive coverage
@@ -1218,16 +1224,16 @@ cron.schedule('*/5 * * * *', async () => {
 
 // Start server
 const server = app.listen(PORT, () => {
-    // console.log(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
-    // console.log('Initial data fetch...');
+    logger.info(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
+    logger.info('Initial data fetch starting...');
     
     // Initialize WebSocket server on the same port
     wss = new WebSocket.Server({ server });
-    // console.log(`WebSocket server running on same port as HTTP server`);
+    logger.info(`WebSocket server running on port ${PORT}`);
     
     // Set up WebSocket connection handling
     wss.on('connection', (ws) => {
-        // console.log('WebSocket client connected');
+        logger.debug('WebSocket client connected');
         connectedClients.add(ws);
         
         ws.on('message', (message) => {
@@ -1267,7 +1273,7 @@ const server = app.listen(PORT, () => {
             // Fetch API data for ALL dates that have shows
             let apiData = null;
             if (webData && webData.shows && webData.shows.length > 0) {
-                // console.log('🚀 Initial fetch: Getting API data for ALL dates with shows...');
+                logger.info('Initial fetch: Getting API data for ALL dates with shows...');
                 apiData = await fetchAPIDataForAllDates(webData);
             }
             
@@ -1282,10 +1288,10 @@ const server = app.listen(PORT, () => {
             if (finalData) {
                 lineupCache.data = finalData;
                 lineupCache.lastUpdated = new Date().toISOString();
-                // console.log('Initial data loaded successfully');
+                logger.info(`Initial data loaded successfully with ${finalData.shows.length} shows`);
             }
         } catch (error) {
-            // console.error('Initial data fetch failed:', error);
+            logger.error('Initial data fetch failed:', error);
         }
     })();
 });
