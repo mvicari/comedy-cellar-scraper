@@ -1,0 +1,39 @@
+// Default configuration
+module.exports = {
+    server: {
+        port: process.env.PORT || 3000,
+        env: process.env.NODE_ENV || 'development'
+    },
+    websocket: {
+        port: process.env.WEBSOCKET_PORT || 8080,
+        heartbeatInterval: 30000,
+        reconnectDelay: 1000,
+        maxReconnectAttempts: 5
+    },
+    api: {
+        baseUrl: process.env.API_BASE_URL || 'https://www.comedycellar.com',
+        timeout: parseInt(process.env.API_TIMEOUT) || 10000,
+        retryAttempts: parseInt(process.env.API_RETRY_ATTEMPTS) || 3,
+        retryDelay: 2000
+    },
+    cache: {
+        timeSeconds: parseInt(process.env.CACHE_TIME_SECONDS) || 300,
+        maxSize: parseInt(process.env.CACHE_MAX_SIZE) || 1000
+    },
+    analytics: {
+        enabled: process.env.ANALYTICS_ENABLED !== 'false',
+        maxEntries: parseInt(process.env.ANALYTICS_MAX_ENTRIES) || 1000
+    },
+    logging: {
+        level: process.env.LOG_LEVEL || 'info',
+        file: process.env.LOG_FILE || 'logs/app.log'
+    },
+    scraping: {
+        daysAhead: parseInt(process.env.SCRAPE_DAYS_AHEAD) || 30,
+        delayMs: parseInt(process.env.SCRAPE_DELAY_MS) || 100
+    },
+    rateLimit: {
+        windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 900000, // 15 minutes
+        maxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100
+    }
+};
