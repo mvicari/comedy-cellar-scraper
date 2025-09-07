@@ -173,7 +173,7 @@ html { max-width: 100%; overflow-x: hidden; }
         left: 0;
         right: 0;
         bottom: 0;
-        max-height: 70vh;
+        max-height: 60vh; /* Reduced from 70vh for more compact layout */
         border-top-left-radius: 16px;
         border-top-right-radius: 16px;
         border: 1px solid var(--border-color);
@@ -181,15 +181,53 @@ html { max-width: 100%; overflow-x: hidden; }
         transition: transform 280ms ease, opacity 280ms ease;
         opacity: 1; /* we control with transform on mobile */
         background: var(--secondary-color);
-        padding-top: 0.75rem;
+        padding: 0.5rem 0.75rem 0.75rem 0.75rem; /* Reduced top padding */
         z-index: 1000;
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
     }
     .filters-panel.open { transform: translateY(0); }
+
+    .filters-panel .panel-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.5rem; /* Reduced gap */
+    }
+
+    .filters-panel .search-group,
+    .filters-panel .filter-group {
+        margin-bottom: 0.25rem; /* Reduced margin */
+    }
+
+    .filters-panel .search-group input,
+    .filters-panel .filter-group select {
+        padding: 0.625rem 0.75rem; /* Slightly smaller padding */
+        font-size: 0.9rem;
+    }
+
+    .filters-panel .refresh-btn {
+        width: 44px; /* Slightly smaller */
+        height: 44px;
+        align-self: center;
+        justify-self: center;
+    }
 }
 
 /* Compact filter bar on small screens */
 @media (max-width: 640px) {
-    .filter-bar { padding: 0 1rem; gap: 0.5rem; }
+    .filters { padding: 0.75rem 0; } /* Reduced from 1.5rem */
+    .filter-bar {
+        padding: 0 0.75rem; /* Reduced from 1rem */
+        gap: 0.375rem; /* Reduced from 0.5rem */
+    }
+    .filters-toggle {
+        padding: 0.375rem 0.625rem; /* Reduced padding */
+        font-size: 0.85rem;
+        min-height: 36px; /* Smaller touch target */
+    }
+    .filters-toggle svg {
+        width: 16px; /* Smaller icon */
+        height: 16px;
+    }
     .search-group { order: 2; width: 100%; }
     .filter-group { flex: 1 1 48%; }
     #refreshBtn { order: 3; }
@@ -379,6 +417,8 @@ html { max-width: 100%; overflow-x: hidden; }
     justify-content: center;
     width: 40px;
     height: 40px;
+    min-width: 40px;
+    min-height: 40px;
 }
 
 .refresh-btn:hover {
@@ -386,8 +426,26 @@ html { max-width: 100%; overflow-x: hidden; }
     transform: rotate(180deg);
 }
 
+.refresh-btn svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
 .refresh-btn i {
     font-size: 0.9rem;
+}
+
+/* Ensure refresh button icons are visible on all backgrounds */
+.refresh-btn svg path {
+    fill: currentColor;
+}
+
+/* Respect reduced motion for refresh button rotation */
+@media (prefers-reduced-motion: reduce) {
+    .refresh-btn:hover {
+        transform: none;
+    }
 }
 
 /* Main Content */
@@ -939,11 +997,24 @@ html { max-width: 100%; overflow-x: hidden; }
 }
 
 /* Ultra-narrow viewports fixes */
-@media (max-width: 360px) {
-    .header-content { padding: 0 1rem; }
-    .filters { padding: 1rem 0; }
-    .filter-bar { padding: 0 1rem; }
-    .main-content { padding: 1rem; }
+@media (max-width: 480px) {
+    .header-content {
+        padding: 0 0.75rem;
+        gap: 0.75rem;
+    }
+    .logo h1 { font-size: clamp(1rem, 4vw, 1.5rem); }
+    .filters { padding: 0.5rem 0; }
+    .filter-bar { padding: 0 0.5rem; gap: 0.25rem; }
+    .filters-toggle {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
+        min-height: 32px;
+    }
+    .filters-toggle svg {
+        width: 14px;
+        height: 14px;
+    }
+    .main-content { padding: 0.75rem; }
     .shows-grid { grid-template-columns: 1fr; }
     .show-card { padding: 0.75rem; border-radius: 10px; }
     .show-header { padding-right: 22px; }
@@ -952,6 +1023,35 @@ html { max-width: 100%; overflow-x: hidden; }
     .reservation-btn { min-height: 44px; font-size: 0.9rem; }
     .date-header { font-size: 1rem; }
     input, select, button { font-size: 1rem; }
+
+    /* Even more compact mobile panel for small phones */
+    .filters-panel {
+        max-height: 55vh;
+        padding: 0.375rem 0.5rem 0.5rem 0.5rem;
+    }
+    .filters-panel .panel-row { gap: 0.375rem; }
+    .filters-panel .search-group input,
+    .filters-panel .filter-group select {
+        padding: 0.5rem 0.625rem;
+        font-size: 0.85rem;
+    }
+    .filters-panel .refresh-btn {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+    .header-content { padding: 0 0.5rem; }
+    .filters { padding: 0.375rem 0; }
+    .filter-bar { padding: 0 0.375rem; }
+    .main-content { padding: 0.5rem; }
+    .stats-grid { gap: 0.75rem; }
+    .stat-item { padding: 1rem; }
+    .show-card { padding: 0.625rem; }
+    .comedian { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+    .reservation-btn { min-height: 40px; font-size: 0.85rem; }
 }
 
 /* Modal styles for mobile bio */
