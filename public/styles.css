@@ -750,6 +750,12 @@ html { max-width: 100%; overflow-x: hidden; }
     color: var(--error-color);
 }
 
+.show-availability.unavailable {
+    background: rgba(98, 114, 164, 0.12); /* muted */
+    border: 1px solid rgba(98, 114, 164, 0.25);
+    color: var(--text-muted);
+}
+
 .show-availability i {
     font-size: 0.8rem;
 }

@@ -1206,10 +1206,18 @@ class EnhancedComedyCellarApp {
                     <span>${show.coverPrice}</span>
                 </div>` : '';
             
-            const availabilityDisplay = show.available !== undefined && show.max !== undefined ? 
-                `<div class="show-availability ${show.soldout ? 'sold-out' : show.available === 0 ? 'limited' : 'available'}">
+            const availabilityDisplay = show.available !== undefined && show.max !== undefined ?
+                `<div class="show-availability ${
+                    show.soldout ? 'sold-out' :
+                    (typeof show.available === 'number' && show.available > 5) ? 'available' :
+                    (typeof show.available === 'number' && show.available > 0) ? 'limited' : 'unavailable'
+                }">
                     <i class="fas fa-users" aria-hidden="true"></i>
-                    <span>${show.soldout ? 'Sold Out' : show.available === 0 ? 'Limited Seats' : `${show.available} seats available`}</span>
+                    <span>${
+                        show.soldout ? 'Sold Out' :
+                        (typeof show.available === 'number' && show.available > 5) ? `${show.available} seats available` :
+                        (typeof show.available === 'number' && show.available > 0) ? 'Limited Seats' : 'No online availability'
+                    }</span>
                     <span class="capacity">(${show.max} max)</span>
                 </div>` : '';
             
