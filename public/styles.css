@@ -34,7 +34,11 @@ body {
     font-size: clamp(14px, 1.8vw, 16px);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    max-width: 100%;
+    overflow-x: hidden;
 }
+
+html { max-width: 100%; overflow-x: hidden; }
 
 .app {
     min-height: 100vh;
@@ -433,6 +437,7 @@ body {
     position: relative;
     overflow: hidden;
     scroll-snap-align: start;
+    width: 100%;
 }
 
 .show-card::before {
@@ -858,6 +863,22 @@ body {
         width: 48px;
         height: 48px;
     }
+}
+
+/* Ultra-narrow viewports fixes */
+@media (max-width: 360px) {
+    .header-content { padding: 0 1rem; }
+    .filters { padding: 1rem 0; }
+    .filter-bar { padding: 0 1rem; }
+    .main-content { padding: 1rem; }
+    .shows-grid { grid-template-columns: 1fr; }
+    .show-card { padding: 0.75rem; border-radius: 10px; }
+    .show-header { padding-right: 22px; }
+    .show-time { font-size: 0.7rem; padding: 0.15rem 0.5rem; }
+    .show-location { font-size: 0.85rem; }
+    .reservation-btn { min-height: 44px; font-size: 0.9rem; }
+    .date-header { font-size: 1rem; }
+    input, select, button { font-size: 1rem; }
 }
 
 /* Modal styles for mobile bio */
