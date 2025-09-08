@@ -156,8 +156,8 @@ document.addEventListener('DOMContentLoaded', () => {
           const name = typeof c === 'string' ? c : (c.name || 'Unknown');
           const bio = typeof c === 'string' ? '' : (c.bio || '');
           const safeBio = String(bio).replace(/"/g, '&quot;');
-          return `<span class="comedian" ${bio ? `data-bio="${safeBio}" title="${safeBio}"` : ''}>${name}</span>`;
-        }).filter(Boolean).join(', ');
+          return `<span class="comedian" ${bio ? `data-bio="${safeBio}" aria-label="${safeBio}"` : ''}>${name}</span>`;
+        }).filter(Boolean).join(' ');
 
         li.innerHTML = `
           <div class="show-time">${show.time || ''}</div>
