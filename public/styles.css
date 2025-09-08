@@ -2279,6 +2279,18 @@ button:focus {
 .header-controls input::placeholder { color: var(--muted); }
 
 /* Ensure CTA container lays out price + button nicely */
-.show-ctas { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.primary-ctas { display: inline-flex; align-items: center; gap: 8px; }
-.secondary-ctas { display: inline-flex; }
+.show-ctas {
+  display: grid;
+  grid-template-columns: auto auto; /* [price] [buttons] */
+  grid-auto-rows: auto;
+  column-gap: 8px;
+  row-gap: 6px;
+  align-items: center;
+}
+/* Flatten wrappers so children participate directly in the grid */
+.primary-ctas { display: contents; }
+.secondary-ctas { display: contents; }
+/* Place items: price at (1,1); Reserve at (2,1); Website at (2,2) */
+.primary-ctas .price { grid-column: 1; grid-row: 1; }
+.primary-ctas .btn { grid-column: 2; grid-row: 1; justify-self: start; }
+.secondary-ctas .btn-secondary { grid-column: 2; grid-row: 2; justify-self: start; }
