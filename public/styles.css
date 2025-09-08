@@ -2180,7 +2180,7 @@ button:focus {
 @media (prefers-color-scheme: dark) { .error { color: #ffb4a8; background: #2b1216; border-color: #5c1b23; } }
 .list { list-style: none; padding: 0 16px 56px; margin: 0; }
 .show { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: center; }
-.show-time { color: #fff; font-variant-numeric: tabular-nums; background: #b692f6; border-radius: 999px; padding: 6px 10px; text-align: center; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.06); display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.show-time { color: #fff; font-variant-numeric: tabular-nums; background: #b692f6; border-radius: 999px; padding: 6px 10px; text-align: center; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.06); display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; flex-shrink: 0; }
 .show-time .t { font-weight: 800; }
 .show-time .d { font-size: 12px; font-weight: 600; opacity: 0.95; margin-top: 2px; }
 .show-venue { font-weight: 700; }
@@ -2281,16 +2281,11 @@ button:focus {
 /* Ensure CTA container lays out price + button nicely */
 .show-ctas {
   display: grid;
-  grid-template-columns: auto auto; /* [price] [buttons] */
+  grid-template-columns: auto auto; /* price | buttons */
   grid-auto-rows: auto;
   column-gap: 8px;
   row-gap: 6px;
   align-items: center;
 }
-/* Flatten wrappers so children participate directly in the grid */
-.primary-ctas { display: contents; }
-.secondary-ctas { display: contents; }
-/* Place items: price at (1,1); Reserve at (2,1); Website at (2,2) */
-.primary-ctas .price { grid-column: 1; grid-row: 1; }
-.primary-ctas .btn { grid-column: 2; grid-row: 1; justify-self: start; }
-.secondary-ctas .btn-secondary { grid-column: 2; grid-row: 2; justify-self: start; }
+.primary-ctas { grid-column: 1 / span 2; display: inline-flex; align-items: center; gap: 8px; }
+.secondary-ctas { grid-column: 2; grid-row: 2; justify-self: start; display: inline-flex; }
