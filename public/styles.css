@@ -2235,12 +2235,12 @@ button:focus {
 
 /* Responsive: compact mobile layout */
 @media (max-width: 640px) {
-  .minimal header { padding: 8px 0; }
-  .header-inner { padding: 0 12px; }
-  .minimal h1 { font-size: 18px; }
-  .header-controls { gap: 8px; }
-  .header-controls .row { grid-template-columns: 1fr; }
-  .header-controls input, .header-controls select { padding: 8px 10px; border-radius: 8px; }
+.minimal header { padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px; }
+  .header-inner { padding: 0 12px; display: grid; gap: 6px; }
+  .minimal h1 { font-size: 16px; }
+  .header-controls { gap: 6px; }
+  .header-controls .row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
+  .header-controls input, .header-controls select { padding: 6px 10px; border-radius: 8px; font-size: 14px; height: 36px; }
 
   .list { padding: 0 12px 72px; }
   .show { grid-template-columns: 56px 1fr; gap: 10px; padding: 12px 0; }

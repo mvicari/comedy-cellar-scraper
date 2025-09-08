@@ -264,6 +264,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
   load();
 
+  // Keep main padding synced with header height on resize
+  if (window.ResizeObserver && headerEl && mainEl) {
+    const ro = new ResizeObserver(() => {
+      mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
+    });
+    ro.observe(headerEl);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px', 200);
+    });
+  } else {
+    window.addEventListener('resize', () => {
+      if (headerEl && mainEl) mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
+    });
+  }
+
   // Simple tooltip for comedian bios (hover/tap)
   const tooltip = document.createElement('div');
   tooltip.className = 'tooltip hidden';
