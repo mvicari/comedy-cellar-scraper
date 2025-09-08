@@ -2197,6 +2197,8 @@ button:focus {
 .btn:link, .btn:visited { color: #fff !important; }
 .btn:hover { filter: brightness(0.92); }
 .btn:focus-visible { outline: 3px solid rgba(31,111,235,.35); outline-offset: 2px; }
+.btn-secondary { background: #475569; }
+.btn-secondary:hover { filter: brightness(0.95); }
 .empty { color: var(--muted); padding: 24px 0; text-align: center; }
 .footer { padding: 16px; border-top: 1px solid var(--border); color: var(--muted); }
 
@@ -2253,6 +2255,7 @@ button:focus {
   .show-ctas { grid-column: 2; margin-top: 8px; }
   .price { min-width: 44px; height: 24px; font-size: 12px; padding: 0 6px; border-radius: 6px; }
   .btn { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+  .btn-secondary { background: #64748b; }
 
   .tooltip { max-width: 90vw; font-size: 12px; }
 

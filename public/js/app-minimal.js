@@ -174,6 +174,9 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         })();
 
+        // External event URL if present
+        const extUrl = show.forwardUrl || show.website || show.externalUrl || show.url || '';
+
         li.innerHTML = `
           <div class="show-time"><div class="t">${show.time || ''}</div>${dateLabel ? `<div class="d">${dateLabel}</div>` : ''}</div>
           <div class="show-main">
@@ -185,6 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="show-ctas">
             ${price ? `<span class="price" aria-label="Cover price">${price}</span>` : ''}
+            ${extUrl ? `<a class="btn btn-secondary" href="${extUrl}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}
             ${show.reservationUrl ? `<a class="btn" href="${show.reservationUrl}" target="_blank" rel="noopener noreferrer">Reserve</a>` : ''}
           </div>`;
         listEl.appendChild(li);
