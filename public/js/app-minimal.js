@@ -1,0 +1,101 @@
+document.addEventListener('DOMContentLoaded', () => {
+  const dateInput = document.getElementById('filter-date');
+  const locationSelect = document.getElementById('filter-location');
+  const searchInput = document.getElementById('filter-search');
+  const listEl = document.getElementById('shows');
+  const errorEl = document.getElementById('error');
+  const lastUpdatedEl = document.getElementById('last-updated');
+
+  let allShows = [];
+
+  const render = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    const loc = locationSelect.value;
+    const date = dateInput.value;
+
+    let filtered = allShows.slice();
+    if (date) filtered = filtered.filter(s => (s.displayDate || s.date) === date);
+    if (loc && loc !== 'all') {
+      filtered = filtered.filter(s => {
+        const venueMatch = (s.venue || '').toLowerCase() === loc.toLowerCase();
+        const locationMatch = (s.location || '').toLowerCase().includes(loc.toLowerCase());
+        return venueMatch || locationMatch;
+      });
+    }
+    if (q) {
+      filtered = filtered.filter(s => [
+        s.venue,
+        s.location,
+        ...(Array.isArray(s.comedians) ? s.comedians.map(c => c.name || c) : [])
+      ].join(' ').toLowerCase().includes(q));
+    }
+
+    listEl.innerHTML = '';
+    if (!filtered.length) {
+      listEl.innerHTML = '<li class="empty">No shows match your filters.</li>';
+      return;
+    }
+
+    filtered
+      .sort((a, b) => {
+        const ad = (a.displayDate || a.date || '').localeCompare(b.displayDate || b.date || '');
+        if (ad !== 0) return ad;
+        return (a.time || '').localeCompare(b.time || '');
+      })
+      .forEach(show => {
+        const li = document.createElement('li');
+        li.className = 'show';
+        const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || 'Unknown')).join(', ');
+        li.innerHTML = `
+          <div class="show-time">${show.time || ''}</div>
+          <div class="show-main">
+            <div class="show-venue">${show.venue || ''}</div>
+            <div class="show-comedians">${comedians}</div>
+          </div>
+          <div class="show-ctas">
+            ${show.reservationUrl ? `<a class="btn" href="${show.reservationUrl}" target="_blank" rel="noopener">Tickets</a>` : ''}
+          </div>`;
+        listEl.appendChild(li);
+      });
+  };
+
+  const populateLocations = shows => {
+    const set = new Set();
+    shows.forEach(s => {
+      if (s.venue) set.add(s.venue);
+      if (s.location) set.add(s.location);
+    });
+    const options = ['<option value="all">All locations</option>']
+      .concat([...set].sort().map(v => `<option value="${v}">${v}</option>`));
+    locationSelect.innerHTML = options.join('');
+  };
+
+  const load = async () => {
+    try {
+      errorEl.hidden = true;
+      const params = new URLSearchParams();
+      if (dateInput.value) params.set('date', dateInput.value);
+      const res = await fetch(`/api/lineup?${params}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      allShows = data.shows || [];
+      lastUpdatedEl.textContent = data.lastUpdated || '—';
+      populateLocations(allShows);
+      render();
+    } catch (e) {
+      errorEl.hidden = false;
+      errorEl.querySelector('.msg').textContent = `Failed to load lineup: ${e.message}`;
+    }
+  };
+
+  // Wire events
+  [dateInput, locationSelect].forEach(el => el.addEventListener('change', render));
+  searchInput.addEventListener('input', render);
+
+  // Initialize date to today
+  const today = new Date().toISOString().split('T')[0];
+  dateInput.value = today;
+
+  load();
+});
+
