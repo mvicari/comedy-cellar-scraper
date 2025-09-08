@@ -59,7 +59,18 @@ document.addEventListener('DOMContentLoaded', () => {
       });
   };
 
-  const populateLocations = shows => {
+  const populateLocations = async (shows) => {
+    try {
+      // Prefer backend-provided locations if available
+      const res = await fetch('/api/locations');
+      if (res.ok) {
+        const locs = await res.json();
+        const options = ['<option value="all">All locations</option>']
+          .concat(Object.values(locs).sort().map(v => `<option value="${v}">${v}</option>`));
+        locationSelect.innerHTML = options.join('');
+        return;
+      }
+    } catch (_) { /* fall back to deriving from shows */ }
     const set = new Set();
     shows.forEach(s => {
       if (s.venue) set.add(s.venue);
@@ -80,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await res.json();
       allShows = data.shows || [];
       lastUpdatedEl.textContent = data.lastUpdated || '—';
-      populateLocations(allShows);
+      await populateLocations(allShows);
       render();
     } catch (e) {
       errorEl.hidden = false;
