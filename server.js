@@ -34,18 +34,17 @@ const app = express();
 // Trust proxy when running in containerized environments
 app.set('trust proxy', 1);
 const PORT = config.server.port;
-const WEBSOCKET_PORT = config.websocket.port;
 
 // Middleware
 app.use(helmet({
     contentSecurityPolicy: {
         directives: {
             defaultSrc: ["'self'"],
-            styleSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
-            scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
-            imgSrc: ["'self'", "data:", "https:"],
-            connectSrc: ["'self'", "ws:", "wss:"],
-            fontSrc: ["'self'", "https://cdnjs.cloudflare.com"]
+            styleSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
+            scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
+            imgSrc: ["'self'", 'data:', 'https:'],
+            connectSrc: ["'self'", 'ws:', 'wss:'],
+            fontSrc: ["'self'", 'https://cdnjs.cloudflare.com']
         }
     }
 }));
@@ -75,7 +74,7 @@ app.use((req, res, next) => {
 });
 
 // In-memory cache for lineup data
-let lineupCache = {
+const lineupCache = {
     data: null,
     lastUpdated: null,
     cacheTimeSeconds: config.cache.timeSeconds || 300 // Using config value with fallback
@@ -86,26 +85,26 @@ const connectedClients = new Set();
 
 // Handle WebSocket messages
 function handleWebSocketMessage(ws, data) {
-    const { type, payload } = data;
-    
+    const { type } = data;
+
     switch (type) {
-        case 'ping':
-            ws.send(JSON.stringify({ type: 'pong' }));
-            break;
-        case 'subscribe':
-            // Handle subscription logic
-            break;
-        case 'unsubscribe':
-            // Handle unsubscription logic
-            break;
-        case 'request_lineup':
-            if (lineupCache.data) {
-                ws.send(JSON.stringify({
-                    type: 'lineup_update',
-                    payload: lineupCache.data
-                }));
-            }
-            break;
+    case 'ping':
+        ws.send(JSON.stringify({ type: 'pong' }));
+        break;
+    case 'subscribe':
+        // Handle subscription logic
+        break;
+    case 'unsubscribe':
+        // Handle unsubscription logic
+        break;
+    case 'request_lineup':
+        if (lineupCache.data) {
+            ws.send(JSON.stringify({
+                type: 'lineup_update',
+                payload: lineupCache.data
+            }));
+        }
+        break;
     }
 }
 
@@ -121,16 +120,16 @@ function broadcastToClients(type, payload) {
 
 // Comedy Cellar locations - NYC only (matching website names)
 const locations = {
-    'macdougal': 'Comedy Cellar (MacDougal St)',
-    'fatblackpussycat': 'Fat Black Pussy Cat',
-    'villageunderground': 'Village Underground'
+    macdougal: 'Comedy Cellar (MacDougal St)',
+    fatblackpussycat: 'Fat Black Pussy Cat',
+    villageunderground: 'Village Underground'
 };
 
 // Function to scrape lineup data from Comedy Cellar API
 async function scrapeLineupData() {
     try {
         logger.info(`Scraping Comedy Cellar shows for next ${config.scraping.daysAhead} days...`);
-        
+
         const scraper = new ComprehensiveComedyCellarScraper();
         const data = await scraper.scrapeAllUpcomingShows(config.scraping.daysAhead);
 
@@ -141,7 +140,6 @@ async function scrapeLineupData() {
 
         logger.warn('No data available from scraper');
         return null;
-
     } catch (error) {
         logger.error('Error scraping lineup data:', error);
         return null;
@@ -155,18 +153,18 @@ async function fetchAPIDataForAllDates(webData) {
             logger.warn('No web data available for API enhancement');
             return null;
         }
-        
+
         // Extract all unique dates from web data
         const uniqueDates = [...new Set(webData.shows.map(show => show.date))].sort();
         logger.debug(`Found ${uniqueDates.length} unique dates to fetch API data for`);
-        
+
         // Fetch API data for all dates in parallel (with rate limiting)
         const apiDataPromises = uniqueDates.map(async (date, index) => {
             // Add delay between requests to respect rate limits
             if (index > 0) {
                 await new Promise(resolve => setTimeout(resolve, 2000)); // 2 second delay
             }
-            
+
             try {
                 logger.debug(`Fetching API data for date: ${date} (${index + 1}/${uniqueDates.length})`);
                 const dateData = await comedyCellarAPI.getShowsForDate(date);
@@ -176,14 +174,14 @@ async function fetchAPIDataForAllDates(webData) {
                 return null;
             }
         });
-        
+
         // Wait for all API requests to complete
         const apiResults = await Promise.all(apiDataPromises);
-        
+
         // Combine all successful API results
         const allApiShows = [];
         let successCount = 0;
-        
+
         apiResults.forEach((result, index) => {
             if (result && result.shows && result.shows.length > 0) {
                 allApiShows.push(...result.shows);
@@ -193,18 +191,17 @@ async function fetchAPIDataForAllDates(webData) {
                 logger.debug(`No API data for ${uniqueDates[index]}`);
             }
         });
-        
+
         logger.info(`API data fetch complete: ${successCount}/${uniqueDates.length} dates successful, ${allApiShows.length} total API shows`);
-        
+
         if (allApiShows.length > 0) {
             return {
                 shows: allApiShows,
                 lastUpdated: new Date().toISOString()
             };
         }
-        
+
         return null;
-        
     } catch (error) {
         logger.error('Error fetching API data for all dates:', error);
         return null;
@@ -215,28 +212,28 @@ async function fetchAPIDataForAllDates(webData) {
 function mergeAPIDataWithWebData(apiData, webData) {
     try {
         logger.info('Merging API data with web scraped data...');
-        
+
         if (!apiData || !apiData.shows || !webData || !webData.shows) {
             logger.warn('Missing data for merge, returning web data');
             return webData;
         }
-        
+
         const mergedShows = [...webData.shows];
         const apiShows = apiData.shows;
-        
+
         // Create a map of web shows by date and time for quick lookup
         const webShowMap = new Map();
         mergedShows.forEach(show => {
             const key = `${show.date}_${show.time}`;
             webShowMap.set(key, show);
         });
-        
+
         // Merge API data into web shows (only merge, don't add new shows)
         let mergedCount = 0;
         apiShows.forEach(apiShow => {
             const key = `${apiShow.date}_${apiShow.time}`;
             const webShow = webShowMap.get(key);
-            
+
             if (webShow) {
                 // Merge API data into existing web show
                 webShow.cover = apiShow.cover;
@@ -249,28 +246,27 @@ function mergeAPIDataWithWebData(apiData, webData) {
                 webShow.roomId = apiShow.roomId;
                 webShow.dataSource = 'api';
                 webShow.lastUpdated = apiShow.lastUpdated;
-                
+
                 // Merge special show information from API
                 if (apiShow.isSpecialShow) {
                     webShow.isSpecialShow = apiShow.isSpecialShow;
                     webShow.showTitle = apiShow.showTitle;
                     webShow.showDescription = apiShow.showDescription;
                 }
-                
+
                 mergedCount++;
             }
             // Don't add new API shows that don't exist in web data
             // This prevents stale/incorrect API data from appearing
         });
-        
+
         logger.info(`Successfully merged ${mergedCount} API shows with web data`);
-        
+
         return {
             ...webData,
             shows: mergedShows,
             lastUpdated: new Date().toISOString()
         };
-        
     } catch (error) {
         logger.error('Error merging API data:', error);
         return webData; // Return web data as fallback
@@ -285,15 +281,17 @@ app.get('/api/stats', apiLimiter, (req, res) => {
             adaptiveDelay: Math.round(comedyCellarAPI.rateLimiter.adaptiveDelay),
             minDelay: comedyCellarAPI.rateLimiter.minDelayBetweenRequests,
             maxDelay: comedyCellarAPI.rateLimiter.maxDelay,
-            lastRequestTime: comedyCellarAPI.rateLimiter.lastRequestTime ? 
-                new Date(comedyCellarAPI.rateLimiter.lastRequestTime).toISOString() : null
+            lastRequestTime: comedyCellarAPI.rateLimiter.lastRequestTime
+                ? new Date(comedyCellarAPI.rateLimiter.lastRequestTime).toISOString()
+                : null
         },
         circuitBreaker: comedyCellarAPI.getCircuitBreakerInfo(),
         fallbackOptimizer: comedyCellarAPI.getFallbackOptimizerInfo(),
         cacheStats: {
             lastUpdated: lineupCache.lastUpdated,
-            cacheAge: lineupCache.lastUpdated ? 
-                Math.round((new Date() - new Date(lineupCache.lastUpdated)) / 1000) : null,
+            cacheAge: lineupCache.lastUpdated
+                ? Math.round((new Date() - new Date(lineupCache.lastUpdated)) / 1000)
+                : null,
             totalShows: lineupCache.data ? lineupCache.data.shows.length : 0
         },
         timestamp: new Date().toISOString()
@@ -303,26 +301,27 @@ app.get('/api/stats', apiLimiter, (req, res) => {
 app.get('/api/lineup', async (req, res) => {
     try {
         const { date, location } = req.query;
-        
+
         // Check if cache is still valid
         const now = new Date();
-        const cacheAge = lineupCache.lastUpdated ? 
-            (now - new Date(lineupCache.lastUpdated)) / 1000 : Infinity;
-        
+        const cacheAge = lineupCache.lastUpdated
+            ? (now - new Date(lineupCache.lastUpdated)) / 1000
+            : Infinity;
+
         if (!lineupCache.data || cacheAge > lineupCache.cacheTimeSeconds) {
             logger.info('Cache expired or empty, fetching new data...');
-            
+
             // Always get web scraped data first for comprehensive coverage
             logger.info('Fetching comprehensive data via web scraping...');
             const webData = await scrapeLineupData();
-            
+
             // Fetch API data for ALL dates that have shows
             let apiData = null;
             if (webData && webData.shows && webData.shows.length > 0) {
                 logger.info('Fetching API data for ALL dates with shows...');
                 apiData = await fetchAPIDataForAllDates(webData);
             }
-            
+
             // Merge API data with web scraped data
             let mergedData = webData;
             if (apiData && webData) {
@@ -335,42 +334,42 @@ app.get('/api/lineup', async (req, res) => {
                 logger.info('Using web scraped data only (API failed)');
                 mergedData = webData;
             }
-            
+
             if (mergedData) {
                 lineupCache.data = mergedData;
                 lineupCache.lastUpdated = now.toISOString();
-                
+
                 // Broadcast update to WebSocket clients
                 broadcastToClients('lineup_update', mergedData);
             }
         }
-        
+
         if (!lineupCache.data) {
             return res.json({
                 shows: [],
-                locations: locations,
+                locations,
                 lastUpdated: new Date().toISOString(),
                 totalShows: 0,
                 error: 'Unable to fetch real Comedy Cellar data - please try again later'
             });
         }
-        
+
         let filteredShows = lineupCache.data.shows || [];
-        
+
         // Filter out shows without comedians (empty time slots)
         filteredShows = filteredShows.filter(show => {
             // Keep shows that have comedians OR are special shows with titles OR have valid notes
             const hasComedians = show.comedians && show.comedians.length > 0;
             const isSpecialShowWithTitle = show.isSpecialShow && show.showTitle;
             const hasValidNote = show.note && show.note.trim().length > 0;
-            
+
             // Keep shows that have any of these criteria:
             // 1. Has comedians (regular shows)
             // 2. Is a special show with a title (like "Work In Progress Show")
             // 3. Has a valid note (like special show messages)
             return hasComedians || isSpecialShowWithTitle || hasValidNote;
         });
-        
+
         // Filter by date if provided
         if (date) {
             filteredShows = filteredShows.filter(show =>
@@ -378,24 +377,23 @@ app.get('/api/lineup', async (req, res) => {
                 (show.displayDate || show.date) === date || (show.displayDate || show.date).startsWith(date)
             );
         }
-        
+
         // Filter by location if provided
         if (location) {
-            filteredShows = filteredShows.filter(show => 
-                show.venue === location || 
+            filteredShows = filteredShows.filter(show =>
+                show.venue === location ||
                 show.location.toLowerCase().includes(location.toLowerCase()) ||
                 show.city === location ||
                 show.cityCode === location
             );
         }
-        
+
         res.json({
             shows: filteredShows,
-            locations: locations,
+            locations,
             lastUpdated: lineupCache.lastUpdated,
             totalShows: filteredShows.length
         });
-        
     } catch (error) {
         logger.error('Error in /api/lineup:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -410,12 +408,12 @@ app.get('/api/locations', (req, res) => {
 app.post('/api/analytics', apiLimiter, async (req, res) => {
     try {
         const { sessionId, events } = req.body;
-        
+
         // Store analytics data in persistent storage
-        const result = await analyticsStore.store(sessionId, events);
-        
+        await analyticsStore.store(sessionId, events);
+
         logger.debug(`Received ${events.length} analytics events from ${sessionId}`);
-        
+
         res.json({ success: true, received: events.length });
     } catch (error) {
         logger.error('Error in /api/analytics:', error);
@@ -427,7 +425,7 @@ app.post('/api/analytics', apiLimiter, async (req, res) => {
 app.get('/api/analytics', apiLimiter, async (req, res) => {
     try {
         const { limit = 100, event, sessionId, startTime, endTime } = req.query;
-        
+
         const options = {
             limit: parseInt(limit),
             event,
@@ -435,16 +433,16 @@ app.get('/api/analytics', apiLimiter, async (req, res) => {
             startTime: startTime ? parseInt(startTime) : undefined,
             endTime: endTime ? parseInt(endTime) : undefined
         };
-        
+
         // Query from persistent storage
         const results = await analyticsStore.query(options);
         const stats = await analyticsStore.getStats();
-        
+
         logger.debug(`Analytics query returned ${results.length} results`);
-        
+
         res.json({
             data: results,
-            stats: stats,
+            stats,
             queryOptions: options
         });
     } catch (error) {
@@ -463,17 +461,17 @@ logger.info(`Setting up cron job to refresh data every ${Math.floor(config.cache
 
 cron.schedule(cronSchedule, async () => {
     logger.info('Scheduled data refresh...');
-    
+
     // Get web scraped data for comprehensive coverage
     const webData = await scrapeLineupData();
-    
+
     // Fetch API data for ALL dates that have shows
     let apiData = null;
     if (webData && webData.shows && webData.shows.length > 0) {
         logger.info('Scheduled refresh: Fetching API data for ALL dates with shows...');
         apiData = await fetchAPIDataForAllDates(webData);
     }
-    
+
     // Merge data if both sources available
     let finalData = webData;
     if (apiData && webData) {
@@ -481,12 +479,12 @@ cron.schedule(cronSchedule, async () => {
     } else if (apiData && !webData) {
         finalData = apiData;
     }
-    
+
     if (finalData) {
         lineupCache.data = finalData;
         lineupCache.lastUpdated = new Date().toISOString();
         logger.info('Data refreshed successfully');
-        
+
         // Broadcast update to WebSocket clients
         broadcastToClients('lineup_update', finalData);
     }
@@ -496,16 +494,16 @@ cron.schedule(cronSchedule, async () => {
 const server = app.listen(PORT, () => {
     logger.info(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
     logger.info('Initial data fetch starting...');
-    
+
     // Initialize WebSocket server on the same port
     wss = new WebSocket.Server({ server });
     logger.info(`WebSocket server running on port ${PORT}`);
-    
+
     // Set up WebSocket connection handling
     wss.on('connection', (ws) => {
         logger.debug('WebSocket client connected');
         connectedClients.add(ws);
-        
+
         ws.on('message', (message) => {
             try {
                 const data = JSON.parse(message);
@@ -514,17 +512,17 @@ const server = app.listen(PORT, () => {
                 logger.error('WebSocket message error:', error);
             }
         });
-        
+
         ws.on('close', () => {
             logger.debug('WebSocket client disconnected');
             connectedClients.delete(ws);
         });
-        
+
         ws.on('error', (error) => {
             logger.error('WebSocket error:', error);
             connectedClients.delete(ws);
         });
-        
+
         // Send initial lineup data
         if (lineupCache.data) {
             ws.send(JSON.stringify({
@@ -533,20 +531,20 @@ const server = app.listen(PORT, () => {
             }));
         }
     });
-    
+
     // Initial data fetch with comprehensive API integration
     (async () => {
         try {
             // Get web scraped data for comprehensive coverage
             const webData = await scrapeLineupData();
-            
+
             // Fetch API data for ALL dates that have shows
             let apiData = null;
             if (webData && webData.shows && webData.shows.length > 0) {
                 logger.info('Initial fetch: Getting API data for ALL dates with shows...');
                 apiData = await fetchAPIDataForAllDates(webData);
             }
-            
+
             // Merge data if both sources available
             let finalData = webData;
             if (apiData && webData) {
@@ -554,7 +552,7 @@ const server = app.listen(PORT, () => {
             } else if (apiData && !webData) {
                 finalData = apiData;
             }
-            
+
             if (finalData) {
                 lineupCache.data = finalData;
                 lineupCache.lastUpdated = new Date().toISOString();
