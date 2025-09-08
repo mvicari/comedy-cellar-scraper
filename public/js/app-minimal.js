@@ -84,17 +84,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const deriveTitle = (s) => {
           if (s.showTitle) return s.showTitle;
           if (s.title) return s.title;
-          if (s.note) return s.note;
-          const text = [s.venue, s.location, comedians].filter(Boolean).join(' ').toLowerCase();
+          const text = [s.showDescription, s.note, s.venue, s.location, comedians]
+            .filter(Boolean).join(' ').toLowerCase();
           const m = text.match(/(work in progress|come to papa|hot soup|open to debate|history hyenas)/i);
           return m ? m[1].replace(/\b\w/g, ch => ch.toUpperCase()) : '';
         };
-        const note = deriveTitle(show);
+        const eventTitle = deriveTitle(show);
+        const rawNote = (show.showDescription || show.note || '').trim();
+        const noteClass = /important\s*note/i.test(rawNote) ? 'show-note important' : 'show-note';
         li.innerHTML = `
           <div class="show-time">${show.time || ''}</div>
           <div class="show-main">
             <div class="show-venue">${displayVenue} ${sold}</div>
-            ${note ? `<div class="show-note">${note}</div>` : ''}
+            ${eventTitle ? `<div class="show-title">${eventTitle}</div>` : ''}
+            ${rawNote ? `<div class="${noteClass}">${rawNote}</div>` : ''}
             <div class="show-comedians">${comedians}</div>
           </div>
           <div class="show-ctas">
