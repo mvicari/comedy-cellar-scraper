@@ -24,20 +24,20 @@ module.exports = {
         // Allow debugger during development
         'no-debugger': process.env.NODE_ENV === 'production' ? 'error' : 'warn',
         // Indent with 4 spaces
-        'indent': ['error', 4],
+        indent: ['error', 4],
         // Allow semicolons
-        'semi': ['error', 'always'],
+        semi: ['error', 'always'],
         // Allow unused vars with underscore prefix
-        'no-unused-vars': ['error', { 
-            'argsIgnorePattern': '^_',
-            'varsIgnorePattern': '^_'
+        'no-unused-vars': ['error', {
+            argsIgnorePattern: '^_',
+            varsIgnorePattern: '^_'
         }],
         // Warn on console.log
-        'no-console': ['warn', { 
-            allow: ['warn', 'error', 'info', 'debug'] 
+        'no-console': ['warn', {
+            allow: ['warn', 'error', 'info', 'debug']
         }],
         // Max line length
-        'max-len': ['warn', { 
+        'max-len': ['warn', {
             code: 120,
             ignoreComments: true,
             ignoreStrings: true,
@@ -53,8 +53,8 @@ module.exports = {
         'no-multi-spaces': ['error', {
             ignoreEOLComments: true,
             exceptions: {
-                'Property': true,
-                'VariableDeclarator': true
+                Property: true,
+                VariableDeclarator: true
             }
         }],
         // Disable prop-types requirement for React components
@@ -67,14 +67,14 @@ module.exports = {
     },
     globals: {
         // Browser globals
-        'Show': 'readonly',
-        'APIClient': 'readonly',
-        'Analytics': 'readonly',
-        'LineupCache': 'readonly',
-        'ShowSearch': 'readonly',
-        'VirtualScroller': 'readonly',
-        'WebSocketClient': 'readonly',
-        'AutoComplete': 'readonly',
-        'Fuse': 'readonly'
+        Show: 'readonly',
+        APIClient: 'readonly',
+        Analytics: 'readonly',
+        LineupCache: 'readonly',
+        ShowSearch: 'readonly',
+        VirtualScroller: 'readonly',
+        WebSocketClient: 'readonly',
+        AutoComplete: 'readonly',
+        Fuse: 'readonly'
     }
 };

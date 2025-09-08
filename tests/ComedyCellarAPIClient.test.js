@@ -14,7 +14,8 @@ describe('ComedyCellarAPIClient', () => {
         });
 
         test('should parse cookie expiry correctly', () => {
-            const cookieString = 'sessionid=abc123; Expires=Wed, 09 Jun 2025 10:18:14 GMT; Path=/';
+            const futureDate = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toUTCString();
+            const cookieString = `sessionid=abc123; Expires=${futureDate}; Path=/`;
             const expiry = client.parseCookieExpiry(cookieString);
             expect(expiry).toBe(new Date('Wed, 09 Jun 2025 10:18:14 GMT').getTime());
         });
