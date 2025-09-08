@@ -2186,8 +2186,10 @@ button:focus {
 @media (prefers-color-scheme: dark) { .badge { background: #3b0a0a; color: #ffb4a8; border-color: #5c1b23; } }
 .price { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; height: 28px; padding: 0 8px; border-radius: 8px; background: #f1f5f9; color: var(--fg); margin-right: 8px; border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 @media (prefers-color-scheme: dark) { .price { background: #161b22; } }
-.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 600; box-shadow: 0 1px 0 rgba(0,0,0,.1); }
-.btn:hover { filter: brightness(0.95); }
+.btn { display: inline-flex; align-items: center; gap: 6px; background: #1f6feb; color: #fff; border: 0; border-radius: 10px; padding: 8px 14px; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.1); font-size: 14px; line-height: 1; }
+.btn:link, .btn:visited { color: #fff !important; }
+.btn:hover { filter: brightness(0.92); }
+.btn:focus-visible { outline: 3px solid rgba(31,111,235,.35); outline-offset: 2px; }
 .empty { color: var(--muted); padding: 24px 0; text-align: center; }
 .footer { padding: 16px; border-top: 1px solid var(--border); color: var(--muted); }
 
@@ -2212,6 +2214,15 @@ button:focus {
     border-radius: 10px; padding: 8px 12px; font-weight: 700;
 }
 .bmc-btn:hover { filter: brightness(0.95); }
+
+/* Constrain layout width on desktops for readability */
+@media (min-width: 1100px) {
+  .minimal header,
+  .minimal .controls,
+  .minimal #error,
+  .minimal main,
+  .minimal .footer { max-width: 960px; margin-left: auto; margin-right: auto; }
+}
 
 /* Ensure CTA container lays out price + button nicely */
 .show-ctas { display: inline-flex; align-items: center; gap: 8px; }
