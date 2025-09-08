@@ -159,8 +159,23 @@ document.addEventListener('DOMContentLoaded', () => {
           return `<span class="comedian" ${bio ? `data-bio="${safeBio}" aria-label="${safeBio}"` : ''}>${name}</span>`;
         }).filter(Boolean).join(' ');
 
+        const dateLabel = (() => {
+          const ds = show.displayDate || show.date;
+          if (!ds) return '';
+          try {
+            const d = new Date(ds + 'T00:00:00');
+            if (isNaN(d)) return '';
+            const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
+            const mo = (d.getMonth() + 1);
+            const dy = d.getDate();
+            return `${wd} ${mo}/${dy}`;
+          } catch {
+            return '';
+          }
+        })();
+
         li.innerHTML = `
-          <div class="show-time">${show.time || ''}</div>
+          <div class="show-time"><div class="t">${show.time || ''}</div>${dateLabel ? `<div class="d">${dateLabel}</div>` : ''}</div>
           <div class="show-main">
             <div class="show-venue">${displayVenue} ${sold}</div>
             ${eventTitle ? `<div class="show-title">${eventTitle}</div>` : ''}
