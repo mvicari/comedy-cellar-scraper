@@ -3,7 +3,8 @@
  */
 class Show {
     constructor(data) {
-        this.id = this.generateId(data);
+        // Preserve provided id if present; otherwise, generate a normalized one
+        this.id = data.id || this.generateId(data);
         this.date = data.date;
         this.displayDate = data.displayDate || data.date;
         this.time = data.time;
@@ -40,9 +41,32 @@ class Show {
      */
     generateId(data) {
         const dateStr = data.date || '';
-        const timeStr = (data.time || '').replace(/[^\w]/g, '');
-        const venueStr = (data.venue || '').replace(/[^\w]/g, '');
-        return `${dateStr}-${timeStr}-${venueStr}`.toLowerCase();
+        const timeStr = this.normalizeTimeForId(data.time || '');
+        const venueStr = this.normalizeVenueForId(data.venue || '');
+        return `${dateStr}-${timeStr}-${venueStr}`;
+    }
+
+    /**
+     * Normalize 12-hour time for ID: e.g., "8:00 PM" -> "800 PM"
+     */
+    normalizeTimeForId(time12h) {
+        const m = String(time12h).match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+        if (!m) return '';
+        const h = m[1];
+        const mm = m[2] ?? '00';
+        const ap = m[3].toUpperCase();
+        return `${h}${mm} ${ap}`;
+    }
+
+    /**
+     * Normalize venue for ID: lowercase, keep spaces, remove non-word/space
+     */
+    normalizeVenueForId(venue) {
+        return String(venue)
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
     }
 
     /**
