@@ -7,11 +7,17 @@ module.exports = {
         jest: true
     },
     extends: [
-        'standard'
+        'standard',
+        'plugin:react/recommended',
+        'plugin:react-hooks/recommended'
     ],
     parserOptions: {
         ecmaVersion: 12
     },
+    plugins: [
+        'react',
+        'react-hooks'
+    ],
     rules: {
         // Allow async-await
         'generator-star-spacing': 'off',
@@ -50,7 +56,14 @@ module.exports = {
                 'Property': true,
                 'VariableDeclarator': true
             }
-        }]
+        }],
+        // Disable prop-types requirement for React components
+        'react/prop-types': 'off'
+    },
+    settings: {
+        react: {
+            version: 'detect'
+        }
     },
     globals: {
         // Browser globals
