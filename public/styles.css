@@ -2279,13 +2279,6 @@ button:focus {
 .header-controls input::placeholder { color: var(--muted); }
 
 /* Ensure CTA container lays out price + button nicely */
-.show-ctas {
-  display: grid;
-  grid-template-columns: auto auto; /* price | buttons */
-  grid-auto-rows: auto;
-  column-gap: 8px;
-  row-gap: 6px;
-  align-items: center;
-}
-.primary-ctas { grid-column: 1 / span 2; display: inline-flex; align-items: center; gap: 8px; }
-.secondary-ctas { grid-column: 2; grid-row: 2; justify-self: start; display: inline-flex; }
+.show-ctas { display: grid; grid-template-columns: auto min-content; column-gap: 8px; row-gap: 6px; align-items: start; }
+.price-col { grid-column: 1; grid-row: 1; }
+.buttons-col { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
