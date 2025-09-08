@@ -83,6 +83,34 @@ document.addEventListener('DOMContentLoaded', () => {
     return score(best) >= 2 ? best.t : '';
   };
 
+  // Convert time like "10:30 pm" or "7pm" to 24h HH:MM
+  const to24h = (t) => {
+    if (!t) return '';
+    try {
+      const m = String(t).trim().match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+      if (!m) return '';
+      let h = parseInt(m[1], 10);
+      const min = m[2] ? m[2] : '00';
+      const ap = m[3].toLowerCase();
+      if (ap === 'pm' && h < 12) h += 12;
+      if (ap === 'am' && h === 12) h = 0;
+      return `${String(h).padStart(2,'0')}:${min.padStart(2,'0')}`;
+    } catch (_) {
+      return '';
+    }
+  };
+
+  // Within the same displayDate, treat 00:00–05:59 as 24:00–29:59 so late shows sort last
+  const sortKeyTime = (t) => {
+    const hhmm = to24h(t);
+    if (!hhmm) return '9999';
+    if (hhmm < '06:00') {
+      const h = parseInt(hhmm.slice(0,2), 10) + 24;
+      return `${String(h).padStart(2,'0')}${hhmm.slice(3)}`;
+    }
+    return hhmm.replace(':','');
+  };
+
   const render = () => {
     // Ensure main has enough top padding for fixed header
     if (headerEl && mainEl) {
@@ -129,7 +157,15 @@ document.addEventListener('DOMContentLoaded', () => {
       .sort((a, b) => {
         const ad = (a.displayDate || a.date || '').localeCompare(b.displayDate || b.date || '');
         if (ad !== 0) return ad;
-        return (a.time || '').localeCompare(b.time || '');
+        const ta = sortKeyTime(a.time || '');
+        const tb = sortKeyTime(b.time || '');
+        if (ta !== tb) return ta.localeCompare(tb);
+        // Tiebreakers for deterministic order
+        const va = friendlyVenueLabel(venueKey(a.venue), a.venue || '');
+        const vb = friendlyVenueLabel(venueKey(b.venue), b.venue || '');
+        const vc = va.localeCompare(vb);
+        if (vc !== 0) return vc;
+        return (detectShowTitle(a) || '').localeCompare(detectShowTitle(b) || '');
       })
       .forEach(show => {
         const li = document.createElement('li');
@@ -229,7 +265,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const set = new Set(shows.map(s => (s.displayDate || s.date)).filter(Boolean));
     availableDates = [...set].sort();
     const opts = ['<option value="">All dates</option>']
-      .concat(availableDates.map(d => `<option value="${d}">${d}</option>`));
+      .concat(availableDates.map(d => {
+        try {
+          const dt = new Date(d + 'T00:00:00');
+          const wd = dt.toLocaleDateString(undefined, { weekday: 'short' });
+          const mo = dt.getMonth() + 1;
+          const dy = dt.getDate();
+          const label = `${wd} ${mo}/${dy}`; // e.g., Mon 9/22
+          return `<option value="${d}">${label}</option>`;
+        } catch {
+          return `<option value="${d}">${d}</option>`;
+        }
+      }));
     dateSelect.innerHTML = opts.join('');
 
     const today = new Date().toISOString().split('T')[0];
