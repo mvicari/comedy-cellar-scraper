@@ -187,9 +187,11 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="show-comedians">${comediansHtml}</div>
           </div>
           <div class="show-ctas">
-            ${price ? `<span class="price" aria-label="Cover price">${price}</span>` : ''}
-            ${extUrl ? `<a class="btn btn-secondary" href="${extUrl}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}
-            ${show.reservationUrl ? `<a class="btn" href="${show.reservationUrl}" target="_blank" rel="noopener noreferrer">Reserve</a>` : ''}
+            <div class="primary-ctas">
+              ${price ? `<span class="price" aria-label="Cover price">${price}</span>` : ''}
+              ${show.reservationUrl ? `<a class="btn" href="${show.reservationUrl}" target="_blank" rel="noopener noreferrer">Reserve</a>` : ''}
+            </div>
+            ${extUrl ? `<div class="secondary-ctas"><a class="btn btn-secondary" href="${extUrl}" target="_blank" rel="noopener noreferrer">Website</a></div>` : ''}
           </div>`;
         listEl.appendChild(li);
       });
