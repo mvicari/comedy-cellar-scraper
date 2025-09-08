@@ -1,18 +1,18 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const CACHE_NAME = 'comedy-cellar-v4'; // Bumped version
-const STATIC_CACHE = 'comedy-cellar-static-v4'; // Bumped version
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v4'; // Bumped version
+const CACHE_NAME = 'comedy-cellar-v5'; // Bumped version
+const STATIC_CACHE = 'comedy-cellar-static-v5'; // Bumped version
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v5'; // Bumped version
 
 // This will force the service worker to update when changed
-const BUILD_VERSION = '1.0.2';
+const BUILD_VERSION = '1.0.3';
 
 // Files to cache on install
 const STATIC_FILES = [
     '/',
     '/index.html',
-    '/styles.css',
+    // '/styles.css',   // Do NOT pre-cache; fetch network-first to avoid stale CSS
     '/script-enhanced.js', // Corrected JS file
     '/js/models/Show.js',
     '/js/utils/LineupCache.js',
@@ -181,6 +181,22 @@ async function handleStaticRequest(request) {
             const cached = await caches.match(request);
             if (cached) return cached;
             return caches.match('/index.html');
+        }
+    }
+
+    // Network-first for CSS to avoid stale styles after deploy
+    if (url.pathname === '/styles.css') {
+        try {
+            const networkResponse = await fetch(request, { cache: 'no-cache' });
+            if (networkResponse && networkResponse.ok) {
+                const cache = await caches.open(DYNAMIC_CACHE);
+                cache.put(request, networkResponse.clone());
+            }
+            return networkResponse;
+        } catch (error) {
+            const cached = await caches.match(request);
+            if (cached) return cached;
+            throw error;
         }
     }
 
