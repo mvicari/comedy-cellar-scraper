@@ -2243,10 +2243,10 @@ button:focus {
   .header-controls input, .header-controls select { padding: 6px 10px; border-radius: 8px; font-size: 14px; height: 36px; }
 
   .list { padding: 0 12px 72px; }
-  .show { grid-template-columns: 56px 1fr; gap: 10px; padding: 12px 0; }
+  .show { grid-template-columns: max-content 1fr; gap: 10px; padding: 12px 0; align-items: start; }
   .show-time { padding: 4px 8px; border-radius: 12px; }
   .show-time .t { font-size: 13px; }
-  .show-time .d { font-size: 11px; }
+  .show-time .d { font-size: 11px; white-space: nowrap; }
   .show-title { padding: 6px 10px; font-size: 15px; }
   .show-note { font-size: 13px; }
   .show-series { font-size: 12px; }
