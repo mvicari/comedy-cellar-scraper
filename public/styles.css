@@ -2187,3 +2187,6 @@ button:focus {
 .btn:hover { filter: brightness(0.95); }
 .empty { color: var(--muted); padding: 24px 0; text-align: center; }
 .footer { padding: 16px; border-top: 1px solid var(--border); color: var(--muted); }
+
+/* Ensure CTA container lays out price + button nicely */
+.show-ctas { display: inline-flex; align-items: center; gap: 8px; }

@@ -10,6 +10,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let availableDates = [];
 
   const render = () => {
+    if (allShows && allShows.length) {
+      errorEl.hidden = true;
+    }
     const q = searchInput.value.trim().toLowerCase();
     const loc = locationSelect.value;
     const date = dateSelect.value;
@@ -47,7 +50,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const li = document.createElement('li');
         li.className = 'show';
         const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || 'Unknown')).join(', ');
-        const price = (show.coverPrice != null) ? `$${show.coverPrice}` : '';
+        let price = '';
+        if (show.coverPrice !== undefined && show.coverPrice !== null && show.coverPrice !== '') {
+          const num = (typeof show.coverPrice === 'number')
+            ? show.coverPrice
+            : parseFloat(String(show.coverPrice).replace(/[^0-9.]/g, ''));
+          if (!Number.isNaN(num)) {
+            price = `$${Math.round(num)}`;
+          }
+        }
         const sold = show.soldout ? '<span class="badge" title="Sold out">Sold out</span>' : '';
         const note = show.showTitle || show.note || '';
         li.innerHTML = `
@@ -59,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="show-ctas">
             ${price ? `<span class="price" aria-label="Cover price">${price}</span>` : ''}
-            ${show.reservationUrl ? `<a class="btn" href="${show.reservationUrl}" target="_blank" rel="noopener">Tickets</a>` : ''}
+            ${show.reservationUrl ? `<a class="btn" href="${show.reservationUrl}" target="_blank" rel="noopener noreferrer">Reserve</a>` : ''}
           </div>`;
         listEl.appendChild(li);
       });
