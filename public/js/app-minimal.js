@@ -26,6 +26,17 @@ document.addEventListener('DOMContentLoaded', () => {
     return map[key] || fallback || key;
   };
 
+  // Detect a series name (phrases that end with the word "series")
+  const detectSeriesName = (show) => {
+    const parts = [show.showDescription, show.note].filter(Boolean);
+    for (const raw of parts) {
+      const text = String(raw);
+      const m = text.match(/([A-Z][^\n\r]{3,}?\bseries)\b/i);
+      if (m) return m[1].trim();
+    }
+    return '';
+  };
+
   // Heuristic title detection from description/note without a fixed allowlist
   const detectShowTitle = (show) => {
     if (show.showTitle) return show.showTitle;
@@ -136,15 +147,26 @@ document.addEventListener('DOMContentLoaded', () => {
         const sold = show.soldout ? '<span class="badge" title="Sold out">Sold out</span>' : '';
         const displayVenue = friendlyVenueLabel(venueKey(show.venue), show.venue || '');
         const eventTitle = detectShowTitle(show);
+        const seriesName = detectSeriesName(show);
         const rawNote = (show.showDescription || show.note || '').trim();
         const noteClass = /important\s*note/i.test(rawNote) ? 'show-note important' : 'show-note';
+        // Build per-comedian spans with bio tooltips
+        const comediansHtml = (show.comedians || []).map(c => {
+          if (!c) return '';
+          const name = typeof c === 'string' ? c : (c.name || 'Unknown');
+          const bio = typeof c === 'string' ? '' : (c.bio || '');
+          const safeBio = String(bio).replace(/"/g, '&quot;');
+          return `<span class="comedian" ${bio ? `data-bio="${safeBio}" title="${safeBio}"` : ''}>${name}</span>`;
+        }).filter(Boolean).join(', ');
+
         li.innerHTML = `
           <div class="show-time">${show.time || ''}</div>
           <div class="show-main">
             <div class="show-venue">${displayVenue} ${sold}</div>
             ${eventTitle ? `<div class="show-title">${eventTitle}</div>` : ''}
+            ${seriesName ? `<div class="show-series">${seriesName}</div>` : ''}
             ${rawNote ? `<div class="${noteClass}">${rawNote}</div>` : ''}
-            <div class="show-comedians">${comedians}</div>
+            <div class="show-comedians">${comediansHtml}</div>
           </div>
           <div class="show-ctas">
             ${price ? `<span class="price" aria-label="Cover price">${price}</span>` : ''}
@@ -222,5 +244,49 @@ document.addEventListener('DOMContentLoaded', () => {
   searchInput.addEventListener('input', render);
 
   load();
+
+  // Simple tooltip for comedian bios (hover/tap)
+  const tooltip = document.createElement('div');
+  tooltip.className = 'tooltip hidden';
+  document.body.appendChild(tooltip);
+  let tooltipVisible = false;
+  const showTip = (text, x, y) => {
+    tooltip.textContent = text;
+    tooltip.classList.remove('hidden');
+    // Position after text content paints to get offsetWidth
+    requestAnimationFrame(() => {
+      const pad = 8;
+      let left = x + pad;
+      if (left + tooltip.offsetWidth + 8 > window.innerWidth) {
+        left = window.innerWidth - tooltip.offsetWidth - 8;
+      }
+      tooltip.style.left = Math.max(8, left) + 'px';
+      tooltip.style.top = Math.max(8, y + pad) + 'px';
+    });
+    tooltipVisible = true;
+  };
+  const hideTip = () => { tooltip.classList.add('hidden'); tooltipVisible = false; };
+
+  document.addEventListener('mouseover', (e) => {
+    const el = e.target.closest('.comedian');
+    if (el && el.dataset.bio) {
+      showTip(el.dataset.bio, e.clientX, e.clientY);
+    } else if (tooltipVisible) {
+      hideTip();
+    }
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!tooltipVisible) return;
+    tooltip.style.left = (e.clientX + 8) + 'px';
+    tooltip.style.top = (e.clientY + 8) + 'px';
+  });
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('.comedian');
+    if (el && el.dataset.bio) {
+      if (tooltipVisible) hideTip(); else showTip(el.dataset.bio, e.clientX || el.getBoundingClientRect().x, e.clientY || el.getBoundingClientRect().y);
+    } else if (tooltipVisible) {
+      hideTip();
+    }
+  });
 });
 
