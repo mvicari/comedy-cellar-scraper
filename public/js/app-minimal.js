@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const headerEl = document.querySelector('header');
+  const mainEl = document.querySelector('main');
   const dateSelect = document.getElementById('filter-date');
   const locationSelect = document.getElementById('filter-location');
   const searchInput = document.getElementById('filter-search');
@@ -71,6 +73,10 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const render = () => {
+    // Ensure main has enough top padding for fixed header
+    if (headerEl && mainEl) {
+      mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
+    }
     if (allShows && allShows.length) {
       errorEl.hidden = true;
     }
@@ -202,6 +208,9 @@ document.addEventListener('DOMContentLoaded', () => {
       await populateLocations(allShows);
       populateDates(allShows);
       render();
+      if (headerEl && mainEl) {
+        mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
+      }
     } catch (e) {
       errorEl.hidden = false;
       errorEl.querySelector('.msg').textContent = `Failed to load lineup: ${e.message}`;

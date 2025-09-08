@@ -2163,7 +2163,8 @@ button:focus {
 }
 .minimal a { color: var(--accent); text-decoration: none; }
 .minimal a:hover { text-decoration: underline; }
-.minimal header { position: fixed; top: 0; left: 0; right: 0; z-index: 40; padding: 16px; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 1px 0 rgba(0,0,0,.05); text-align: center; }
+.minimal header { position: fixed; top: 0; left: 0; right: 0; z-index: 40; padding: 12px 0; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 1px 0 rgba(0,0,0,.05); }
+.header-inner { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 .minimal h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
 .minimal main { padding-top: 72px; padding-bottom: 88px; }
 .controls { display: grid; gap: 10px; grid-template-columns: 1fr; padding: 12px 16px; border-bottom: 1px solid var(--border); }
@@ -2224,12 +2225,17 @@ button:focus {
 
 /* Constrain layout width on desktops for readability */
 @media (min-width: 1100px) {
-  .minimal header,
-  .minimal .controls,
   .minimal #error,
   .minimal main,
   .minimal .footer { max-width: 960px; margin-left: auto; margin-right: auto; }
 }
+
+/* Header controls layout (mirrors .controls) */
+.header-controls { display: grid; gap: 10px; grid-template-columns: 1fr; padding-top: 8px; }
+.header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.header-controls input, .header-controls select { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+@media (prefers-color-scheme: dark) { .header-controls input, .header-controls select { background: #161b22; } }
+.header-controls input::placeholder { color: var(--muted); }
 
 /* Ensure CTA container lays out price + button nicely */
 .show-ctas { display: inline-flex; align-items: center; gap: 8px; }

@@ -10,19 +10,21 @@
   </head>
   <body class="minimal">
     <header>
-      <h1>Comedy Cellar NYC</h1>
-    </header>
-    <section class="controls" aria-label="Filters">
-      <div class="row">
-        <select id="filter-date" aria-label="Date">
-          <option value="">All dates</option>
-        </select>
-        <select id="filter-location" aria-label="Location">
-          <option value="all">All locations</option>
-        </select>
+      <div class="header-inner">
+        <h1>Comedy Cellar NYC</h1>
+        <div class="header-controls" aria-label="Filters">
+          <div class="row">
+            <select id="filter-date" aria-label="Date">
+              <option value="">All dates</option>
+            </select>
+            <select id="filter-location" aria-label="Location">
+              <option value="all">All locations</option>
+            </select>
+          </div>
+          <input id="filter-search" type="search" placeholder="Search comedians or venues" aria-label="Search" />
+        </div>
       </div>
-      <input id="filter-search" type="search" placeholder="Search comedians or venues" aria-label="Search" />
-    </section>
+    </header>
     <section id="error" class="error" hidden>
       <span class="msg">Failed to load lineup</span>
     </section>
