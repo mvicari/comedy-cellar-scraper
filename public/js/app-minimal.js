@@ -43,11 +43,15 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
     if (q) {
-      filtered = filtered.filter(s => [
-        s.venue,
-        s.location,
-        ...(Array.isArray(s.comedians) ? s.comedians.map(c => c.name || c) : [])
-      ].join(' ').toLowerCase().includes(q));
+      filtered = filtered.filter(s => {
+        const hay = [
+          s.venue,
+          s.location,
+          s.showTitle, s.title, s.showDescription, s.note,
+          ...(Array.isArray(s.comedians) ? s.comedians.map(c => c.name || c) : [])
+        ].filter(Boolean).join(' ').toLowerCase();
+        return hay.includes(q);
+      });
     }
 
     listEl.innerHTML = '';
@@ -76,11 +80,20 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
         const sold = show.soldout ? '<span class="badge" title="Sold out">Sold out</span>' : '';
-        const note = show.showTitle || show.note || '';
+        const displayVenue = friendlyVenueLabel(venueKey(show.venue), show.venue || '');
+        const deriveTitle = (s) => {
+          if (s.showTitle) return s.showTitle;
+          if (s.title) return s.title;
+          if (s.note) return s.note;
+          const text = [s.venue, s.location, comedians].filter(Boolean).join(' ').toLowerCase();
+          const m = text.match(/(work in progress|come to papa|hot soup|open to debate|history hyenas)/i);
+          return m ? m[1].replace(/\b\w/g, ch => ch.toUpperCase()) : '';
+        };
+        const note = deriveTitle(show);
         li.innerHTML = `
           <div class="show-time">${show.time || ''}</div>
           <div class="show-main">
-            <div class="show-venue">${show.venue || ''} ${sold}</div>
+            <div class="show-venue">${displayVenue} ${sold}</div>
             ${note ? `<div class="show-note">${note}</div>` : ''}
             <div class="show-comedians">${comedians}</div>
           </div>

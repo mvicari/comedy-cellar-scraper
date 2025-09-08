@@ -2163,8 +2163,9 @@ button:focus {
 }
 .minimal a { color: var(--accent); text-decoration: none; }
 .minimal a:hover { text-decoration: underline; }
-.minimal header { padding: 20px 16px; border-bottom: 1px solid var(--border); }
+.minimal header { position: sticky; top: 0; z-index: 40; padding: 20px 16px; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 1px 0 rgba(0,0,0,.05); }
 .minimal h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
+.minimal main { padding-bottom: 80px; }
 .controls { display: grid; gap: 10px; grid-template-columns: 1fr; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
 .controls input, .controls select { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
@@ -2195,6 +2196,9 @@ button:focus {
 
 /* Minimal footer overrides for readability */
 .minimal .footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
     background: #f8fafc; /* light blend */
     color: #334155;
     border-top: 1px solid #e2e8f0;
