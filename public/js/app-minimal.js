@@ -9,6 +9,21 @@ document.addEventListener('DOMContentLoaded', () => {
   let allShows = [];
   let availableDates = [];
 
+  // Normalize venue/location string to a stable key (e.g., "Fat Black Pussy Cat" => "fatblackpussycat")
+  const venueKey = (s) => String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '');
+
+  // Friendly label for known keys
+  const friendlyVenueLabel = (key, fallback = '') => {
+    const map = {
+      macdougal: 'MacDougal Street',
+      fatblackpussycat: 'Fat Black Pussy Cat',
+      villageunderground: 'Village Underground',
+    };
+    return map[key] || fallback || key;
+  };
+
   const render = () => {
     if (allShows && allShows.length) {
       errorEl.hidden = true;
@@ -21,9 +36,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (date) filtered = filtered.filter(s => (s.displayDate || s.date) === date);
     if (loc && loc !== 'all') {
       filtered = filtered.filter(s => {
-        const venueMatch = (s.venue || '').toLowerCase() === loc.toLowerCase();
-        const locationMatch = (s.location || '').toLowerCase().includes(loc.toLowerCase());
-        return venueMatch || locationMatch;
+        const vk = venueKey(s.venue);
+        const lk = venueKey(s.location);
+        const ck = venueKey(s.cityCode);
+        return vk === loc || lk === loc || ck === loc;
       });
     }
     if (q) {
@@ -81,20 +97,26 @@ document.addEventListener('DOMContentLoaded', () => {
       // Prefer backend-provided locations if available
       const res = await fetch('/api/locations');
       if (res.ok) {
-        const locs = await res.json();
+        const locs = await res.json(); // expected shape: { macdougal: 'Comedy Cellar (MacDougal St)', ... }
+        const entries = Object.entries(locs)
+          .map(([k, v]) => [venueKey(k), v])
+          .sort((a, b) => a[1].localeCompare(b[1]));
         const options = ['<option value="all">All locations</option>']
-          .concat(Object.values(locs).sort().map(v => `<option value="${v}">${v}</option>`));
+          .concat(entries.map(([k, v]) => `<option value="${k}">${v}</option>`));
         locationSelect.innerHTML = options.join('');
         return;
       }
     } catch (_) { /* fall back to deriving from shows */ }
-    const set = new Set();
+    const map = new Map();
     shows.forEach(s => {
-      if (s.venue) set.add(s.venue);
-      if (s.location) set.add(s.location);
+      const kv = venueKey(s.venue);
+      const kl = venueKey(s.location);
+      if (kv) map.set(kv, friendlyVenueLabel(kv, s.venue));
+      if (kl) map.set(kl, friendlyVenueLabel(kl, s.location));
     });
     const options = ['<option value="all">All locations</option>']
-      .concat([...set].sort().map(v => `<option value="${v}">${v}</option>`));
+      .concat([...map.entries()].sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([k, label]) => `<option value="${k}">${label}</option>`));
     locationSelect.innerHTML = options.join('');
   };
 

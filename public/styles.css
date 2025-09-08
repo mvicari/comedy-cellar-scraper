@@ -2177,8 +2177,8 @@ button:focus {
 .error { color: #b42318; background: #ffefef; border: 1px solid #f3d2cf; padding: 10px 12px; margin: 12px 16px; border-radius: 10px; }
 @media (prefers-color-scheme: dark) { .error { color: #ffb4a8; background: #2b1216; border-color: #5c1b23; } }
 .list { list-style: none; padding: 0 16px 56px; margin: 0; }
-.show { display: grid; grid-template-columns: 84px 1fr auto; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); align-items: center; }
-.show-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.show { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: center; }
+.show-time { color: #fff; font-variant-numeric: tabular-nums; background: #b692f6; border-radius: 999px; padding: 6px 10px; text-align: center; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
 .show-venue { font-weight: 700; }
 .show-note { color: var(--muted); font-size: 13px; margin-top: 2px; }
 .show-comedians { color: var(--muted); font-size: 14px; margin-top: 4px; }
@@ -2195,13 +2195,14 @@ button:focus {
 
 /* Minimal footer overrides for readability */
 .minimal .footer {
-    background: #0f172a; /* high-contrast dark */
-    color: #e6edf3;
-    border-top: 1px solid rgba(255,255,255,0.08);
+    background: #f8fafc; /* light blend */
+    color: #334155;
+    border-top: 1px solid #e2e8f0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    box-shadow: 0 -1px 0 rgba(0,0,0,.02);
 }
 .minimal .footer a { color: #0b62ff; text-decoration: none; font-weight: 600; }
 .minimal .footer a:hover { text-decoration: underline; }
