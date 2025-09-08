@@ -10,33 +10,43 @@
     "test:watch": "jest --watch",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "build": "vite build",
     "docker:build": "docker build -t comedy-cellar-scraper .",
     "docker:run": "docker run -p 3000:3000 comedy-cellar-scraper"
   },
   "dependencies": {
-    "express": "^4.18.2",
     "axios": "^1.6.0",
     "cheerio": "^1.0.0-rc.12",
-    "cors": "^2.8.5",
-    "node-cron": "^3.0.3",
-    "ws": "^8.14.2",
-    "fuse.js": "^7.0.0",
     "compression": "^1.7.4",
-    "helmet": "^7.1.0",
-    "winston": "^3.11.0",
+    "cors": "^2.8.5",
     "dotenv": "^16.3.1",
-    "express-rate-limit": "^7.1.5"
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "fuse.js": "^7.0.0",
+    "helmet": "^7.1.0",
+    "node-cron": "^3.0.3",
+    "winston": "^3.11.0",
+    "ws": "^8.14.2"
   },
   "devDependencies": {
-    "nodemon": "^3.0.1",
-    "jest": "^29.7.0",
     "eslint": "^8.56.0",
     "eslint-config-standard": "^17.1.0",
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-promise": "^6.1.1"
+    "eslint-plugin-promise": "^6.1.1",
+    "jest": "^29.7.0",
+    "nodemon": "^3.0.1",
+    "vite": "^7.1.4",
+    "vite-plugin-pwa": "^1.0.3"
   },
-  "keywords": ["comedy", "scraper", "lineup", "calendar", "nyc", "comedy-cellar"],
+  "keywords": [
+    "comedy",
+    "scraper",
+    "lineup",
+    "calendar",
+    "nyc",
+    "comedy-cellar"
+  ],
   "author": "Comedy Cellar Scraper Contributors",
   "license": "MIT",
   "engines": {

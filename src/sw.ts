@@ -1,3 +1,5 @@
+/// <reference lib="webworker" />
+
 /**
  * Service Worker for Comedy Cellar PWA
  */
@@ -7,6 +9,10 @@ const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v4'; // Bumped version
 
 // This will force the service worker to update when changed
 const BUILD_VERSION = '1.0.2';
+
+// Placeholder for workbox precache manifest injected by vite-plugin-pwa
+// eslint-disable-next-line no-unused-vars
+const __WB_MANIFEST = self.__WB_MANIFEST;
 
 // Files to cache on install
 const STATIC_FILES = [
@@ -392,3 +398,6 @@ async function cleanupCache() {
 
 // Clean up cache periodically
 setInterval(cleanupCache, 24 * 60 * 60 * 1000); // Daily
+
+export {};
+
