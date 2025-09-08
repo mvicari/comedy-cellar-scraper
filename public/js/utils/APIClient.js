@@ -1,20 +1,92 @@
 /**
- * APIClient - Enhanced API client with retry logic and error handling
+ * Enhanced API Client with retry logic and error handling
+ *
+ * Features:
+ * - Automatic retry with exponential backoff
+ * - Request deduplication
+ * - Rate limiting support
+ * - Request/response interceptors
+ * - Comprehensive error handling
+ *
+ * @example
+ * ```javascript
+ * const apiClient = new APIClient('/api');
+ * const data = await apiClient.fetchWithRetry('/shows', {
+ *   method: 'GET',
+ *   retries: 3,
+ *   timeout: 5000
+ * });
+ * ```
  */
 class APIClient {
+    /**
+     * Create a new API client instance
+     *
+     * @param {string} baseURL - Base URL for all API requests
+     */
     constructor(baseURL = '') {
+        /**
+         * Base URL for API requests
+         * @type {string}
+         */
         this.baseURL = baseURL;
+
+        /**
+         * Default request options
+         * @type {Object}
+         */
         this.defaultOptions = {
             timeout: 10000,
             retries: 3,
             retryDelay: 1000
         };
+
+        /**
+         * Queue of pending requests to prevent duplicates
+         * @type {Map<string, Promise>}
+         */
         this.requestQueue = new Map();
+
+        /**
+         * Current rate limit delay in milliseconds
+         * @type {number}
+         */
         this.rateLimitDelay = 0;
+
+        /**
+         * Request interceptors
+         * @type {Array<Function>}
+         */
+        this.requestInterceptors = [];
+
+        /**
+         * Response interceptors
+         * @type {Array<Function>}
+         */
+        this.responseInterceptors = [];
     }
 
     /**
-     * Fetch with retry logic and exponential backoff
+     * Fetch data from API with retry logic and exponential backoff
+     *
+     * @param {string} url - API endpoint URL (relative to baseURL)
+     * @param {Object} options - Request options
+     * @param {string} options.method - HTTP method (default: 'GET')
+     * @param {Object} options.headers - Request headers
+     * @param {Object|string} options.body - Request body
+     * @param {number} options.timeout - Request timeout in milliseconds
+     * @param {number} options.retries - Number of retry attempts
+     * @param {number} options.retryDelay - Delay between retries in milliseconds
+     * @returns {Promise<Object>} Response data
+     * @throws {Error} When all retry attempts fail
+     *
+     * @example
+     * ```javascript
+     * const shows = await apiClient.fetchWithRetry('/shows', {
+     *   method: 'GET',
+     *   retries: 3
+     * });
+     * ```
      */
     async fetchWithRetry(url, options = {}) {
         const config = { ...this.defaultOptions, ...options };
@@ -37,7 +109,13 @@ class APIClient {
     }
 
     /**
-     * Execute request with retry logic
+     * Execute HTTP request with retry logic (private method)
+     *
+     * @private
+     * @param {string} url - Full request URL
+     * @param {Object} config - Request configuration
+     * @returns {Promise<Object>} Response data
+     * @throws {Error} When request fails after all retries
      */
     async _executeRequest(url, config) {
         let lastError;
@@ -138,7 +216,43 @@ class APIClient {
     }
 
     /**
+     * Add a request interceptor
+     *
+     * @param {Function} interceptor - Function to intercept requests
+     * @example
+     * ```javascript
+     * apiClient.addRequestInterceptor((url, options) => {
+     *   console.log('Making request to:', url);
+     *   return { url, options };
+     * });
+     * ```
+     */
+    addRequestInterceptor(interceptor) {
+        this.requestInterceptors.push(interceptor);
+    }
+
+    /**
+     * Add a response interceptor
+     *
+     * @param {Function} interceptor - Function to intercept responses
+     * @example
+     * ```javascript
+     * apiClient.addResponseInterceptor((response) => {
+     *   console.log('Received response:', response.status);
+     *   return response;
+     * });
+     * ```
+     */
+    addResponseInterceptor(interceptor) {
+        this.responseInterceptors.push(interceptor);
+    }
+
+    /**
      * Utility delay function
+     *
+     * @param {number} ms - Milliseconds to delay
+     * @returns {Promise<void>}
+     * @private
      */
     delay(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));

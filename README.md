@@ -19,7 +19,7 @@ A web application that scrapes and displays upcoming lineup information from all
 
 ### Prerequisites
 
-- Node.js (version 14 or higher)
+- Node.js (version 20 or higher)
 - npm (comes with Node.js)
 
 ### Installation
@@ -33,14 +33,41 @@ A web application that scrapes and displays upcoming lineup information from all
    ```bash
    npm start
    ```
-   
+
    For development with auto-restart:
    ```bash
    npm run dev
    ```
 
-3. **Access the Application**
+3. **Run Tests**
+   ```bash
+   npm test
+   ```
+
+4. **Access the Application**
    Open your browser and go to: `http://localhost:3000`
+
+## Architecture
+
+### Modular Design
+The application follows a clean modular architecture for better maintainability:
+
+```
+├── config/              # Configuration management
+├── middleware/          # Express middleware
+├── services/            # Business logic services
+├── routes/              # API route handlers
+├── websocket/           # Real-time communication
+├── test/               # Unit tests
+└── public/             # Frontend assets
+```
+
+### Key Components
+- **Configuration**: Centralized config management with environment support
+- **Services**: Modular business logic (API client, scheduler, etc.)
+- **Routes**: RESTful API endpoints with proper error handling
+- **WebSocket**: Real-time updates and live data streaming
+- **Tests**: Comprehensive unit test suite with Jest
 
 ## How It Works
 
