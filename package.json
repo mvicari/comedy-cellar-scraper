@@ -10,6 +10,7 @@
     "test:watch": "jest --watch",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "build": "mkdir -p dist && cp -r public/* dist/",
     "docker:build": "docker build -t comedy-cellar-scraper .",
     "docker:run": "docker run -p 3000:3000 comedy-cellar-scraper"
   },
