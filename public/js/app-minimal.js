@@ -24,6 +24,52 @@ document.addEventListener('DOMContentLoaded', () => {
     return map[key] || fallback || key;
   };
 
+  // Heuristic title detection from description/note without a fixed allowlist
+  const detectShowTitle = (show) => {
+    if (show.showTitle) return show.showTitle;
+    if (show.title) return show.title;
+    const parts = [show.showDescription, show.note].filter(Boolean);
+    if (!parts.length) return '';
+    const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || ''));
+    const comediansSet = new Set(comedians.map(n => n.toLowerCase()));
+    const triggers = ['show','series','special','live','podcast','tour','recording','debate'];
+    const triggerRe = new RegExp(`\\b(${triggers.join('|')})\\b`, 'i');
+    const candidates = [];
+    const add = (txt, w=0) => {
+      const t = String(txt||'').trim();
+      if (!t) return;
+      if (comediansSet.has(t.toLowerCase())) return;
+      candidates.push({t, w});
+    };
+    for (const raw of parts) {
+      const text = String(raw);
+      let m;
+      // quoted
+      const qre = /["“”'‘’]\s*([^"“”'‘’]+?)\s*["“”'‘’]/g; 
+      while ((m = qre.exec(text)) !== null) add(m[1], 2);
+      // after descriptors
+      const are = /(show|series|special|live|podcast|tour|recording|presents|present)[:\-–—]\s*([A-Za-z0-9'&][^\.;\n\r]+?)(?=[\.;\n\r]|$)/gi;
+      while ((m = are.exec(text)) !== null) add(m[2], 3);
+      // title case sequences
+      const tre = /(^|[\.\-–—:;\n\r\(\[])\s*([A-Z][\w'&]+(?:\s+[A-Z][\w'&]+){1,6}(?:\s+(?:Show|Series|Live|Special|Podcast|Tour))?)/g;
+      while ((m = tre.exec(text)) !== null) add(m[2], 1);
+    }
+    if (!candidates.length) return '';
+    const score = ({t,w}) => {
+      const words = t.split(/\s+/);
+      let s = w;
+      if (words.length>=2 && words.length<=8) s+=2; else if (words.length<=12) s+=1;
+      if (triggerRe.test(t)) s+=2;
+      if (/^important\s+note/i.test(t)) s-=2;
+      const tc = words.filter(x=>/^(?:[A-Z][a-z]+|[A-Z]{2,})$/.test(x)).length;
+      if (tc/Math.max(1,words.length) > 0.6) s+=1;
+      return s;
+    };
+    candidates.sort((a,b)=>score(b)-score(a));
+    const best = candidates[0];
+    return score(best) >= 2 ? best.t : '';
+  };
+
   const render = () => {
     if (allShows && allShows.length) {
       errorEl.hidden = true;
@@ -44,10 +90,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (q) {
       filtered = filtered.filter(s => {
+        const derived = detectShowTitle(s);
         const hay = [
           s.venue,
           s.location,
-          s.showTitle, s.title, s.showDescription, s.note,
+          s.city, s.cityCode,
+          s.showTitle, s.title, s.showDescription, s.note, derived,
           ...(Array.isArray(s.comedians) ? s.comedians.map(c => c.name || c) : [])
         ].filter(Boolean).join(' ').toLowerCase();
         return hay.includes(q);
@@ -81,15 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const sold = show.soldout ? '<span class="badge" title="Sold out">Sold out</span>' : '';
         const displayVenue = friendlyVenueLabel(venueKey(show.venue), show.venue || '');
-        const deriveTitle = (s) => {
-          if (s.showTitle) return s.showTitle;
-          if (s.title) return s.title;
-          const text = [s.showDescription, s.note, s.venue, s.location, comedians]
-            .filter(Boolean).join(' ').toLowerCase();
-          const m = text.match(/(work in progress|come to papa|hot soup|open to debate|history hyenas)/i);
-          return m ? m[1].replace(/\b\w/g, ch => ch.toUpperCase()) : '';
-        };
-        const eventTitle = deriveTitle(show);
+        const eventTitle = detectShowTitle(show);
         const rawNote = (show.showDescription || show.note || '').trim();
         const noteClass = /important\s*note/i.test(rawNote) ? 'show-note important' : 'show-note';
         li.innerHTML = `
