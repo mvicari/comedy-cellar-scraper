@@ -4,7 +4,6 @@
  */
 const express = require('express');
 const router = express.Router();
-const ComprehensiveComedyCellarScraper = require('../comprehensive-scraper');
 
 // Store reference to scraper instance
 let scraperInstance = null;
@@ -60,7 +59,6 @@ router.get('/lineup', async (req, res) => {
                 location: location || null
             }
         });
-
     } catch (error) {
         console.error('Error fetching lineup:', error);
         res.status(500).json({
@@ -84,7 +82,6 @@ router.get('/locations', async (req, res) => {
 
         const locations = scraperInstance.getLocations();
         res.json(locations);
-
     } catch (error) {
         console.error('Error fetching locations:', error);
         res.status(500).json({
@@ -108,7 +105,6 @@ router.get('/stats', async (req, res) => {
 
         const stats = scraperInstance.getStats();
         res.json(stats);
-
     } catch (error) {
         console.error('Error fetching stats:', error);
         res.status(500).json({
@@ -138,7 +134,6 @@ router.post('/refresh', async (req, res) => {
             message: 'Data refresh completed',
             lastUpdated: scraperInstance.lastUpdated
         });
-
     } catch (error) {
         console.error('Error during manual refresh:', error);
         res.status(500).json({
@@ -170,4 +165,3 @@ router.get('/health', (req, res) => {
 });
 
 module.exports = { router, initializeScraper };
-
