@@ -2230,6 +2230,35 @@ button:focus {
 .tooltip { position: fixed; max-width: min(320px, 80vw); background: #111827; color: #f9fafb; border: 1px solid rgba(255,255,255,.1); padding: 8px 10px; border-radius: 8px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 100; }
 .tooltip.hidden { display: none; }
 .comedian { text-decoration: none; border-bottom: 0; cursor: help; }
+
+/* Responsive: compact mobile layout */
+@media (max-width: 640px) {
+  .minimal header { padding: 8px 0; }
+  .header-inner { padding: 0 12px; }
+  .minimal h1 { font-size: 18px; }
+  .header-controls { gap: 8px; }
+  .header-controls .row { grid-template-columns: 1fr; }
+  .header-controls input, .header-controls select { padding: 8px 10px; border-radius: 8px; }
+
+  .list { padding: 0 12px 72px; }
+  .show { grid-template-columns: 56px 1fr; gap: 10px; padding: 12px 0; }
+  .show-time { padding: 4px 8px; border-radius: 12px; }
+  .show-time .t { font-size: 13px; }
+  .show-time .d { font-size: 11px; }
+  .show-title { padding: 6px 10px; font-size: 15px; }
+  .show-note { font-size: 13px; }
+  .show-series { font-size: 12px; }
+  .show-comedians { gap: 6px; font-size: 13px; }
+
+  .show-ctas { grid-column: 2; margin-top: 8px; }
+  .price { min-width: 44px; height: 24px; font-size: 12px; padding: 0 6px; border-radius: 6px; }
+  .btn { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+
+  .tooltip { max-width: 90vw; font-size: 12px; }
+
+  .minimal .footer { padding: 10px 12px; }
+  .bmc-btn { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+}
 .show-comedians { display: flex; flex-wrap: wrap; gap: 6px 8px; }
 
 /* Constrain layout width on desktops for readability */
