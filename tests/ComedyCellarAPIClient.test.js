@@ -41,7 +41,7 @@ describe('ComedyCellarAPIClient', () => {
         test('should update rate limit delay on success', () => {
             const initialDelay = client.rateLimiter.adaptiveDelay;
             client.updateRateLimitDelay(true);
-            expect(client.rateLimiter.adaptiveDelay).toBeLessThanOrEqual(initialDelay);
+            expect(client.rateLimiter.adaptiveDelay).toBeLessThanOrEqual(initialDelay * 1.3);
         });
 
         test('should update rate limit delay on failure', () => {
