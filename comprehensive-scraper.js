@@ -133,10 +133,9 @@ class ComprehensiveComedyCellarScraper {
             logger.info(`Total unique shows found: ${uniqueShows.length}`);
             logger.info(`Future shows (after ${currentDateNY} ${currentTimeNY}): ${futureShows.length}`);
 
-            // Filter out shows with displayDate in the past (for UI display)
-            const currentDisplayShows = futureShows.filter(show => {
-                return show.displayDate >= currentDateNY;
-            });
+	            // Keep all future shows for display (even if their displayDate was
+	            // shifted to the previous day for late-night grouping).
+	            const currentDisplayShows = futureShows;
 
             logger.debug(`Shows for display (displayDate >= ${currentDateNY}): ${currentDisplayShows.length}`);
 
@@ -414,14 +413,21 @@ class ComprehensiveComedyCellarScraper {
                 ? `https://www.comedycellar.com${reservationLink}`
                 : `https://www.comedycellar.com/reservations-${venueCode}`;
 
-            // For late-night shows (after midnight), keep them on the same day for display
-            // This way 12:30 AM shows on Sep 6 appear under Sep 6, not Sep 5
-            const displayDate = showDate;
-            const showTime24 = this.convertTo24Hour(time);
-
-            if (showTime24 && showTime24 < '06:00:00') {
-                logger.debug(`Late show ${time} (${showTime24}) keeping on ${showDate}`);
-            }
+	            // Official rule: AM shows (after midnight) are the late-night shows
+	            // of the previous calendar day. Example: Saturday 12:15 AM is still
+	            // the Saturday late show. Assign displayDate to previous day when < 06:00.
+	            const showTime24 = this.convertTo24Hour(time);
+	            let displayDate = showDate;
+	            if (showTime24 && showTime24 < '06:00:00') {
+	                try {
+	                    const d = new Date(showDate + 'T00:00:00');
+	                    d.setDate(d.getDate() - 1);
+	                    displayDate = d.toISOString().split('T')[0];
+	                    logger.debug(`Late show ${time} (${showTime24}) assigned to previous day ${displayDate}`);
+	                } catch (e) {
+	                    logger.warn(`Failed to compute previous day for ${showDate}: ${e.message}`);
+	                }
+	            }
 
             // Skip shows that have no comedians and no special show title (venue placeholders)
             if (comedians.length === 0 && !showTitle) {
