@@ -480,7 +480,7 @@ class ComprehensiveComedyCellarScraper {
                 cityCode: venueCode,
                 roomId: room ? room.toLowerCase() : undefined,
                 reservationUrl,
-                forwardUrl: isMint ? 'https://mintcomedy.com/' : undefined,
+                forwardUrl: isMint ? 'https://mintcomedy.com/live-shows/' : undefined,
                 // Special show information
                 showTitle,
                 showDescription,
