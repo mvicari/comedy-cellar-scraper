@@ -124,3 +124,7 @@ sourec.txt
 
 # Windows system files
 nul
+
+# Local analysis artifacts (do not commit)
+functions.js
+getShow.js
