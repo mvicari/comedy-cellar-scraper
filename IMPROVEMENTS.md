@@ -217,3 +217,18 @@ const apiTimeout = config.api.comedyCellar.timeout;
 
 *These improvements transform the codebase from a monolithic script into a modern, maintainable, and scalable application following industry best practices.*
 
+
+### Scraper Modularization (New)
+
+The web scraper was modularized to improve readability and reuse:
+
+```
+scraper/
+  bio.js          # Bio extraction strategies and helpers
+  parsing.js      # DOM parsing and show object construction
+  reservation.js  # Optional reservation-page enrichment for "Almost sold out"
+  time.js         # Time parsing and comparison utilities
+  dedupe.js       # Duplicate removal logic for shows
+```
+
+`comprehensive-scraper.js` now orchestrates these modules and keeps the same public API (class export) used by `server.js`.
