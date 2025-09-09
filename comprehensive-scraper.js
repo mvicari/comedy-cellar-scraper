@@ -265,6 +265,7 @@ class ComprehensiveComedyCellarScraper {
 
             let venue = 'Comedy Cellar (MacDougal St)'; // Default to main location
             let venueCode = 'macdougal'; // Default venue code
+            let room = null; // e.g., Bar or Lounge for FBPC
 
             for (const pattern of venuePatterns) {
                 const match = headerText.match(pattern);
@@ -273,6 +274,20 @@ class ComprehensiveComedyCellarScraper {
                     venueCode = this.getVenueCode(venue);
                     break; // Use first match found
                 }
+            }
+
+            // Detect FBPC sub-room when present: "Fat Black Pussycat (Bar|Lounge)"
+            const fbpcRoomMatch = headerText.match(/Fat\s*Black\s*Pussycat\s*\((Bar|Lounge)\)/i);
+            if (fbpcRoomMatch) {
+                venueCode = 'fatblackpussycat';
+                venue = 'Fat Black Pussy Cat';
+                room = fbpcRoomMatch[1];
+            }
+
+            // Detect acronym: "FBPC" (e.g., "Hot Soup in the FBPC")
+            if (/\bFBPC\b/i.test(headerText)) {
+                venueCode = 'fatblackpussycat';
+                venue = 'Fat Black Pussy Cat';
             }
 
             // Handle specific venue name mappings
@@ -435,15 +450,27 @@ class ComprehensiveComedyCellarScraper {
                 return null;
             }
 
+            // Pretty display location; append FBPC sub-room if detected
+            const prettyVenue = (code) => {
+                if (code === 'macdougal') return 'Comedy Cellar (MacDougal St)';
+                if (code === 'fatblackpussycat') return 'Fat Black Pussy Cat';
+                if (code === 'villageunderground') return 'Village Underground';
+                return venue; // fallback
+            };
+            const displayLocation = venueCode === 'fatblackpussycat' && room
+                ? `${prettyVenue(venueCode)} (${room})`
+                : prettyVenue(venueCode);
+
             return {
                 date: showDate,  // Original date for filtering/reservations
-                displayDate,  // Adjusted date for display/grouping
+                displayDate,     // Adjusted date for display/grouping
                 time,
-                location: venue,
+                location: displayLocation,
                 city: this.venues[venueCode] || venueCode,
                 comedians,
                 venue: venueCode,
                 cityCode: venueCode,
+                roomId: room ? room.toLowerCase() : undefined,
                 reservationUrl,
                 // Special show information
                 showTitle,

@@ -181,7 +181,9 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
         const sold = show.soldout ? '<span class="badge" title="Sold out">Sold out</span>' : '';
-        const displayVenue = friendlyVenueLabel(venueKey(show.venue), show.venue || '');
+        const displayVenue = (show.location && String(show.location).trim())
+          ? show.location
+          : friendlyVenueLabel(venueKey(show.venue), show.venue || '');
         const eventTitle = detectShowTitle(show);
         const seriesName = detectSeriesName(show);
         const rawNote = (show.showDescription || show.note || '').trim();
