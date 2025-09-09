@@ -192,8 +192,10 @@ class ComprehensiveComedyCellarScraper {
                 if (response.data && response.data.show && response.data.show.html) {
                     const $ = cheerio.load(response.data.show.html);
                     const shows = this.extractShowsFromHtml($, date, venueCode);
-                    // Enrich with explicit almost-sold-out indicator from reservation page
-                    await this.markAlmostSoldOutFromReservation(shows);
+                    // Optionally enrich via reservation page (disabled by default for speed)
+                    if (config.scraping && config.scraping.enrichReservationAlmost) {
+                        await this.markAlmostSoldOutFromReservation(shows);
+                    }
                     return shows;
                 }
 
