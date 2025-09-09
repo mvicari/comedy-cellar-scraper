@@ -297,7 +297,8 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       errorEl.hidden = true;
       // Fetch all shows and filter client-side to only available dates
-      const res = await fetch(`/api/lineup`);
+      const force = new URLSearchParams(location.search).get('force') === '1' ? '&force=1' : '';
+      const res = await fetch(`/api/lineup${force ? `?${force.slice(1)}` : ''}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       allShows = data.shows || [];

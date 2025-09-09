@@ -312,7 +312,7 @@ app.get('/api/stats', apiLimiter, (req, res) => {
 
 app.get('/api/lineup', async (req, res) => {
     try {
-        const { date, location } = req.query;
+        const { date, location, force } = req.query;
 
         // Check if cache is still valid
         const now = new Date();
@@ -320,7 +320,7 @@ app.get('/api/lineup', async (req, res) => {
             ? (now - new Date(lineupCache.lastUpdated)) / 1000
             : Infinity;
 
-        if (!lineupCache.data || cacheAge > lineupCache.cacheTimeSeconds) {
+        if (force === '1' || !lineupCache.data || cacheAge > lineupCache.cacheTimeSeconds) {
             logger.info('Cache expired or empty, fetching new data...');
 
             // Always get web scraped data first for comprehensive coverage
@@ -328,11 +328,8 @@ app.get('/api/lineup', async (req, res) => {
             const webData = await scrapeLineupData();
 
             // Fetch API data for ALL dates that have shows
-            let apiData = null;
-            if (webData && webData.shows && webData.shows.length > 0) {
-                logger.info('Fetching API data for ALL dates with shows...');
-                apiData = await fetchAPIDataForAllDates(webData);
-            }
+            // Always attempt API fetch across full date range to capture posted shows
+            let apiData = await fetchAPIDataForAllDates(webData);
 
             // Merge API data with web scraped data
             let mergedData = webData;
