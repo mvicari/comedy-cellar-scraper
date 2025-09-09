@@ -6,6 +6,36 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchInput = document.getElementById('filter-search');
   const listEl = document.getElementById('shows');
   const errorEl = document.getElementById('error');
+  // Simple skeleton loader shown before first render
+  const showSkeleton = () => {
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    const count = 5;
+    for (let i = 0; i < count; i++) {
+      const li = document.createElement('li');
+      li.className = 'show skeleton-card';
+      li.innerHTML = `
+        <div class="skeleton-time"></div>
+        <div class="skeleton-main">
+          <div class="skeleton-line w-60"></div>
+          <div class="skeleton-line w-90"></div>
+          <div class="skeleton-chip-row">
+            <span class="skeleton-chip"></span>
+            <span class="skeleton-chip"></span>
+            <span class="skeleton-chip"></span>
+          </div>
+        </div>
+        <div class="skeleton-ctas">
+          <span class="skeleton-pill"></span>
+          <span class="skeleton-btn"></span>
+        </div>`;
+      listEl.appendChild(li);
+    }
+  };
+  const hideSkeleton = () => {
+    if (!listEl) return;
+    listEl.querySelectorAll('.skeleton-card').forEach(n => n.remove());
+  };
   const lastUpdatedEl = document.getElementById('last-updated');
 
   let allShows = [];
@@ -307,16 +337,14 @@ document.addEventListener('DOMContentLoaded', () => {
       }));
     dateSelect.innerHTML = opts.join('');
 
-    const today = new Date().toISOString().split('T')[0];
-    const next = availableDates.find(d => d >= today) || availableDates[0] || '';
-    if (next) {
-      dateSelect.value = next;
-    }
+    // Default to All dates (no auto-select)
+    if (!dateSelect.value) dateSelect.value = '';
   };
 
   const load = async () => {
     try {
       errorEl.hidden = true;
+      showSkeleton();
       // Fetch all shows and filter client-side to only available dates
       const res = await fetch(`/api/lineup`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -326,10 +354,12 @@ document.addEventListener('DOMContentLoaded', () => {
       await populateLocations(allShows);
       populateDates(allShows);
       render();
+      hideSkeleton();
       if (headerEl && mainEl) {
         mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
       }
     } catch (e) {
+      hideSkeleton();
       errorEl.hidden = false;
       errorEl.querySelector('.msg').textContent = `Failed to load lineup: ${e.message}`;
     }
