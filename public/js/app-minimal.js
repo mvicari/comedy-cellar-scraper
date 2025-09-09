@@ -246,6 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
           displayVenue = 'Village Underground';
         }
         const mintBadge = show.mint ? '<span class="badge mint" title="Streaming on Mint Comedy">Mint</span>' : '';
+        const almostBadge = show.almostSoldOut ? '<span class="badge almost" title="This show is almost sold out">Almost sold out</span>' : '';
         const eventTitle = detectShowTitle(show);
         const seriesName = detectSeriesName(show);
         const rawNote = (show.showDescription || show.note || '').trim();
@@ -280,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
         li.innerHTML = `
           <div class="show-time"><div class="t">${show.time || ''}</div>${dateLabel ? `<div class="d">${dateLabel}</div>` : ''}</div>
           <div class="show-main">
-            <div class="show-venue">${displayVenue} ${sold} ${mintBadge}</div>
+            <div class="show-venue">${displayVenue} ${sold} ${mintBadge} ${almostBadge}</div>
             ${eventTitle ? `<div class="show-title">${eventTitle}</div>` : ''}
             ${seriesName ? `<div class="show-series">${seriesName}</div>` : ''}
             ${rawNote ? `<div class="${noteClass}">${rawNote}</div>` : ''}

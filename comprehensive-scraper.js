@@ -298,6 +298,10 @@ class ComprehensiveComedyCellarScraper {
                 venue = 'Village Underground';
             }
 
+            // Detect "almost sold out" label if present in the surrounding block
+            const hasAlmostSoldOut = ($header.closest('div').find('.almost-sold-out').length > 0)
+                || ($lineup.find('.almost-sold-out').length > 0);
+
             // Handle specific venue name mappings
             if (venue.toLowerCase() === 'comedy cellar' || venue.toLowerCase() === 'macdougal' ||
                 venue.toLowerCase() === 'cellar' || venue.toLowerCase() === 'the cellar' ||
@@ -485,7 +489,8 @@ class ComprehensiveComedyCellarScraper {
                 showTitle,
                 showDescription,
                 isSpecialShow: !!showTitle,
-                mint: isMint
+                mint: isMint,
+                almostSoldOut: hasAlmostSoldOut
             };
         } catch (error) {
             logger.warn(`Error parsing show structure: ${error.message}`);
