@@ -357,7 +357,8 @@ class ComprehensiveComedyCellarScraper {
                         'special',
                         'guest',
                         'secret',
-                        'work in progress'
+                        'work in progress',
+                        'come to papa'
                     ];
 
                     const isSpecialShow = specialShowIndicators.some(indicator =>
@@ -375,7 +376,12 @@ class ComprehensiveComedyCellarScraper {
 
                     if (isSpecialShow) {
                         // This is a special show
-                        showTitle = nameText;
+                        // Normalize known titles
+                        if (/come\s*to\s*papa/i.test(nameText)) {
+                            showTitle = 'Come To Papa';
+                        } else {
+                            showTitle = nameText;
+                        }
 
                         // Fix the typo in the title: "progresso" -> "progress"
                         showTitle = showTitle.replace(/progresso/gi, 'Progress');
@@ -387,6 +393,8 @@ class ComprehensiveComedyCellarScraper {
                             showDescription = 'A special show featuring surprise performers!';
                         } else if (nameText.toLowerCase().includes('guest')) {
                             showDescription = 'A special show with guest performers!';
+                        } else if (/come\s*to\s*papa/i.test(nameText)) {
+                            showDescription = 'Live recording of Tom Papa\'s award-winning show Come To Papa.';
                         } else if (nameText.toLowerCase().includes('an hour with')) {
                             showDescription = 'A special one-hour performance!';
                         } else if (nameText.toLowerCase().includes('returns to')) {
