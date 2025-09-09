@@ -29,7 +29,8 @@ module.exports = {
         file: process.env.LOG_FILE || 'logs/app.log'
     },
     scraping: {
-        daysAhead: parseInt(process.env.SCRAPE_DAYS_AHEAD) || 30,
+        // Extend horizon so we capture dates like Nov 1
+        daysAhead: parseInt(process.env.SCRAPE_DAYS_AHEAD) || 60,
         delayMs: parseInt(process.env.SCRAPE_DELAY_MS) || 100
     },
     rateLimit: {

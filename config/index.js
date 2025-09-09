@@ -23,7 +23,7 @@ const config = {
 
     // Scraping configuration
     scraper: {
-        daysAhead: 30,
+        daysAhead: 60,
         rateLimitDelay: 1000,
         maxRetries: 3,
         cacheTimeSeconds: 300 // 5 minutes
@@ -65,11 +65,11 @@ const config = {
             contentSecurityPolicy: {
                 directives: {
                     defaultSrc: ["'self'"],
-                    styleSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
-                    scriptSrc: ["'self'", "https://cdnjs.cloudflare.com"],
-                    fontSrc: ["'self'", "https://cdnjs.cloudflare.com"],
-                    imgSrc: ["'self'", "data:", "https://www.comedycellar.com"],
-                    connectSrc: ["'self'", "wss:", "ws:", "https://www.comedycellar.com"]
+                    styleSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
+                    scriptSrc: ["'self'", 'https://cdnjs.cloudflare.com'],
+                    fontSrc: ["'self'", 'https://cdnjs.cloudflare.com'],
+                    imgSrc: ["'self'", 'data:', 'https://www.comedycellar.com'],
+                    connectSrc: ["'self'", 'wss:', 'ws:', 'https://www.comedycellar.com']
                 }
             },
             hsts: {
@@ -94,4 +94,3 @@ const config = {
 };
 
 module.exports = config;
-

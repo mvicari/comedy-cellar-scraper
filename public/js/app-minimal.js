@@ -48,10 +48,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const triggers = ['show','series','special','live','podcast','tour','recording','debate'];
     const triggerRe = new RegExp(`\\b(${triggers.join('|')})\\b`, 'i');
     const candidates = [];
+    const isDisclaimer = (t) => /important\s*note|not\s+a\s+regular\s+comedy\s+cellar\s+show/i.test(t);
     const add = (txt, w=0) => {
       const t = String(txt||'').trim();
       if (!t) return;
       if (comediansSet.has(t.toLowerCase())) return;
+      if (isDisclaimer(t)) return; // ignore generic disclaimer text
       candidates.push({t, w});
     };
     for (const raw of parts) {
@@ -61,10 +63,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const qre = /["“”'‘’]\s*([^"“”'‘’]+?)\s*["“”'‘’]/g; 
       while ((m = qre.exec(text)) !== null) add(m[1], 2);
       // after descriptors
-      const are = /(show|series|special|live|podcast|tour|recording|presents|present)[:\-–—]\s*([A-Za-z0-9'&][^\.;\n\r]+?)(?=[\.;\n\r]|$)/gi;
+      const are = /(show|series|special|live|podcast|tour|recording|presents|present)[:\---]\s*([A-Za-z0-9'&][^\.;\n\r]+?)(?=[\.;\n\r]|$)/gi;
       while ((m = are.exec(text)) !== null) add(m[2], 3);
       // title case sequences
-      const tre = /(^|[\.\-–—:;\n\r\(\[])\s*([A-Z][\w'&]+(?:\s+[A-Z][\w'&]+){1,6}(?:\s+(?:Show|Series|Live|Special|Podcast|Tour))?)/g;
+      const tre = /(^|[\.\---:;\n\r\(\[])\s*([A-Z][\w'&]+(?:\s+[A-Z][\w'&]+){1,6}(?:\s+(?:Show|Series|Live|Special|Podcast|Tour))?)/g;
       while ((m = tre.exec(text)) !== null) add(m[2], 1);
     }
     if (!candidates.length) return '';
@@ -73,7 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
       let s = w;
       if (words.length>=2 && words.length<=8) s+=2; else if (words.length<=12) s+=1;
       if (triggerRe.test(t)) s+=2;
-      if (/^important\s+note/i.test(t)) s-=2;
+      if (isDisclaimer(t)) s-=5;
+      // Boost clean Title Case phrases without trailing generic words like 'show' unless part of title
+      const titleCase = words.every(x=>/^(?:[A-Z][\w'&]+|in|of|the|and|with|to|for|a|an)$/i.test(x));
+      if (titleCase) s+=2;
       const tc = words.filter(x=>/^(?:[A-Z][a-z]+|[A-Z]{2,})$/.test(x)).length;
       if (tc/Math.max(1,words.length) > 0.6) s+=1;
       return s;
