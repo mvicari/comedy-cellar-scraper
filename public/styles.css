@@ -2226,6 +2226,22 @@ button:focus {
   }
 }
 
+/* Explicit theme overrides via JS-applied classes */
+:root.theme-light {
+  --bg: #ffffff;
+  --fg: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #0b62ff;
+}
+:root.theme-dark {
+  --bg: #0d1117;
+  --fg: #e6edf3;
+  --muted: #9aa0a6;
+  --border: #1f2937;
+  --accent: #6aa6ff;
+}
+
 /* Minimal homepage overrides */
 .minimal {
   background: var(--bg);
@@ -2239,7 +2255,7 @@ button:focus {
 .minimal a { color: var(--accent); text-decoration: none; }
 .minimal a:hover { text-decoration: underline; }
 .minimal header { position: fixed; top: 0; left: 0; right: 0; z-index: 40; padding: 12px 0; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 1px 0 rgba(0,0,0,.05); }
-.header-inner { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+.header-inner { max-width: 960px; margin: 0 auto; padding: 0 16px; position: relative; }
 .minimal h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
 .minimal main { padding-top: 72px; padding-bottom: 88px; }
 .controls { display: grid; gap: 10px; grid-template-columns: 1fr; padding: 12px 16px; border-bottom: 1px solid var(--border); }
@@ -2262,7 +2278,7 @@ button:focus {
 .show-series { color: var(--muted); font-style: italic; margin-top: 2px; }
 .show-title { background: #eaf2ff; border: 1px solid #cfe1ff; color: #0f172a; padding: 8px 12px; border-radius: 10px; margin-top: 4px; font-weight: 700; }
 .show-note { color: var(--muted); font-size: 13px; margin-top: 2px; }
-.show-note.important { background: #fff7cc; border: 1px solid #fde68a; color: #92400e; padding: 10px 12px; border-radius: 10px; }
+.show-note.important { background: #eaf2ff; border: 1px solid #cfe1ff; color: #0f172a; padding: 10px 12px; border-radius: 10px; }
 .show-comedians { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .badge { display: inline-block; margin-left: 8px; padding: 2px 6px; border-radius: 999px; font-size: 12px; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; vertical-align: middle; }
 @media (prefers-color-scheme: dark) { .badge { background: #3b0a0a; color: #ffb4a8; border-color: #5c1b23; } }
@@ -2299,6 +2315,40 @@ button:focus {
 .minimal .footer a:hover { text-decoration: underline; }
 /* Do not underline the Buy Me a Coffee button on hover */
 .minimal .footer a.bmc-btn:hover { text-decoration: none; }
+
+/* Theme toggle (upper-right) */
+.theme-toggle {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--bg), var(--fg) 5%);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  transition: background .25s ease, border-color .25s ease;
+}
+.theme-toggle .knob {
+  width: 18px; height: 18px;
+  background: var(--fg);
+  border-radius: 50%;
+  margin-left: 3px;
+  transform: translateX(0);
+  transition: transform .25s ease, background .25s ease;
+}
+.theme-toggle[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--accent), var(--bg) 70%);
+  border-color: color-mix(in oklab, var(--accent), var(--border) 60%);
+}
+.theme-toggle[aria-pressed="true"] .knob {
+  transform: translateX(20px);
+  background: #fff;
+}
 
 /* Buy Me a Coffee button */
 .bmc-btn {
