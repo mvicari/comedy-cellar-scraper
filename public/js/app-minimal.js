@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchInput = document.getElementById('filter-search');
   const listEl = document.getElementById('shows');
   const errorEl = document.getElementById('error');
+  const loadingEl = document.getElementById('loading');
   const lastUpdatedEl = document.getElementById('last-updated');
 
   let allShows = [];
@@ -317,6 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const load = async () => {
     try {
       errorEl.hidden = true;
+      if (loadingEl) loadingEl.hidden = false;
       // Fetch all shows and filter client-side to only available dates
       const res = await fetch(`/api/lineup`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -326,10 +328,12 @@ document.addEventListener('DOMContentLoaded', () => {
       await populateLocations(allShows);
       populateDates(allShows);
       render();
+      if (loadingEl) loadingEl.hidden = true;
       if (headerEl && mainEl) {
         mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
       }
     } catch (e) {
+      if (loadingEl) loadingEl.hidden = true;
       errorEl.hidden = false;
       errorEl.querySelector('.msg').textContent = `Failed to load lineup: ${e.message}`;
     }
