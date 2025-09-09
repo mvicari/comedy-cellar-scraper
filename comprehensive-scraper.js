@@ -189,10 +189,13 @@ class ComprehensiveComedyCellarScraper {
                 }
             );
 
-            if (response.data && response.data.show && response.data.show.html) {
-                const $ = cheerio.load(response.data.show.html);
-                return this.extractShowsFromHtml($, date, venueCode);
-            }
+                if (response.data && response.data.show && response.data.show.html) {
+                    const $ = cheerio.load(response.data.show.html);
+                    const shows = this.extractShowsFromHtml($, date, venueCode);
+                    // Enrich with explicit almost-sold-out indicator from reservation page
+                    await this.markAlmostSoldOutFromReservation(shows);
+                    return shows;
+                }
 
             return [];
         } catch (error) {
@@ -496,6 +499,44 @@ class ComprehensiveComedyCellarScraper {
             logger.warn(`Error parsing show structure: ${error.message}`);
             return null;
         }
+    }
+
+    /**
+     * Enhance shows by visiting the reservation page to detect explicit
+     * "Almost sold out" indicator (#showtimes > li.selected > p.almost-sold-out).
+     * This is conservative and rate‑limited to avoid hammering the site.
+     */
+    async markAlmostSoldOutFromReservation(shows) {
+        const axiosInstance = require('axios');
+        const cheerio = require('cheerio');
+        const delay = ms => new Promise(r => setTimeout(r, ms));
+
+        for (const show of shows) {
+            try {
+                if (show.almostSoldOut) continue; // already detected from lineup block
+                if (!show.reservationUrl) continue;
+                const url = show.reservationUrl;
+                if (!/showid=\d+/.test(url)) continue;
+                const res = await axiosInstance.get(url, {
+                    headers: {
+                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36',
+                        'Referer': 'https://www.comedycellar.com/reservations-newyork/'
+                    },
+                    timeout: 8000,
+                    validateStatus: s => s < 500
+                });
+                if (!res || res.status !== 200 || !res.data) { await delay(150); continue; }
+                const $$ = cheerio.load(res.data);
+                const found = $$('#showtimes > li.selected > p.almost-sold-out').length > 0
+                    || $$('.almost-sold-out').length > 0;
+                if (found) show.almostSoldOut = true;
+                // small delay between requests
+                await delay(200);
+            } catch (_) {
+                // best effort; ignore errors
+            }
+        }
+        return shows;
     }
 
     /**
