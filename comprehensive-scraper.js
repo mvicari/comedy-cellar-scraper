@@ -527,8 +527,13 @@ class ComprehensiveComedyCellarScraper {
                 });
                 if (!res || res.status !== 200 || !res.data) { await delay(150); continue; }
                 const $$ = cheerio.load(res.data);
-                const found = $$('#showtimes > li.selected > p.almost-sold-out').length > 0
+                let found = $$('#showtimes > li.selected > p.almost-sold-out').length > 0
                     || $$('.almost-sold-out').length > 0;
+                // Fallback: plain text occurrence anywhere on the page
+                if (!found) {
+                    const text = $$.text() || '';
+                    if (/almost\s*sold\s*out/i.test(text)) found = true;
+                }
                 if (found) show.almostSoldOut = true;
                 // small delay between requests
                 await delay(200);
