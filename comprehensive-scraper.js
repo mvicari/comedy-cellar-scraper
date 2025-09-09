@@ -358,7 +358,8 @@ class ComprehensiveComedyCellarScraper {
                         'guest',
                         'secret',
                         'work in progress',
-                        'come to papa'
+                        'come to papa',
+                        'hot soup'
                     ];
 
                     const isSpecialShow = specialShowIndicators.some(indicator =>
@@ -379,6 +380,8 @@ class ComprehensiveComedyCellarScraper {
                         // Normalize known titles
                         if (/come\s*to\s*papa/i.test(nameText)) {
                             showTitle = 'Come To Papa';
+                        } else if (/hot\s*soup/i.test(nameText)) {
+                            showTitle = 'Hot Soup in the FBPC';
                         } else {
                             showTitle = nameText;
                         }
@@ -395,6 +398,8 @@ class ComprehensiveComedyCellarScraper {
                             showDescription = 'A special show with guest performers!';
                         } else if (/come\s*to\s*papa/i.test(nameText)) {
                             showDescription = 'Live recording of Tom Papa\'s award-winning show Come To Papa.';
+                        } else if (/hot\s*soup/i.test(nameText)) {
+                            showDescription = 'Hot Soup in the FBPC — a curated showcase show.';
                         } else if (nameText.toLowerCase().includes('an hour with')) {
                             showDescription = 'A special one-hour performance!';
                         } else if (nameText.toLowerCase().includes('returns to')) {
