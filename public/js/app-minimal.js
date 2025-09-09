@@ -237,9 +237,14 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
         const sold = show.soldout ? '<span class="badge" title="Sold out">Sold out</span>' : '';
-        const displayVenue = (show.location && String(show.location).trim())
+        // Venue display with Mint/VU override
+        let displayVenue = (show.location && String(show.location).trim())
           ? show.location
           : friendlyVenueLabel(venueKey(show.venue), show.venue || '');
+        // If API indicates Mint or roomId 2, standardize to Village Underground
+        if (show.mint === true || show.roomId === 2 || /village underground/i.test(String(displayVenue))) {
+          displayVenue = 'Village Underground';
+        }
         const mintBadge = show.mint ? '<span class="badge mint" title="Streaming on Mint Comedy">Mint</span>' : '';
         const eventTitle = detectShowTitle(show);
         const seriesName = detectSeriesName(show);
