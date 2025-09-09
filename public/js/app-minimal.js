@@ -158,6 +158,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const showAllDates = !date;
+
     filtered
       .sort((a, b) => {
         const ad = (a.displayDate || a.date || '').localeCompare(b.displayDate || b.date || '');
@@ -173,6 +175,25 @@ document.addEventListener('DOMContentLoaded', () => {
         return (detectShowTitle(a) || '').localeCompare(detectShowTitle(b) || '');
       })
       .forEach(show => {
+        // Insert a visible date divider when browsing all dates
+        const ds = show.displayDate || show.date || '';
+        if (showAllDates) {
+          if (!render._lastDate || render._lastDate !== ds) {
+            const divider = document.createElement('li');
+            divider.className = 'date-break';
+            try {
+              const d = new Date(ds + 'T00:00:00');
+              const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
+              const mo = d.toLocaleDateString(undefined, { month: 'short' });
+              const dy = d.getDate();
+              divider.innerHTML = `<div class="date-divider"><span class="wd">${wd}</span><span class="md">${mo} ${dy}</span></div>`;
+            } catch {
+              divider.innerHTML = `<div class="date-divider"><span class="md">${ds}</span></div>`;
+            }
+            listEl.appendChild(divider);
+            render._lastDate = ds;
+          }
+        }
         const li = document.createElement('li');
         li.className = 'show';
         const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || 'Unknown')).join(', ');

@@ -1726,6 +1726,31 @@ html { max-width: 100%; overflow-x: hidden; }
     border-bottom: 2px solid var(--pink);
 }
 
+/* Minimal list: date breaks between days */
+.list .date-break {
+    list-style: none;
+    margin: 1.5rem 0 0.5rem;
+}
+.date-divider {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+    border-bottom: 2px solid var(--pink);
+}
+.date-divider .wd {
+    color: var(--text-muted);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+}
+.date-divider .md {
+    color: var(--text-light);
+    font-weight: 800;
+    font-size: 1.05rem;
+}
+
 /* Responsive Design */
 @media (max-width: 1024px) {
     .shows-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
