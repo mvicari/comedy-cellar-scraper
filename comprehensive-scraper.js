@@ -292,6 +292,11 @@ class ComprehensiveComedyCellarScraper {
 
             // Detect Mint Comedy streaming
             let isMint = /Mint\s*Comedy/i.test(headerText) || /Mint\s*Comedy/i.test($lineup.text());
+            // Normalize venue for Mint streams to Village Underground
+            if (isMint) {
+                venueCode = 'villageunderground';
+                venue = 'Village Underground';
+            }
 
             // Handle specific venue name mappings
             if (venue.toLowerCase() === 'comedy cellar' || venue.toLowerCase() === 'macdougal' ||
