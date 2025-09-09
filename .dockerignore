@@ -1,0 +1,22 @@
+# Exclude files not needed in the image build context
+.git
+.gitignore
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-lock.yaml
+coverage
+logs
+*.log
+.DS_Store
+tmp*
+tests
+test
+jest.config.js
+IMPROVEMENTS.md
+Dockerfile
+docker-compose.yml
+.env
+.env.*
+**/*.md

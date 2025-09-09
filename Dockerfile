@@ -1,14 +1,18 @@
-# Use Node.js 20 LTS
-FROM node:20-alpine
+# Use Node.js 20 LTS (pinned digest for stability)
+# Digest for tag 20-alpine as of 2025-09-04T00:38:40Z
+FROM node:20-alpine@sha256:eabac870db94f7342d6c33560d6613f188bbcf4bbe1f4eb47d5e2a08e1a37722
 
 # Set working directory
 WORKDIR /app
 
-# Copy package files
+# Set production env early for better npm behavior
+ENV NODE_ENV=production
+
+# Copy package files first to leverage Docker cache
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci --omit=dev
+# Install production dependencies (faster, deterministic)
+RUN npm ci --omit=dev --no-audit --fund=false
 
 # Copy application code
 COPY . .
