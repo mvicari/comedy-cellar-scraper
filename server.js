@@ -149,21 +149,14 @@ async function scrapeLineupData() {
 // Function to fetch API data for all dates with shows
 async function fetchAPIDataForAllDates(webData) {
     try {
-        // Build a complete date range from today for configured horizon,
-        // then union with any dates we already found via web scraping.
-        const tzNow = new Date();
-        const horizonDays = (config.scraping && Number.isFinite(config.scraping.daysAhead))
-            ? config.scraping.daysAhead
-            : 60;
-        const range = [];
-        for (let i = 0; i <= horizonDays; i++) {
-            const d = new Date(tzNow);
-            d.setDate(tzNow.getDate() + i);
-            range.push(d.toISOString().split('T')[0]);
+        if (!webData || !webData.shows || webData.shows.length === 0) {
+            logger.warn('No web data available for API enhancement');
+            return null;
         }
-        const fromWeb = (webData && webData.shows) ? webData.shows.map(s => s.date) : [];
-        const uniqueDates = [...new Set([...range, ...fromWeb])].sort();
-        logger.debug(`Fetching API data for ${uniqueDates.length} dates (horizon ${horizonDays}d)`);
+
+        // Extract all unique dates from web data
+        const uniqueDates = [...new Set(webData.shows.map(show => show.date))].sort();
+        logger.debug(`Found ${uniqueDates.length} unique dates to fetch API data for`);
 
         // Fetch API data for all dates in parallel (with rate limiting)
         const apiDataPromises = uniqueDates.map(async (date, index) => {
@@ -228,20 +221,17 @@ function mergeAPIDataWithWebData(apiData, webData) {
         const mergedShows = [...webData.shows];
         const apiShows = apiData.shows;
 
-        // Create a map of web shows by date, time, and venue for quick lookup
+        // Create a map of web shows by date and time for quick lookup
         const webShowMap = new Map();
         mergedShows.forEach(show => {
-            const venueKey = (show.venue || show.cityCode || '').toString();
-            const key = `${show.date}_${show.time}_${venueKey}`;
+            const key = `${show.date}_${show.time}`;
             webShowMap.set(key, show);
         });
 
-        // Merge API data into web shows; add API-only shows that aren't present
+        // Merge API data into web shows (only merge, don't add new shows)
         let mergedCount = 0;
-        let addedCount = 0;
         apiShows.forEach(apiShow => {
-            const venueKey = (apiShow.venue || apiShow.cityCode || '').toString();
-            const key = `${apiShow.date}_${apiShow.time}_${venueKey}`;
+            const key = `${apiShow.date}_${apiShow.time}`;
             const webShow = webShowMap.get(key);
 
             if (webShow) {
@@ -265,14 +255,12 @@ function mergeAPIDataWithWebData(apiData, webData) {
                 }
 
                 mergedCount++;
-            } else {
-                // Add API-only show when we didn't scrape it (common when site blocks HTML or rate-limits)
-                mergedShows.push(apiShow);
-                addedCount++;
             }
+            // Don't add new API shows that don't exist in web data
+            // This prevents stale/incorrect API data from appearing
         });
 
-        logger.info(`Successfully merged ${mergedCount} API shows; added ${addedCount} API-only shows`);
+        logger.info(`Successfully merged ${mergedCount} API shows with web data`);
 
         return {
             ...webData,
