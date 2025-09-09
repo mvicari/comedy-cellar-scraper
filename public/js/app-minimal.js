@@ -240,6 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const displayVenue = (show.location && String(show.location).trim())
           ? show.location
           : friendlyVenueLabel(venueKey(show.venue), show.venue || '');
+        const mintBadge = show.mint ? '<span class="badge mint" title="Streaming on Mint Comedy">Mint</span>' : '';
         const eventTitle = detectShowTitle(show);
         const seriesName = detectSeriesName(show);
         const rawNote = (show.showDescription || show.note || '').trim();
@@ -274,7 +275,7 @@ document.addEventListener('DOMContentLoaded', () => {
         li.innerHTML = `
           <div class="show-time"><div class="t">${show.time || ''}</div>${dateLabel ? `<div class="d">${dateLabel}</div>` : ''}</div>
           <div class="show-main">
-            <div class="show-venue">${displayVenue} ${sold}</div>
+            <div class="show-venue">${displayVenue} ${sold} ${mintBadge}</div>
             ${eventTitle ? `<div class="show-title">${eventTitle}</div>` : ''}
             ${seriesName ? `<div class="show-series">${seriesName}</div>` : ''}
             ${rawNote ? `<div class="${noteClass}">${rawNote}</div>` : ''}

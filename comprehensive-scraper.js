@@ -290,6 +290,9 @@ class ComprehensiveComedyCellarScraper {
                 venue = 'Fat Black Pussy Cat';
             }
 
+            // Detect Mint Comedy streaming
+            let isMint = /Mint\s*Comedy/i.test(headerText) || /Mint\s*Comedy/i.test($lineup.text());
+
             // Handle specific venue name mappings
             if (venue.toLowerCase() === 'comedy cellar' || venue.toLowerCase() === 'macdougal' ||
                 venue.toLowerCase() === 'cellar' || venue.toLowerCase() === 'the cellar' ||
@@ -472,10 +475,12 @@ class ComprehensiveComedyCellarScraper {
                 cityCode: venueCode,
                 roomId: room ? room.toLowerCase() : undefined,
                 reservationUrl,
+                forwardUrl: isMint ? 'https://mintcomedy.com/' : undefined,
                 // Special show information
                 showTitle,
                 showDescription,
-                isSpecialShow: !!showTitle
+                isSpecialShow: !!showTitle,
+                mint: isMint
             };
         } catch (error) {
             logger.warn(`Error parsing show structure: ${error.message}`);
