@@ -1402,15 +1402,16 @@ html { max-width: 100%; overflow-x: hidden; }
     gap: 0.5rem;
     margin-bottom: 0.75rem;
     padding: 0.5rem 0.75rem;
-    background: rgba(139, 233, 253, 0.1);
-    border: 1px solid rgba(139, 233, 253, 0.2);
+    background: #E6F3FF; /* subtle info background */
+    border: 1px solid #CFE8FF;
     border-radius: 8px;
-    font-size: 0.9rem;
-    color: var(--cyan);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--fg);
 }
 
 .show-note i {
-    color: var(--cyan);
+    color: var(--accent);
     font-size: 0.8rem;
 }
 
@@ -1486,22 +1487,22 @@ html { max-width: 100%; overflow-x: hidden; }
 }
 
 .comedian {
-    background: var(--secondary-color);
-    color: var(--text-light);
+    background: #f0f0f7;
+    color: var(--fg);
     padding: 0.375rem 0.75rem;
     margin: 0.25rem 0.25rem 0.25rem 0;
     border-radius: 16px;
     display: inline-block;
-    font-size: 0.8rem;
-    font-weight: 500;
-    border: 1px solid var(--border-color);
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid #c9d0d9;
     transition: var(--transition);
 }
 
 .comedian:hover {
-    background: var(--orange);
-    border-color: var(--orange);
-    color: var(--primary-color);
+    background: #e9e9f5;
+    border-color: var(--accent);
+    color: var(--fg);
 }
 
 /* Special Show Styling */
@@ -2265,8 +2266,8 @@ button:focus {
 .show-series { color: var(--muted); font-style: italic; margin-top: 2px; }
 .show-title { background: #EDEDF5; border: 1px solid #C9D0D9; color: var(--fg); padding: 8px 12px; border-radius: 10px; margin-top: 4px; font-weight: 700; }
 .show-note { color: var(--muted); font-size: 13px; margin-top: 2px; }
-/* Important note styling distinct from title pill */
-.show-note.important { background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; padding: 10px 12px; border-radius: 10px; }
+/* Important notes use the same style as regular notes for consistency */
+.show-note.important { background: #E6F3FF; border: 1px solid #CFE8FF; color: var(--fg); padding: 10px 12px; border-radius: 10px; }
 .show-comedians { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .badge { display: inline-block; margin-left: 8px; padding: 2px 6px; border-radius: 999px; font-size: 12px; background: #f0f0f7; color: var(--accent); border: 1px solid #c9d0d9; vertical-align: middle; }
 @media (prefers-color-scheme: dark) { .badge { background: #3b0a0a; color: #ffb4a8; border-color: #5c1b23; } }
@@ -2362,7 +2363,6 @@ button:focus {
 .header-controls { display: grid; gap: 10px; grid-template-columns: 1fr; padding-top: 8px; }
 .header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
 .header-controls input, .header-controls select { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-@media (prefers-color-scheme: dark) { .header-controls input, .header-controls select { background: #161b22; } }
 .header-controls input::placeholder { color: var(--muted); }
 
 /* Ensure CTA container lays out price + button nicely */
