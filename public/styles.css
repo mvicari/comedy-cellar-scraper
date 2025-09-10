@@ -2158,6 +2158,8 @@ button:focus {
     .comedian {
         background-color: var(--card-bg);
         border-color: var(--border-color);
+        /* Ensure high contrast text on dark pills */
+        color: var(--text-color);
     }
     
     .comedian-tooltip {
@@ -2212,7 +2214,7 @@ button:focus {
 /* Accessible color system and typography */
 :root {
   --bg: #F5F5F5;          /* editor.background */
-  --fg: #333333;          /* default foreground */
+  --fg: #0f172a;          /* default foreground (stronger for readability) */
   --muted: #6c6c6c;       /* list.activeSelectionForeground */
   --border: #e0e0e0;      /* list.hoverBackground as border */
   --accent: #705697;      /* statusBar/background */
