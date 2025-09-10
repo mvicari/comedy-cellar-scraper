@@ -1,34 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // Theme toggle setup
-  const applyTheme = (theme) => {
-    const root = document.documentElement;
-    root.classList.remove('theme-light', 'theme-dark');
-    if (theme === 'dark') root.classList.add('theme-dark');
-    else if (theme === 'light') root.classList.add('theme-light');
-  };
-  const storedTheme = localStorage.getItem('theme');
-  const systemPrefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  let theme = storedTheme || (systemPrefersDark ? 'dark' : 'light');
-  applyTheme(theme);
-  const toggleBtn = document.getElementById('theme-toggle');
-  if (toggleBtn) {
-    toggleBtn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-    toggleBtn.addEventListener('click', () => {
-      theme = (theme === 'dark') ? 'light' : 'dark';
-      localStorage.setItem('theme', theme);
-      applyTheme(theme);
-      toggleBtn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-    });
-    // React to system changes when user hasn't overridden
-    if (!storedTheme && window.matchMedia) {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      mq.addEventListener?.('change', (e) => {
-        theme = e.matches ? 'dark' : 'light';
-        applyTheme(theme);
-        toggleBtn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-      });
-    }
-  }
   const headerEl = document.querySelector('header');
   const mainEl = document.querySelector('main');
   const dateSelect = document.getElementById('filter-date');
