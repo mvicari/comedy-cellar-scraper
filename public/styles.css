@@ -1920,8 +1920,7 @@ body.minimal .skeleton-btn {
     .stats-title { font-size: 1rem; }
     .stats-grid { gap: 0.5rem; }
     .stat-item { padding: 0.75rem 0.5rem; }
-.show-card { padding: 0.625rem; }
-.show-card { content-visibility: auto; contain-intrinsic-size: 160px; }
+    .show-card { padding: 0.625rem; }
     .comedian { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
     .reservation-btn { min-height: 40px; font-size: 0.85rem; }
 }
@@ -2262,7 +2261,6 @@ button:focus {
 @media (prefers-color-scheme: dark) { .error { color: #ffb4a8; background: #2b1216; border-color: #5c1b23; } }
 .list { list-style: none; padding: 0 16px 56px; margin: 0; }
 .show { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: center; }
-.show { content-visibility: auto; contain-intrinsic-size: 120px; }
 .show-time { color: #fff; font-variant-numeric: tabular-nums; background: var(--accent); border-radius: 999px; padding: 6px 10px; text-align: center; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.06); display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; flex-shrink: 0; }
 .show-time .t { font-weight: 800; }
 .show-time .d { font-size: 12px; font-weight: 600; opacity: 0.95; margin-top: 2px; }
