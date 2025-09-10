@@ -9,24 +9,24 @@
 [hidden] { display: none !important; }
 
 :root {
-    /* Quiet Light inspired palette (VS Code) */
-    --primary-color: #F5F5F5;      /* Base background */
-    --secondary-color: #F2F2F2;    /* Subtle surface */
-    --accent-color: #705697;       /* Purple accent */
-    --text-light: #333333;         /* Primary text */
-    --text-muted: #6c6c6c;         /* Muted text */
-    --border-color: #e0e0e0;       /* Neutral borders */
-    --card-bg: #FFFFFF;            /* Card background */
-    --hover-bg: #e0e0e0;           /* Hover background */
-    --success-color: #448C27;      /* From token colors */
-    --warning-color: #FFE055;      /* Validation warning border */
-    --error-color: #f1897f;        /* Error foreground */
-    --cyan: #93C6D6;               /* Info highlight */
-    --pink: #BF9CAC;               /* Match highlight */
-    --orange: #9C5D27;             /* Constants/numbers */
-    --shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-    --border-radius: 12px;
-    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Quiet Light theme palette (VS Code) */
+    --primary-color: #F5F5F5;      /* editor.background - soft white */
+    --secondary-color: #F8F8F8;    /* list.hoverBackground - very light gray */
+    --accent-color: #6A6A6A;       /* statusBar.background - muted gray */
+    --text-light: #2B2B2B;         /* editor.foreground - dark gray */
+    --text-muted: #6A6A6A;         /* editorLineNumber.foreground - muted gray */
+    --border-color: #D4D4D4;       /* editorWidget.border - light gray */
+    --card-bg: #FFFFFF;            /* editorWidget.background - pure white */
+    --hover-bg: #E8E8E8;           /* list.hoverBackground - light gray */
+    --success-color: #4A7C59;      /* terminal.ansiGreen - muted green */
+    --warning-color: #B8860B;      /* terminal.ansiYellow - muted yellow */
+    --error-color: #C85450;        /* terminal.ansiRed - muted red */
+    --cyan: #4A9B9B;               /* terminal.ansiCyan - muted cyan */
+    --pink: #A67F59;               /* terminal.ansiMagenta - muted pink */
+    --orange: #B8860B;             /* terminal.ansiYellow - muted orange */
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    --border-radius: 8px;
+    --transition: all 0.2s ease;
 }
 
 body {
@@ -53,8 +53,8 @@ html { max-width: 100%; overflow-x: hidden; }
 .header {
     background: linear-gradient(135deg,
         var(--primary-color) 0%,
-        rgba(112,86,151,0.05) 60%,
-        rgba(201,208,217,0.2) 100%
+        rgba(106,106,106,0.03) 60%,
+        rgba(212,212,212,0.1) 100%
     );
     border-bottom: 1px solid var(--border-color);
     position: sticky;
@@ -62,17 +62,17 @@ html { max-width: 100%; overflow-x: hidden; }
     z-index: 200;
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.2s ease;
 }
 
 .header.scrolled {
     padding: 0.5rem 0;
     background: linear-gradient(135deg,
         var(--primary-color) 0%,
-        rgba(112,86,151,0.06) 50%,
-        rgba(201,208,217,0.15) 100%
+        rgba(106,106,106,0.04) 50%,
+        rgba(212,212,212,0.08) 100%
     );
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
 }
 
 /* Header Top Section */
@@ -103,18 +103,18 @@ html { max-width: 100%; overflow-x: hidden; }
     height: clamp(2.5rem, 6vw, 3.5rem);
     background: linear-gradient(135deg, var(--accent-color), var(--pink));
     border-radius: 50%;
-    box-shadow: 0 4px 16px rgba(189, 147, 249, 0.3);
+    box-shadow: 0 2px 8px rgba(106, 106, 106, 0.15);
     animation: logoPulse 3s ease-in-out infinite;
 }
 
 @keyframes logoPulse {
     0%, 100% { 
         transform: scale(1);
-        box-shadow: 0 4px 16px rgba(189, 147, 249, 0.3);
+        box-shadow: 0 2px 8px rgba(106, 106, 106, 0.15);
     }
     50% { 
-        transform: scale(1.05);
-        box-shadow: 0 6px 24px rgba(189, 147, 249, 0.5);
+        transform: scale(1.02);
+        box-shadow: 0 4px 12px rgba(106, 106, 106, 0.25);
     }
 }
 
@@ -254,10 +254,10 @@ html { max-width: 100%; overflow-x: hidden; }
 
 .stat-pill {
     background: linear-gradient(135deg, 
-        rgba(189,147,249,0.15), 
-        rgba(255,107,53,0.1)
+        rgba(106,106,106,0.08), 
+        rgba(212,212,212,0.05)
     );
-    border: 1px solid rgba(189,147,249,0.3);
+    border: 1px solid rgba(106,106,106,0.2);
     border-radius: 20px;
     padding: 0.5rem 1rem;
     display: flex;
@@ -265,13 +265,13 @@ html { max-width: 100%; overflow-x: hidden; }
     gap: 0.5rem;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
 }
 
 .stat-pill:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     border-color: var(--accent-color);
-    box-shadow: 0 4px 16px rgba(189, 147, 249, 0.2);
+    box-shadow: 0 2px 8px rgba(106, 106, 106, 0.15);
 }
 
 .stat-value {
@@ -340,15 +340,15 @@ html { max-width: 100%; overflow-x: hidden; }
     align-items: center;
     gap: 0.5rem;
     background: linear-gradient(135deg, 
-        rgba(255,255,255,0.05), 
-        rgba(255,255,255,0.02)
+        rgba(255,255,255,0.6), 
+        rgba(248,248,248,0.8)
     );
-    border: 1px solid rgba(255,255,255,0.1);
+    border: 1px solid rgba(212,212,212,0.5);
     color: var(--text-light);
     padding: 0.75rem 1.25rem;
     border-radius: 25px;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
     font-size: clamp(0.8rem, 2vw, 0.9rem);
     font-weight: 600;
     backdrop-filter: blur(10px);
@@ -357,12 +357,12 @@ html { max-width: 100%; overflow-x: hidden; }
 
 .quick-action-btn:hover {
     background: linear-gradient(135deg, 
-        rgba(189,147,249,0.2), 
-        rgba(255,107,53,0.1)
+        rgba(106,106,106,0.1), 
+        rgba(212,212,212,0.15)
     );
     border-color: var(--accent-color);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(189, 147, 249, 0.2);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(106, 106, 106, 0.15);
 }
 
 .quick-action-btn i {
@@ -1316,20 +1316,20 @@ html { max-width: 100%; overflow-x: hidden; }
     position: absolute;
     top: 0;
     left: 0;
-    width: 4px;
+    width: 3px;
     height: 100%;
     background: var(--accent-color);
     transition: var(--transition);
 }
 
 .show-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     border-color: var(--accent-color);
     box-shadow: var(--shadow);
 }
 
 .show-card:hover::before {
-    width: 6px;
+    width: 4px;
 }
 
 /* Enhanced API Data Styles - Data source indicators removed since all shows are API-sourced */
@@ -1340,8 +1340,8 @@ html { max-width: 100%; overflow-x: hidden; }
     gap: 0.5rem;
     margin-bottom: 0.75rem;
     padding: 0.5rem 0.75rem;
-    background: rgba(189, 147, 249, 0.1);
-    border: 1px solid rgba(189, 147, 249, 0.2);
+    background: rgba(106, 106, 106, 0.08);
+    border: 1px solid rgba(106, 106, 106, 0.15);
     border-radius: 8px;
     font-weight: 600;
     color: var(--accent-color);
@@ -1487,27 +1487,27 @@ html { max-width: 100%; overflow-x: hidden; }
 }
 
 .comedian {
-    background: #f0f0f7;
-    color: var(--fg);
+    background: #f8f8f8;
+    color: var(--text-light);
     padding: 0.375rem 0.75rem;
     margin: 0.25rem 0.25rem 0.25rem 0;
     border-radius: 16px;
     display: inline-block;
     font-size: 0.85rem;
     font-weight: 600;
-    border: 1px solid #c9d0d9;
+    border: 1px solid #d4d4d4;
     transition: var(--transition);
 }
 
 .comedian:hover {
-    background: #e9e9f5;
-    border-color: var(--accent);
-    color: var(--fg);
+    background: #e8e8e8;
+    border-color: var(--accent-color);
+    color: var(--text-light);
 }
 
 /* Special Show Styling */
 .special-show {
-    background: linear-gradient(135deg, rgba(255, 215, 0, 0.3), rgba(255, 179, 71, 0.3));
+    background: linear-gradient(135deg, rgba(184, 134, 11, 0.15), rgba(166, 127, 89, 0.1));
     color: var(--text-light);
     padding: 0.5rem 1rem;
     margin: 0.25rem 0.25rem 0.25rem 0;
@@ -1515,7 +1515,7 @@ html { max-width: 100%; overflow-x: hidden; }
     display: inline-block;
     font-size: 0.9rem;
     font-weight: 600;
-    border: 1px solid rgba(255, 215, 0, 0.5);
+    border: 1px solid rgba(184, 134, 11, 0.3);
     transition: var(--transition);
     cursor: pointer;
     position: relative;
@@ -1525,10 +1525,10 @@ html { max-width: 100%; overflow-x: hidden; }
 }
 
 .special-show:hover {
-    background: linear-gradient(135deg, rgba(255, 215, 0, 0.4), rgba(255, 179, 71, 0.4));
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(255, 215, 0, 0.2);
-    border-color: rgba(255, 215, 0, 0.7);
+    background: linear-gradient(135deg, rgba(184, 134, 11, 0.2), rgba(166, 127, 89, 0.15));
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(184, 134, 11, 0.15);
+    border-color: rgba(184, 134, 11, 0.4);
 }
 
 /* Comedian Tooltips */
@@ -1579,7 +1579,7 @@ html { max-width: 100%; overflow-x: hidden; }
 
 .reservation-btn {
     background: var(--success-color);
-    color: var(--primary-color);
+    color: #ffffff;
     text-decoration: none;
     padding: 0.75rem 1.5rem;
     border-radius: var(--border-radius);
@@ -1596,9 +1596,9 @@ html { max-width: 100%; overflow-x: hidden; }
 }
 
 .reservation-btn:hover {
-    background: #22c55e;
-    transform: translateY(-2px);
-    color: var(--primary-color);
+    background: #3d8b47;
+    transform: translateY(-1px);
+    color: #ffffff;
     text-decoration: none;
 }
 
@@ -1612,11 +1612,11 @@ html { max-width: 100%; overflow-x: hidden; }
 
 .reservation-btn.alt {
     background: var(--accent-color);
-    color: #1a1b26;
+    color: #ffffff;
 }
 
 .reservation-btn.alt:hover {
-    background: #a78bfa;
+    background: #5a5a5a;
 }
 
 @media (max-width: 480px) {
@@ -1724,7 +1724,7 @@ html { max-width: 100%; overflow-x: hidden; }
     color: var(--text-light);
     margin-bottom: 1rem;
     padding-bottom: 0.5rem;
-    border-bottom: 2px solid var(--pink);
+    border-bottom: 2px solid var(--accent-color);
 }
 
 /* Minimal list: date breaks between days */
@@ -1737,7 +1737,7 @@ html { max-width: 100%; overflow-x: hidden; }
     align-items: baseline;
     gap: 0.5rem;
     padding: 0.25rem 0;
-    border-bottom: 2px solid var(--pink);
+    border-bottom: 2px solid var(--accent-color);
 }
 .date-divider .wd {
     color: var(--text-muted);
@@ -2215,18 +2215,18 @@ button:focus {
 /* Accessible color system and typography */
 :root {
   --bg: #F5F5F5;          /* editor.background */
-  --fg: #0f172a;          /* default foreground (stronger for readability) */
-  --muted: #6c6c6c;       /* list.activeSelectionForeground */
-  --border: #e0e0e0;      /* list.hoverBackground as border */
-  --accent: #705697;      /* statusBar/background */
+  --fg: #2B2B2B;          /* editor.foreground */
+  --muted: #6A6A6A;       /* editorLineNumber.foreground */
+  --border: #D4D4D4;      /* editorWidget.border */
+  --accent: #6A6A6A;      /* statusBar.background */
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #F5F5F5;
-    --fg: #333333;
-    --muted: #6c6c6c;
-    --border: #e0e0e0;
-    --accent: #705697;
+    --fg: #2B2B2B;
+    --muted: #6A6A6A;
+    --border: #D4D4D4;
+    --accent: #6A6A6A;
   }
 }
 
@@ -2376,18 +2376,18 @@ button:focus {
 /* Force the light palette regardless of OS preference */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #ffffff;
-    --fg: #0f172a;
-    --muted: #475569;
-    --border: #e2e8f0;
-    --accent: #0b62ff;
+    --bg: #F5F5F5;
+    --fg: #2B2B2B;
+    --muted: #6A6A6A;
+    --border: #D4D4D4;
+    --accent: #6A6A6A;
   }
   .controls input, .controls select { background: #ffffff; }
-  .error { color: #b42318; background: #ffefef; border-color: #f3d2cf; }
+  .error { color: #C85450; background: #ffefef; border-color: #f3d2cf; }
   .badge { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
   .badge.mint { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
   .badge.almost { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
-  .price { background: #f1f5f9; }
+  .price { background: #f8f8f8; }
 }
 
 :root { color-scheme: light; }
