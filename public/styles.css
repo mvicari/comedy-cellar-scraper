@@ -61,6 +61,15 @@ html { max-width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
     position: relative;
 }
 
+/* Ensure the page header stays above the schedule and visible */
+header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: var(--primary-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
 /* Make header layout resilient in very narrow/zoomed viewports */
 .header-inner {
     display: flex;
