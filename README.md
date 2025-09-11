@@ -1,179 +1,161 @@
-# Comedy Cellar Lineup Tracker
+# Comedy Cellar NYC — Lineup
 
-A web application that scrapes and displays upcoming lineup information from all New York Comedy Cellar locations with calendar and location filtering capabilities.
+A fast, mobile-friendly lineup viewer for Comedy Cellar NYC with live API, offline fallback, search with suggestions, and lightweight UI.
 
-## Features
+— Live site: add your URL here —
 
-- **Real-time Data Scraping**: Automatically fetches lineup data from Comedy Cellar's API and website
-- **Multi-location Support**: Displays shows from all NYC Comedy Cellar locations:
-  - MacDougal Street
-  - Fat Black Pussy Cat  
-  - Olive Tree
-- **Calendar Filtering**: Filter shows by specific dates
-- **Location Filtering**: Filter shows by venue
-- **Responsive Design**: Works on desktop and mobile devices
-- **Auto-refresh**: Data updates every 5 minutes automatically
-- **Manual Refresh**: Click refresh button to get latest data immediately
+## Highlights
 
-## Setup Instructions
+- Fast, minimal frontend (`public/index.html` + `js/app-minimal.js`)
+- Live API with static JSON fallback for GitHub Pages
+- Search bar with grouped suggestions (comedian, venue, location, show)
+- Date and location filters, deterministic sorting, and helpful badges
+- PWA: installable, themed address bar, offline cache via `sw.js`
 
-### Prerequisites
+## Getting Started
 
-- Node.js (version 20 or higher)
-- npm (comes with Node.js)
+Prerequisites
+- Node.js 18+ (Node 20+ recommended)
 
-### Installation
-
-1. **Install Dependencies**
-   ```bash
-   npm install
-   ```
-
-2. **Start the Application**
-   ```bash
-   npm start
-   ```
-
-   For development with auto-restart:
-   ```bash
-   npm run dev
-   ```
-
-3. **Run Tests**
-   ```bash
-   npm test
-   ```
-
-4. **Access the Application**
-   Open your browser and go to: `http://localhost:3000`
-
-## Architecture
-
-### Modular Design
-The application follows a clean modular architecture for better maintainability:
-
-```
-├── config/              # Configuration management
-├── middleware/          # Express middleware
-├── services/            # Business logic services
-├── routes/              # API route handlers
-├── websocket/           # Real-time communication
-├── test/               # Unit tests
-└── public/             # Frontend assets
+Install and run
+```bash
+npm install
+npm start       # http://localhost:3000
 ```
 
-### Key Components
-- **Configuration**: Centralized config management with environment support
-- **Services**: Modular business logic (API client, scheduler, etc.)
-- **Routes**: RESTful API endpoints with proper error handling
-- **WebSocket**: Real-time updates and live data streaming
-- **Tests**: Comprehensive unit test suite with Jest
+Tests
+```bash
+npm test
+```
 
-## How It Works
+## Project Structure
 
-### Data Scraping Strategy
+```
+public/                     # Static assets (served by Express or Pages)
+  index.html                # Minimal UI
+  styles.css                # Single stylesheet (light-first)
+  sw.js                     # Service worker for caching/offline
+  script-enhanced.js        # Heavier/feature‑rich script (not used on minimal page)
+  js/
+    app-minimal.js          # Core UI: fetch, render, filters
+    utils/
+      AutoComplete.js       # Suggestion dropdown (grouped by type)
+      APIClient.js          # Helper (enhanced build)
+      ShowSearch.js         # Helper (enhanced build)
+routes/, services/          # Backend server + helpers
+scripts/build-lineup.js     # Build static public/lineup.json for Pages fallback
+server.js                   # Express server entrypoint
+```
 
-The application uses a robust scraping approach to fetch lineup data:
+## How Data Loads
 
-1. **API-Based Scraping**:
-   - Uses Comedy Cellar's internal API at `https://www.comedycellar.com/lineup/api/`
-   - Extracts real-time data from multiple venues and dates
-   - Handles timezone and date adjustments properly
-   - Fetches up to 30 days of upcoming shows
+`public/js/app-minimal.js` selects an endpoint at runtime:
+- When hosted with a backend: `GET /api/lineup`
+- On GitHub Pages: `GET ./lineup.json`
 
-2. **Caching**:
-   - Data is cached for 5 minutes to avoid overwhelming the Comedy Cellar servers
-   - Automatic refresh every 5 minutes via cron job
+It renders cards from `shows[]` and maintains filters for date and location. Search matches against venue, location, city code, comedians, title heuristics, and notes.
 
-### API Endpoints
+## API
 
-- `GET /api/lineup` - Get lineup data with optional filtering
-  - Query parameters: `date`, `location`
-- `GET /api/locations` - Get available locations
-- `GET /` - Serve the main application
+- `GET /api/lineup` → `{ shows: Show[], lastUpdated: string }`
+- `GET /api/locations` → `{ [key: string]: string }`
 
-### Data Structure
-
-Each show object contains:
-```javascript
+Show shape (typical):
+```json
 {
-  date: "2025-01-15",
-  time: "8:00 PM",
-  location: "MacDougal Street",
-  comedians: ["Comedian 1", "Comedian 2"],
-  venue: "macdougal",
-  reservationUrl: "https://..."
+  "date": "YYYY-MM-DD",
+  "displayDate": "YYYY-MM-DD",
+  "time": "8:00 pm",
+  "venue": "MacDougal Street",
+  "location": "Comedy Cellar (MacDougal St)",
+  "city": "New York",
+  "cityCode": "nyc",
+  "comedians": [ { "name": "...", "bio": "..." }, "..." ],
+  "reservationUrl": "https://...",
+  "soldout": false,
+  "note": "..."
 }
 ```
 
-## Customization
+## Frontend Behavior
 
-### Adding New Locations
+- Suggestions
+  - `js/utils/AutoComplete.js` shows grouped suggestions after 2+ chars
+  - Selecting a suggestion sets the date filter, clears location, scrolls to the show, and briefly highlights it
+  - On small screens, the keyboard dismisses on selection to reveal results
 
-To add support for new Comedy Cellar locations, update the `locations` object in `server.js`:
+- Mobile polish
+  - Prevent iOS auto‑zoom: header controls use ≥16px fonts
+  - Dropdown uses a fixed portal attached to `body` and tracks visual viewport changes
+  - Theme color (`#705697`) set for browser UI (also in the manifest)
 
-```javascript
-const locations = {
-    'macdougal': 'MacDougal Street',
-    'fatblackpussycat': 'Fat Black Pussy Cat',
-    'olivetree': 'Olive Tree',
-    'newlocation': 'New Location Name'
-};
+- Offline
+  - `sw.js` caches essential assets and supports static JSON fallback
+
+## Static Build for GitHub Pages
+
+Create `public/lineup.json` from the scraper (default 30 days):
+```bash
+node scripts/build-lineup.js
 ```
+If scraping fails, the script keeps the previous `public/lineup.json` (or writes an empty stub) and exits successfully so deploys keep working.
 
-### Modifying Scraping Logic
+## Configuration
 
-The scraping logic is in the `scrapeLineupData()` function in `server.js`. You can modify this to:
-- Change the API endpoint
-- Adjust parsing logic
-- Add new data fields
-- Modify caching behavior
+Server
+- `PORT` (default 3000)
+- `API_ENRICH` optional feature flag used in the backend
 
-### Styling
-
-The application uses modern CSS with:
-- CSS Grid and Flexbox for layouts
-- CSS custom properties for theming
-- Responsive design principles
-- Font Awesome icons
+Frontend (Pages override)
+```html
+<script>
+if (location.hostname.endsWith('github.io')) {
+  window.__API_BASE__ = 'https://<your-host>.up.railway.app';
+}
+</script>
+```
 
 ## Troubleshooting
 
-### Common Issues
+- No shows or fetch error
+  - Check the network tab for `/api/lineup` or `./lineup.json`
+  - On Pages, ensure `public/lineup.json` exists or set `window.__API_BASE__`
 
-1. **No data showing**: 
-   - Check if the Comedy Cellar website is accessible
-   - Verify the API endpoint is still working
-   - Check browser console for errors
+- iOS zoom/keyboard issues
+  - Header control fonts are 16px on small screens to prevent auto‑zoom
+  - The suggestion dropdown positions within the visual viewport
 
-2. **CORS errors**:
-   - The server includes CORS headers, but if you're running from a different domain, you may need to adjust the CORS configuration
+- Suggestions don’t appear
+  - Requires ≥2 characters; ensure data was loaded (the app updates suggestions after fetch)
 
-3. **Rate limiting**:
-   - The application includes a 5-minute cache to prevent rate limiting
-   - If you're still getting rate limited, increase the `cacheTimeSeconds` value
+## Refactor and Optimization Ideas
 
-### Debugging
+- AutoComplete positioning
+  - Current: fixed portal that adjusts for viewport changes
+  - Option: on mobile, simplify to `position: absolute` inside a relatively positioned header container while keeping the portal for desktop
 
-Enable debug logging by setting the environment variable:
-```bash
-DEBUG=* npm start
-```
+- Module boundaries
+  - Split `app-minimal.js` into small modules: `filters.js`, `render.js`, `time.js`, `titles.js` to isolate heuristics and simplify testing
+
+- Precompute search haystacks
+  - After fetch, attach `__search` to each show (lowercased concatenation of searchable fields) and use it in filtering
+
+- Memoize derived text
+  - Cache `detectShowTitle(show)` and `detectSeriesName(show)` in WeakMaps during a render pass
+
+- CSS slimming
+  - Consider separating minimal vs. enhanced CSS bundles and adding a minify step in CI
+
+- Asset hints
+  - Add `rel=preload` for the main JS and long cache headers for `public/` assets
+
+If you’d like, I can implement precomputed search and memoized title detection with a small test harness.
 
 ## Contributing
 
-Feel free to submit issues and enhancement requests! Some areas for improvement:
-
-- Add support for other Comedy Cellar locations (Las Vegas, etc.)
-- Implement user accounts and favorite shows
-- Add email notifications for favorite comedians
-- Create a mobile app version
-- Add show reviews and ratings
-
-## Legal Notice
-
-This application is for educational and personal use. Please respect Comedy Cellar's terms of service and don't overload their servers with requests. The application includes appropriate caching and rate limiting to be respectful of their resources.
+Issues and PRs welcome. Keep changes focused and include rationale and tests when applicable.
 
 ## License
 
-MIT License - feel free to use this code for your own projects!
+MIT
+
