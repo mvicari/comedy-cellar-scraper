@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchInput = document.getElementById('filter-search');
   const listEl = document.getElementById('shows');
   const errorEl = document.getElementById('error');
+  let pendingScrollToShowId = null;
   // Simple skeleton loader shown before first render
   const showSkeleton = () => {
     if (!listEl) return;
@@ -46,6 +47,18 @@ document.addEventListener('DOMContentLoaded', () => {
   let allShows = [];
   let autoComplete = null;
   let availableDates = [];
+
+  // Create a stable DOM id for a show (aligned with Show.generateId)
+  const makeShowId = (show) => {
+    try {
+      const ds = String(show.displayDate || show.date || '').toLowerCase();
+      const ts = String(show.time || '').replace(/[^\w]/g, '').toLowerCase();
+      const vs = String(show.venue || '').replace(/[^\w]/g, '').toLowerCase();
+      return `${ds}-${ts}-${vs}`;
+    } catch (_) {
+      return '';
+    }
+  };
 
   // Normalize venue/location string to a stable key (e.g., "Fat Black Pussy Cat" => "fatblackpussycat")
   const venueKey = (s) => String(s || '')
@@ -245,6 +258,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const li = document.createElement('li');
         li.className = 'show';
+        const sid = makeShowId(show);
+        if (sid) li.id = `show-${sid}`;
         const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || 'Unknown')).join(', ');
         let price = '';
         if (show.coverPrice !== undefined && show.coverPrice !== null && show.coverPrice !== '') {
@@ -311,6 +326,25 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>`;
         listEl.appendChild(li);
       });
+
+    // If an autocomplete target is pending, scroll and highlight
+    if (pendingScrollToShowId) {
+      const targetId = pendingScrollToShowId;
+      pendingScrollToShowId = null;
+      requestAnimationFrame(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          try {
+            const headerH = headerEl ? (headerEl.offsetHeight + 10) : 0;
+            const rect = el.getBoundingClientRect();
+            const absoluteY = rect.top + window.pageYOffset - headerH - 8;
+            window.scrollTo({ top: Math.max(0, absoluteY), behavior: 'smooth' });
+          } catch (_) {}
+          el.classList.add('flash-highlight');
+          setTimeout(() => el.classList.remove('flash-highlight'), 1600);
+        }
+      });
+    }
   };
 
   const populateLocations = async (shows) => {
@@ -371,8 +405,25 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize autocomplete if available
   try {
     if (typeof AutoComplete !== 'undefined' && searchInput) {
-      autoComplete = new AutoComplete(searchInput, () => {
-        // selection triggers input event inside AutoComplete; render is bound to input
+      autoComplete = new AutoComplete(searchInput, (suggestion) => {
+        // Ensure the selected show is visible; set date and clear location filter
+        try {
+          const show = suggestion && suggestion.show;
+          if (show) {
+            const d = (show.displayDate || show.date || '');
+            if (d && dateSelect) {
+              dateSelect.value = d;
+              dateSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (locationSelect) {
+              locationSelect.value = 'all';
+            }
+            const sid = makeShowId(show);
+            if (sid) pendingScrollToShowId = `show-${sid}`;
+          }
+        } catch (_) {}
+        // Render immediately so we can scroll to the show
+        try { render(); } catch (_) {}
       }, {
         minLength: 2,
         maxSuggestions: 8,

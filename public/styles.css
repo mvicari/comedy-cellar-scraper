@@ -1078,6 +1078,20 @@ html { max-width: 100%; overflow-x: hidden; }
     }
 }
 
+/* Flash highlight when jumping to a show */
+@keyframes flashHighlight {
+    0% { background-color: rgba(112, 86, 151, 0.18); }
+    60% { background-color: rgba(112, 86, 151, 0.10); }
+    100% { background-color: transparent; }
+}
+
+li.show.flash-highlight {
+    animation: flashHighlight 1.2s ease-out 1;
+    outline: 2px solid rgba(112, 86, 151, 0.25);
+    outline-offset: -2px;
+    border-radius: var(--border-radius);
+}
+
 .filter-group select {
     padding: 0.75rem 1rem;
     background: var(--card-bg);
