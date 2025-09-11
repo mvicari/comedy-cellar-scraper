@@ -16,6 +16,7 @@ class AutoComplete {
         this.selectedIndex = -1;
         this.isVisible = false;
         this.debounceTimer = null;
+        this.suppressNext = false; // prevent showing dropdown after programmatic selection
         
         this.createDropdown();
         this.bindEvents();
@@ -69,6 +70,12 @@ class AutoComplete {
      * Handle input changes with debouncing
      */
     handleInput(value) {
+        // If we just selected a suggestion, suppress the next input-triggered suggestions
+        if (this.suppressNext) {
+            this.suppressNext = false;
+            this.hide();
+            return;
+        }
         clearTimeout(this.debounceTimer);
         
         this.debounceTimer = setTimeout(() => {
@@ -292,7 +299,9 @@ class AutoComplete {
      */
     selectSuggestion(suggestion) {
         this.searchInput.value = suggestion.text;
+        // Hide immediately and suppress the next input cycle from reopening dropdown
         this.hide();
+        this.suppressNext = true;
         
         if (this.onSelect) {
             this.onSelect(suggestion);
