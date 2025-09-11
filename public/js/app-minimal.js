@@ -39,7 +39,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const lastUpdatedEl = document.getElementById('last-updated');
   const API_BASE = (typeof window !== 'undefined' && window.__API_BASE__) ? window.__API_BASE__ : '';
   const isGitHubPages = location.hostname.endsWith('github.io');
-  const LINEUP_URL = isGitHubPages || !API_BASE ? './lineup.json' : `${API_BASE}/api/lineup`;
+  const LINEUP_URL = API_BASE
+    ? `${API_BASE}/api/lineup`
+    : (isGitHubPages ? './lineup.json' : '/api/lineup');
 
   let allShows = [];
   let availableDates = [];
@@ -359,16 +361,41 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!dateSelect.value) dateSelect.value = '';
   };
 
+  const fetchWithTimeout = (url, opts = {}, ms = 7000) => {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort('timeout'), ms);
+    return fetch(url, { ...opts, signal: c.signal }).finally(() => clearTimeout(t));
+  };
+
   const load = async () => {
     try {
       errorEl.hidden = true;
       showSkeleton();
-      // Fetch all shows and filter client-side to only available dates
-      const res = await fetch(LINEUP_URL, { cache: 'no-cache' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      // Fetch shows; prefer live API if configured, but fall back to static JSON
+      let data;
+      let res;
+      const usingAPI = /\/api\/lineup$/.test(LINEUP_URL);
+      try {
+        res = await fetchWithTimeout(LINEUP_URL, { cache: 'no-cache' }, 9000);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        data = await res.json();
+      } catch (apiErr) {
+        if (usingAPI) {
+          // Fallback to static file hosted with the site
+          try {
+            const fallback = isGitHubPages ? './lineup.json' : '/lineup.json';
+            const fres = await fetchWithTimeout(fallback, { cache: 'no-cache' }, 7000);
+            if (!fres.ok) throw new Error(`fallback HTTP ${fres.status}`);
+            data = await fres.json();
+          } catch (fallbackErr) {
+            throw apiErr; // bubble original API error if fallback also fails
+          }
+        } else {
+          throw apiErr;
+        }
+      }
       allShows = data.shows || [];
-      lastUpdatedEl.textContent = data.lastUpdated || '—';
+      lastUpdatedEl.textContent = data.lastUpdated || '-';
       await populateLocations(allShows);
       populateDates(allShows);
       render();
