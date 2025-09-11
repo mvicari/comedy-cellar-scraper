@@ -56,6 +56,53 @@ html { max-width: 100%; overflow-x: hidden; }
     position: relative;
 }
 
+/* Make header layout resilient in very narrow/zoomed viewports */
+.header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    max-width: 100%;
+}
+
+.header-inner h1 {
+    margin: 0;
+    flex: 0 1 auto;
+    max-width: 100%;
+}
+
+.header-inner .header-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1 1 320px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.header-inner .header-controls .row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.header-inner .header-controls select {
+    flex: 1 1 140px;
+    min-width: 0;
+}
+
+#filter-search {
+    width: 100%;
+    min-width: 0;
+}
+
+header, .header-inner { overflow-x: hidden; }
+
+@media (max-width: 400px) {
+    .header-inner h1 { font-size: 1.25rem; }
+    .header-inner .header-controls .row { gap: 0.4rem; }
+}
+
 .app {
     min-height: 100vh;
     display: flex;
