@@ -420,6 +420,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const sid = makeShowId(show);
             if (sid) pendingScrollToShowId = `show-${sid}`;
+            // On small screens, dismiss keyboard if we're navigating/scrolling to a show
+            try {
+              if (window.innerWidth < 768 && sid) {
+                searchInput.blur();
+              }
+            } catch (_) {}
           }
         } catch (_) {}
         // Render immediately so we can scroll to the show

@@ -45,7 +45,9 @@ html { max-width: 100%; overflow-x: hidden; }
 
 /* Prevent iOS Safari auto-zoom on inputs (requires >=16px) */
 @media (max-width: 768px) {
-    input, select, textarea {
+    .header-controls input,
+    .header-controls select,
+    .header-controls textarea {
         font-size: 16px;
     }
 }
