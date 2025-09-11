@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '0 */2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,6 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,6 +32,20 @@ jobs:
         run: npm ci
       - name: Build static lineup JSON
         run: node scripts/build-lineup.js
+      - name: Detect changes vs live
+        id: diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIVE_URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/lineup.json"
+          echo "Comparing public/lineup.json to $LIVE_URL"
+          CHANGED="true"
+          if curl -fsSL "$LIVE_URL" -o /tmp/live.json; then
+            if cmp -s /tmp/live.json public/lineup.json; then
+              CHANGED="false"
+            fi
+          fi
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
       - name: Inject asset version (commit SHA)
         shell: bash
         run: |
@@ -48,11 +64,13 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: public
   deploy:
     needs: build
+    if: github.event_name != 'schedule' || needs.build.outputs.changed == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
