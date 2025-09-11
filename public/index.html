@@ -5,12 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Comedy Cellar NYC — Lineup</title>
     <meta name="description" content="Simple, fast lineup for Comedy Cellar NYC" />
-    <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#bd93f9" />
-    <link rel="stylesheet" href="styles.css?v=1.0.3" />
+    <link rel="manifest" href="manifest.json?v=1.0.5" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="mask-icon" href="safari-pinned-tab.svg" color="#bd93f9" />
+    <link rel="stylesheet" href="styles.css?v=1.0.4" />
   </head>
   <body class="minimal">
+    <script>
+      // If running on GitHub Pages (project site), point frontend to backend API
+      if (location.hostname.endsWith('github.io')) {
+        window.__API_BASE__ = 'https://ccscraper.up.railway.app';
+      }
+    </script>
     <header>
       <div class="header-inner">
         <h1>Comedy Cellar NYC</h1>
@@ -39,7 +45,7 @@
         ☕ Buy me a coffee
       </a>
     </footer>
-    <script src="js/app-minimal.js"></script>
+    <script src="js/app-minimal.js?v=1.0.5"></script>
   </body>
   </html>
 

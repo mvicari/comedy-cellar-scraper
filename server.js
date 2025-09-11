@@ -51,6 +51,13 @@ app.use(helmet({
 app.use(compression());
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+// Normalize Permissions-Policy to avoid unrecognized features injected upstream
+app.use((req, res, next) => {
+    try {
+        res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+    } catch (_) {}
+    next();
+});
 app.use(express.static('public', {
     setHeaders: (res, filePath) => {
         const basename = path.basename(filePath);
@@ -454,6 +461,10 @@ app.get('/api/analytics', apiLimiter, async (req, res) => {
 // Serve the main page
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+// Temporary compatibility: redirect legacy PNG icon paths to SVG to avoid 404s
+app.get(/^\/icon-\d+x\d+\.png$/, (req, res) => {
+    res.redirect(302, '/favicon.svg');
 });
 // Schedule data refresh using config cache time
 const cronSchedule = `*/${Math.floor(config.cache.timeSeconds / 60)} * * * *`;

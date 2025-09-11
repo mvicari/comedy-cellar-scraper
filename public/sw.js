@@ -1,19 +1,22 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const CACHE_NAME = 'comedy-cellar-v5'; // Bumped version
-const STATIC_CACHE = 'comedy-cellar-static-v5'; // Bumped version
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v5'; // Bumped version
+const CACHE_NAME = 'comedy-cellar-v7';
+const STATIC_CACHE = 'comedy-cellar-static-v7';
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v7';
 
 // This will force the service worker to update when changed
-const BUILD_VERSION = '1.0.3';
+const BUILD_VERSION = '1.0.5';
 
 // Files to cache on install
 const STATIC_FILES = [
     '/',
     '/index.html',
     // '/styles.css',   // Do NOT pre-cache; fetch network-first to avoid stale CSS
-    '/script-enhanced.js', // Corrected JS file
+    // Do not pre-cache app JS aggressively; we fetch network-first below
+    // Keep both entry points supported during transition
+    '/script-enhanced.js',
+    '/js/app-minimal.js',
     '/js/models/Show.js',
     '/js/utils/LineupCache.js',
     '/js/utils/APIClient.js',
@@ -200,8 +203,8 @@ async function handleStaticRequest(request) {
         }
     }
 
-    // Network-first for main app script to avoid stale JS after deploy
-    if (url.pathname === '/script-enhanced.js') {
+    // Network-first for main app scripts to avoid stale JS after deploy
+    if (url.pathname === '/script-enhanced.js' || url.pathname === '/js/app-minimal.js') {
         try {
             const networkResponse = await fetch(request, { cache: 'no-cache' });
             if (networkResponse && networkResponse.ok) {

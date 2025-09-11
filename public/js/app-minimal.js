@@ -37,6 +37,8 @@ document.addEventListener('DOMContentLoaded', () => {
     listEl.querySelectorAll('.skeleton-card').forEach(n => n.remove());
   };
   const lastUpdatedEl = document.getElementById('last-updated');
+  const API_BASE = (typeof window !== 'undefined' && window.__API_BASE__) ? window.__API_BASE__ : '';
+  const apiUrl = (path) => `${API_BASE}${path}`;
 
   let allShows = [];
   let availableDates = [];
@@ -54,6 +56,19 @@ document.addEventListener('DOMContentLoaded', () => {
       villageunderground: 'Village Underground',
     };
     return map[key] || fallback || key;
+  };
+
+  // Robust YYYY-MM-DD parser that avoids Date(string) quirks across engines/BFCache
+  const safeParseYMD = (ymd) => {
+    const s = String(ymd || '').trim();
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const y = Number(m[1]);
+    const mo = Number(m[2]) - 1;
+    const d = Number(m[3]);
+    const dt = new Date(y, mo, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== d) return null;
+    return dt;
   };
 
   // Detect a series name (phrases that end with the word "series")
@@ -211,13 +226,13 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!render._lastDate || render._lastDate !== ds) {
             const divider = document.createElement('li');
             divider.className = 'date-break';
-            try {
-              const d = new Date(ds + 'T00:00:00');
+            const d = safeParseYMD(ds);
+            if (d) {
               const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
               const mo = d.toLocaleDateString(undefined, { month: 'short' });
               const dy = d.getDate();
               divider.innerHTML = `<div class="date-divider"><span class="wd">${wd}</span><span class="md">${mo} ${dy}</span></div>`;
-            } catch {
+            } else {
               divider.innerHTML = `<div class="date-divider"><span class="md">${ds}</span></div>`;
             }
             listEl.appendChild(divider);
@@ -263,16 +278,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const dateLabel = (() => {
           const ds = show.displayDate || show.date;
           if (!ds) return '';
-          try {
-            const d = new Date(ds + 'T00:00:00');
-            if (isNaN(d)) return '';
-            const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
-            const mo = (d.getMonth() + 1);
-            const dy = d.getDate();
-            return `${wd} ${mo}/${dy}`;
-          } catch {
-            return '';
-          }
+          const d = safeParseYMD(ds);
+          if (!d) return '';
+          const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
+          const mo = (d.getMonth() + 1);
+          const dy = d.getDate();
+          return `${wd} ${mo}/${dy}`;
         })();
 
         // External event URL if present
@@ -331,16 +342,15 @@ document.addEventListener('DOMContentLoaded', () => {
     availableDates = [...set].sort();
     const opts = ['<option value="">All dates</option>']
       .concat(availableDates.map(d => {
-        try {
-          const dt = new Date(d + 'T00:00:00');
+        const dt = safeParseYMD(d);
+        if (dt) {
           const wd = dt.toLocaleDateString(undefined, { weekday: 'short' });
           const mo = dt.getMonth() + 1;
           const dy = dt.getDate();
           const label = `${wd} ${mo}/${dy}`; // e.g., Mon 9/22
           return `<option value="${d}">${label}</option>`;
-        } catch {
-          return `<option value="${d}">${d}</option>`;
         }
+        return `<option value="${d}">${d}</option>`;
       }));
     dateSelect.innerHTML = opts.join('');
 
@@ -353,7 +363,7 @@ document.addEventListener('DOMContentLoaded', () => {
       errorEl.hidden = true;
       showSkeleton();
       // Fetch all shows and filter client-side to only available dates
-      const res = await fetch(`/api/lineup`);
+      const res = await fetch(apiUrl(`/api/lineup`));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       allShows = data.shows || [];
@@ -377,6 +387,14 @@ document.addEventListener('DOMContentLoaded', () => {
   searchInput.addEventListener('input', render);
 
   load();
+
+  // Arc/Chromium BFCache handling: on pageshow from cache, re-render UI
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      try { populateDates(allShows); } catch {}
+      try { render(); } catch {}
+    }
+  });
 
   // Keep main padding synced with header height on resize
   if (window.ResizeObserver && headerEl && mainEl) {
@@ -436,5 +454,24 @@ document.addEventListener('DOMContentLoaded', () => {
       hideTip();
     }
   });
+
+  // Register/refresh the service worker so app JS and assets update reliably
+  if ('serviceWorker' in navigator && !location.hostname.endsWith('github.io')) {
+    try {
+      navigator.serviceWorker.register('/sw.js').then(reg => {
+        // If a waiting SW exists (updated), ask it to activate immediately
+        if (reg.waiting) {
+          reg.waiting.postMessage({ action: 'skipWaiting' });
+        }
+        // If a new SW takes control, reload once to get fresh assets
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (reloaded) return;
+          reloaded = true;
+          window.location.reload();
+        });
+      }).catch(() => {});
+    } catch {}
+  }
 });
 
