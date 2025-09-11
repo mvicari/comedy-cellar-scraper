@@ -292,13 +292,11 @@ class AutoComplete {
         const vv = window.visualViewport;
         const viewportHeight = vv ? vv.height : window.innerHeight;
         const viewportWidth = vv ? vv.width : window.innerWidth;
-        const xOffset = vv ? vv.offsetLeft : 0;
-        const yOffset = vv ? vv.offsetTop : 0;
 
         // Width and horizontal position
-        const left = xOffset + Math.max(0, rect.left);
+        const left = Math.max(0, rect.left);
         const width = Math.min(viewportWidth - Math.max(0, rect.left), rect.width, viewportWidth);
-        this.dropdown.style.left = `${Math.max(0, left)}px`;
+        this.dropdown.style.left = `${left}px`;
         this.dropdown.style.width = `${Math.max(0, width)}px`;
 
         // Available space below input; cap height to fit
@@ -321,12 +319,12 @@ class AutoComplete {
         } catch (_) {}
 
         if (placeAbove) {
-            const top = yOffset + Math.max(0, rect.top - Math.min(aboveSpace, 300) - 4);
-            this.dropdown.style.top = `${Math.max(0, top)}px`;
+            const top = Math.max(0, rect.top - Math.min(aboveSpace, 300) - 4);
+            this.dropdown.style.top = `${top}px`;
             this.dropdown.style.maxHeight = `${Math.max(120, Math.min(300, aboveSpace))}px`;
         } else {
-            const top = yOffset + Math.max(0, rect.bottom + 4);
-            this.dropdown.style.top = `${Math.max(0, top)}px`;
+            const top = Math.max(0, rect.bottom + 4);
+            this.dropdown.style.top = `${top}px`;
             this.dropdown.style.maxHeight = `${maxH}px`;
         }
 

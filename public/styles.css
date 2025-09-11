@@ -110,7 +110,7 @@ header {
     min-width: 0;
 }
 
-header, .header-inner { overflow-x: hidden; }
+header, .header-inner { overflow-x: visible; }
 
 @media (max-width: 400px) {
     .header-inner h1 { font-size: 1.25rem; }
