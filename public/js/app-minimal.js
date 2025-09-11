@@ -44,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
     : (isGitHubPages ? './lineup.json' : '/api/lineup');
 
   let allShows = [];
+  let autoComplete = null;
   let availableDates = [];
 
   // Normalize venue/location string to a stable key (e.g., "Fat Black Pussy Cat" => "fatblackpussycat")
@@ -367,6 +368,21 @@ document.addEventListener('DOMContentLoaded', () => {
     return fetch(url, { ...opts, signal: c.signal }).finally(() => clearTimeout(t));
   };
 
+  // Initialize autocomplete if available
+  try {
+    if (typeof AutoComplete !== 'undefined' && searchInput) {
+      autoComplete = new AutoComplete(searchInput, () => {
+        // selection triggers input event inside AutoComplete; render is bound to input
+      }, {
+        minLength: 2,
+        maxSuggestions: 8,
+        debounceDelay: 150
+      });
+    }
+  } catch (_) {
+    // Non-fatal if autocomplete is unavailable
+  }
+
   const load = async () => {
     try {
       errorEl.hidden = true;
@@ -400,6 +416,8 @@ document.addEventListener('DOMContentLoaded', () => {
       populateDates(allShows);
       render();
       hideSkeleton();
+      // Provide shows to autocomplete
+      try { if (autoComplete) autoComplete.updateShows(allShows); } catch {}
       if (headerEl && mainEl) {
         mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
       }

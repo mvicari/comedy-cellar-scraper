@@ -43,6 +43,10 @@ body {
 
 html { max-width: 100%; overflow-x: hidden; }
 
+.header-inner .header-controls {
+    position: relative;
+}
+
 .app {
     min-height: 100vh;
     display: flex;

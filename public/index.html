@@ -11,7 +11,13 @@
     <link rel="stylesheet" href="styles.css?v=1.0.4" />
   </head>
   <body class="minimal">
-    <!-- GitHub Pages build now serves static lineup.json; no API base needed -->
+    <script>
+      // If running on GitHub Pages, you can still use the live API by setting __API_BASE__.
+      // Leave this as-is or update to your Railway/Render/Fly URL.
+      if (location.hostname.endsWith('github.io')) {
+        window.__API_BASE__ = window.__API_BASE__ || 'https://ccscraper.up.railway.app';
+      }
+    </script>
     <header>
       <div class="header-inner">
         <h1>Comedy Cellar NYC</h1>
@@ -40,7 +46,8 @@
         ☕ Buy me a coffee
       </a>
     </footer>
-    <script src="js/app-minimal.js?v=1.0.5"></script>
+    <script src="js/utils/AutoComplete.js?v=1.0.0"></script>
+    <script src="js/app-minimal.js?v=1.0.6"></script>
   </body>
   </html>
 
