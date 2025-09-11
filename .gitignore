@@ -128,3 +128,5 @@ nul
 # Local analysis artifacts (do not commit)
 functions.js
 getShow.js
+
+mvicari-comedy-cellar-scraper/
