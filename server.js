@@ -86,6 +86,8 @@ const lineupCache = {
     lastUpdated: null,
     cacheTimeSeconds: config.cache.timeSeconds || 300 // Using config value with fallback
 };
+// Toggle API enrichment to reduce request load if needed
+const ENABLE_API_ENRICH = process.env.API_ENRICH !== 'false';
 // WebSocket server - will be attached to the HTTP server
 let wss;
 const connectedClients = new Set();
@@ -322,9 +324,9 @@ app.get('/api/lineup', async (req, res) => {
             logger.info('Fetching comprehensive data via web scraping...');
             const webData = await scrapeLineupData();
 
-            // Fetch API data for ALL dates that have shows
+            // Fetch API data for ALL dates that have shows (optional)
             let apiData = null;
-            if (webData && webData.shows && webData.shows.length > 0) {
+            if (ENABLE_API_ENRICH && webData && webData.shows && webData.shows.length > 0) {
                 logger.info('Fetching API data for ALL dates with shows...');
                 apiData = await fetchAPIDataForAllDates(webData);
             }
@@ -476,9 +478,9 @@ cron.schedule(cronSchedule, async () => {
     // Get web scraped data for comprehensive coverage
     const webData = await scrapeLineupData();
 
-    // Fetch API data for ALL dates that have shows
+    // Fetch API data for ALL dates that have shows (optional)
     let apiData = null;
-    if (webData && webData.shows && webData.shows.length > 0) {
+    if (ENABLE_API_ENRICH && webData && webData.shows && webData.shows.length > 0) {
         logger.info('Scheduled refresh: Fetching API data for ALL dates with shows...');
         apiData = await fetchAPIDataForAllDates(webData);
     }
@@ -549,9 +551,9 @@ const server = app.listen(PORT, () => {
             // Get web scraped data for comprehensive coverage
             const webData = await scrapeLineupData();
 
-            // Fetch API data for ALL dates that have shows
+            // Fetch API data for ALL dates that have shows (optional)
             let apiData = null;
-            if (webData && webData.shows && webData.shows.length > 0) {
+            if (ENABLE_API_ENRICH && webData && webData.shows && webData.shows.length > 0) {
                 logger.info('Initial fetch: Getting API data for ALL dates with shows...');
                 apiData = await fetchAPIDataForAllDates(webData);
             }
