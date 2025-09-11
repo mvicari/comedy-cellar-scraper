@@ -1,0 +1,30 @@
+/*
+ * Build static lineup JSON for GitHub Pages.
+ * Runs the comprehensive scraper and writes public/lineup.json
+ */
+const fs = require('fs');
+const path = require('path');
+
+(async () => {
+  try {
+    const daysAhead = Number(process.env.DAYS_AHEAD || 30);
+    const outFile = path.join(__dirname, '..', 'public', 'lineup.json');
+    const Scraper = require('../comprehensive-scraper');
+    const scraper = new Scraper();
+    const data = await scraper.scrapeAllUpcomingShows(daysAhead);
+    if (!data || !Array.isArray(data.shows)) throw new Error('No data from scraper');
+    fs.writeFileSync(outFile, JSON.stringify({
+      shows: data.shows,
+      totalShows: data.totalShows || data.shows.length,
+      lastUpdated: data.lastUpdated || new Date().toISOString()
+    }, null, 2));
+    console.log(`Wrote ${outFile} with ${data.shows.length} shows`);
+  } catch (err) {
+    console.error('Failed to build lineup:', err.message);
+    // Write an empty placeholder so the site still deploys
+    const outFile = path.join(__dirname, '..', 'public', 'lineup.json');
+    fs.writeFileSync(outFile, JSON.stringify({ shows: [], totalShows: 0, lastUpdated: null }, null, 2));
+    process.exitCode = 1;
+  }
+})();
+

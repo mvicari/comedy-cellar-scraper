@@ -38,7 +38,8 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const lastUpdatedEl = document.getElementById('last-updated');
   const API_BASE = (typeof window !== 'undefined' && window.__API_BASE__) ? window.__API_BASE__ : '';
-  const apiUrl = (path) => `${API_BASE}${path}`;
+  const isGitHubPages = location.hostname.endsWith('github.io');
+  const LINEUP_URL = isGitHubPages || !API_BASE ? './lineup.json' : `${API_BASE}/api/lineup`;
 
   let allShows = [];
   let availableDates = [];
@@ -363,7 +364,7 @@ document.addEventListener('DOMContentLoaded', () => {
       errorEl.hidden = true;
       showSkeleton();
       // Fetch all shows and filter client-side to only available dates
-      const res = await fetch(apiUrl(`/api/lineup`));
+      const res = await fetch(LINEUP_URL, { cache: 'no-cache' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       allShows = data.shows || [];

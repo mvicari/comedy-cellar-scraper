@@ -3,6 +3,8 @@ name: Deploy static site to GitHub Pages
 on:
   push:
     branches: [ main ]
+  schedule:
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +22,29 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm ci
+      - name: Build static lineup JSON
+        run: node scripts/build-lineup.js
+      - name: Inject asset version (commit SHA)
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="${GITHUB_SHA}"
+          for f in public/index.html public/index_full.html; do
+            if [[ -f "$f" ]]; then
+              # styles.css -> styles.css?v=<sha>
+              sed -E -i 's|(href="styles.css)(\?v=[^"]*)?(")|\1?v='"$V"'\3|g' "$f"
+              # js/app-minimal.js -> js/app-minimal.js?v=<sha>
+              sed -E -i 's|(src="js/app-minimal.js)(\?v=[^"]*)?(")|\1?v='"$V"'\3|g' "$f"
+              # manifest.json -> manifest.json?v=<sha>
+              sed -E -i 's|(href="manifest.json)(\?v=[^"]*)?(")|\1?v='"$V"'\3|g' "$f"
+            fi
+          done
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
@@ -36,4 +61,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-

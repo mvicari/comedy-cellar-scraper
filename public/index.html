@@ -11,12 +11,7 @@
     <link rel="stylesheet" href="styles.css?v=1.0.4" />
   </head>
   <body class="minimal">
-    <script>
-      // If running on GitHub Pages (project site), point frontend to backend API
-      if (location.hostname.endsWith('github.io')) {
-        window.__API_BASE__ = 'https://ccscraper.up.railway.app';
-      }
-    </script>
+    <!-- GitHub Pages build now serves static lineup.json; no API base needed -->
     <header>
       <div class="header-inner">
         <h1>Comedy Cellar NYC</h1>
