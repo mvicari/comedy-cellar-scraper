@@ -41,7 +41,7 @@ body {
     overflow-x: hidden;
 }
 
-html { max-width: 100%; overflow-x: hidden; }
+html { max-width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
 
 /* Prevent iOS Safari auto-zoom on inputs (requires >=16px) */
 @media (max-width: 768px) {
@@ -50,6 +50,11 @@ html { max-width: 100%; overflow-x: hidden; }
     .header-controls textarea {
         font-size: 16px;
     }
+}
+
+/* Strengthen iOS no-zoom for the specific search input */
+@media (max-width: 768px) {
+    body.minimal #filter-search { font-size: 16px !important; }
 }
 
 .header-inner .header-controls {

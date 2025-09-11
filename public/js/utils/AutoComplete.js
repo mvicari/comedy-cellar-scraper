@@ -29,9 +29,12 @@ class AutoComplete {
         this.dropdown = document.createElement('div');
         this.dropdown.className = 'autocomplete-dropdown';
         this.dropdown.style.display = 'none';
-        
-        // Insert after the search input
-        this.searchInput.parentNode.insertBefore(this.dropdown, this.searchInput.nextSibling);
+        this.dropdown.style.position = 'fixed';
+        this.dropdown.style.zIndex = '10000';
+        this.dropdown.style.maxWidth = '100vw';
+
+        // Render dropdown at the document level to avoid clipping under headers/overflow
+        document.body.appendChild(this.dropdown);
     }
 
     /**
@@ -64,6 +67,15 @@ class AutoComplete {
         this.dropdown.addEventListener('click', (e) => {
             e.stopPropagation();
         });
+
+        // Keep dropdown aligned on scroll/resize/viewport changes
+        this._reposition = () => this.positionDropdown();
+        window.addEventListener('scroll', this._reposition, true);
+        window.addEventListener('resize', this._reposition, true);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', this._reposition);
+            window.visualViewport.addEventListener('scroll', this._reposition);
+        }
     }
 
     /**
@@ -265,6 +277,60 @@ class AutoComplete {
         });
 
         this.selectedIndex = -1;
+
+        // After rendering, position the dropdown under the input and fit it to viewport
+        this.positionDropdown(true);
+    }
+
+    /**
+     * Position dropdown relative to the input and within the visual viewport
+     */
+    positionDropdown(forceShowMeasure = false) {
+        if (!this.dropdown || !this.searchInput) return;
+        const rect = this.searchInput.getBoundingClientRect();
+        const vv = window.visualViewport;
+        const viewportHeight = vv ? vv.height : window.innerHeight;
+        const viewportWidth = vv ? vv.width : window.innerWidth;
+
+        // Width and horizontal position
+        const left = Math.max(0, rect.left);
+        const width = Math.min(viewportWidth - left, rect.width);
+        this.dropdown.style.left = `${left}px`;
+        this.dropdown.style.width = `${Math.max(0, width)}px`;
+
+        // Available space below input; cap height to fit
+        const belowSpace = Math.max(0, viewportHeight - rect.bottom - 6);
+        const maxH = Math.max(120, Math.min(300, Math.floor(belowSpace)));
+
+        // If measuring for the first time and currently hidden, make it invisible but measurable
+        const wasHidden = this.dropdown.style.display === 'none';
+        if (forceShowMeasure && wasHidden) {
+            this.dropdown.style.visibility = 'hidden';
+            this.dropdown.style.display = 'block';
+        }
+
+        // If not enough space below and more space above, flip above the input
+        const aboveSpace = Math.max(0, rect.top - 6);
+        let placeAbove = false;
+        try {
+            const desired = this.dropdown.offsetHeight || 200;
+            if (belowSpace < 140 && aboveSpace > belowSpace) placeAbove = true;
+        } catch (_) {}
+
+        if (placeAbove) {
+            const top = Math.max(0, rect.top - Math.min(aboveSpace, 300) - 4);
+            this.dropdown.style.top = `${top}px`;
+            this.dropdown.style.maxHeight = `${Math.max(120, Math.min(300, aboveSpace))}px`;
+        } else {
+            const top = Math.max(0, rect.bottom + 4);
+            this.dropdown.style.top = `${top}px`;
+            this.dropdown.style.maxHeight = `${maxH}px`;
+        }
+
+        if (forceShowMeasure && wasHidden) {
+            this.dropdown.style.visibility = '';
+            this.dropdown.style.display = 'block';
+        }
     }
 
     /**
@@ -315,6 +381,7 @@ class AutoComplete {
      * Show dropdown
      */
     show() {
+        this.positionDropdown(true);
         this.dropdown.style.display = 'block';
         this.isVisible = true;
     }
@@ -351,5 +418,13 @@ class AutoComplete {
             this.dropdown.parentNode.removeChild(this.dropdown);
         }
         clearTimeout(this.debounceTimer);
+        if (this._reposition) {
+            window.removeEventListener('scroll', this._reposition, true);
+            window.removeEventListener('resize', this._reposition, true);
+            if (window.visualViewport) {
+                window.visualViewport.removeEventListener('resize', this._reposition);
+                window.visualViewport.removeEventListener('scroll', this._reposition);
+            }
+        }
     }
 }
