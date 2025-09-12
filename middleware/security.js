@@ -29,4 +29,3 @@ function setupSecurity(app) {
 }
 
 module.exports = { setupSecurity };
-

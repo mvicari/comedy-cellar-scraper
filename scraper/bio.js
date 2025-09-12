@@ -76,7 +76,7 @@ function extractTextBio($content, comedianName) {
     const nameIndex = allText.indexOf(comedianName);
     if (nameIndex === -1) return bioData;
     let afterName = allText.substring(nameIndex + comedianName.length).trim();
-    afterName = afterName.replace(/^[\s,\.\-:;]*/, '');
+    afterName = afterName.replace(/^[\s,.\-:;]*/, '');
     afterName = afterName.split('\n')[0];
     afterName = afterName.split('.')[0];
     if (afterName && afterName.length > 10) {
@@ -171,4 +171,3 @@ module.exports = {
     extractWebsite,
     extractSocialMedia
 };
-

@@ -78,7 +78,6 @@ class SchedulerService {
                     };
                     this.wsServer.broadcastLineupUpdate(lineupData);
                 }
-
             } catch (error) {
                 console.error('❌ Scheduled data refresh failed:', error);
 
@@ -115,7 +114,6 @@ class SchedulerService {
                 this.cleanupLogs();
 
                 console.log('✅ Cache cleanup completed');
-
             } catch (error) {
                 console.error('❌ Cache cleanup failed:', error);
             }
@@ -141,7 +139,6 @@ class SchedulerService {
                 } else {
                     console.log('💚 Health check passed');
                 }
-
             } catch (error) {
                 console.error('❌ Health check error:', error);
             }
@@ -222,7 +219,7 @@ class SchedulerService {
 
             const result = {
                 success: true,
-                duration: duration,
+                duration,
                 lastUpdated: this.scraper.lastUpdated,
                 showsCount: this.scraper.getAllShows().length
             };
@@ -240,7 +237,6 @@ class SchedulerService {
             }
 
             return result;
-
         } catch (error) {
             console.error('❌ Manual refresh failed:', error);
             throw error;
@@ -266,4 +262,3 @@ class SchedulerService {
 }
 
 module.exports = SchedulerService;
-

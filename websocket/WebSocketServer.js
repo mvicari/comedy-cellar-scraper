@@ -44,7 +44,7 @@ class WebSocketServer {
         const clientId = this.generateClientId();
         const client = {
             id: clientId,
-            ws: ws,
+            ws,
             ip: req.socket.remoteAddress,
             connectedAt: new Date(),
             lastPing: Date.now(),
@@ -63,7 +63,7 @@ class WebSocketServer {
         // Send welcome message
         this.sendToClient(client, {
             type: 'connected',
-            clientId: clientId,
+            clientId,
             timestamp: new Date().toISOString()
         });
     }
@@ -78,20 +78,20 @@ class WebSocketServer {
             const message = JSON.parse(data.toString());
 
             switch (message.type) {
-                case 'ping':
-                    this.handlePing(client);
-                    break;
+            case 'ping':
+                this.handlePing(client);
+                break;
 
-                case 'subscribe':
-                    this.handleSubscribe(client, message);
-                    break;
+            case 'subscribe':
+                this.handleSubscribe(client, message);
+                break;
 
-                case 'unsubscribe':
-                    this.handleUnsubscribe(client, message);
-                    break;
+            case 'unsubscribe':
+                this.handleUnsubscribe(client, message);
+                break;
 
-                default:
-                    console.log(`Unknown message type: ${message.type} from ${client.id}`);
+            default:
+                console.log(`Unknown message type: ${message.type} from ${client.id}`);
             }
         } catch (error) {
             console.error(`Error parsing message from ${client.id}:`, error);
@@ -232,7 +232,7 @@ class WebSocketServer {
     broadcastNewShow(show) {
         this.broadcast({
             type: 'newShow',
-            show: show,
+            show,
             timestamp: new Date().toISOString()
         });
     }
@@ -244,7 +244,7 @@ class WebSocketServer {
     broadcastShowCancelled(show) {
         this.broadcast({
             type: 'showCancelled',
-            show: show,
+            show,
             timestamp: new Date().toISOString()
         });
     }
@@ -308,4 +308,3 @@ class WebSocketServer {
 }
 
 module.exports = WebSocketServer;
-
