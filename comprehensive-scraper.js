@@ -126,9 +126,12 @@ class ComprehensiveComedyCellarScraper {
                 if (show.date === currentDateNY) {
                     const showTime = convertTo24Hour(show.time);
                     if (showTime) {
-                        if (showTime < '06:00:00') {
-                            logger.debug(`Keeping late show ${show.time} (${showTime}) as future show`);
-                            return true;
+                        const isLateShow = showTime < '06:00:00';
+                        if (isLateShow) {
+                            if (currentTimeNY < '06:00:00' && showTime > currentTimeNY) {
+                                logger.debug(`Keeping late show ${show.time} (${showTime}) as future show`);
+                                return true;
+                            }
                         } else if (showTime > currentTimeNY) {
                             return true;
                         }

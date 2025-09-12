@@ -115,4 +115,3 @@ describe('Show Model', () => {
         expect(show.id).toBe('2025-01-15-800 PM-macdougal street');
     });
 });
-
