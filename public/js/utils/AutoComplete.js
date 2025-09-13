@@ -67,14 +67,10 @@ class AutoComplete {
     createClearButton() {
         if (!this.searchInput) return;
 
-        // Ensure the input is wrapped in its own positioned container so the clear
+        // Ensure the input is wrapped in a positioned container so the clear
         // button can be absolutely positioned regardless of the parent's layout.
         let container = this.searchInput.parentElement;
-        if (
-            !container ||
-            getComputedStyle(container).position === 'static' ||
-            !container.classList.contains('search-group')
-        ) {
+        if (!container || getComputedStyle(container).position === 'static') {
             const wrapper = document.createElement('div');
             wrapper.style.position = 'relative';
             wrapper.style.display = 'inline-block';
@@ -92,13 +88,16 @@ class AutoComplete {
         this.clearButton.textContent = '×';
         this.clearButton.style.display = 'none';
         try {
-            const pr = parseFloat(getComputedStyle(this.searchInput).paddingRight) || 0;
-            this.searchInput.style.paddingRight = `${pr + CLEAR_BUTTON_PADDING}px`;
-        } catch (_) {}
+            this._basePaddingRight =
+                parseFloat(getComputedStyle(this.searchInput).paddingRight) || 0;
+        } catch (_) {
+            this._basePaddingRight = 0;
+        }
         this.clearButton.addEventListener('click', () => {
             this.searchInput.value = '';
             this.clear();
             this.clearButton.style.display = 'none';
+            this.searchInput.style.paddingRight = `${this._basePaddingRight}px`;
             this.searchInput.focus();
             // Trigger input event so external listeners update
             this.searchInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -115,7 +114,15 @@ class AutoComplete {
         this.searchInput.addEventListener('input', (e) => {
             this.handleInput(e.target.value);
             if (this.clearButton) {
-                this.clearButton.style.display = e.target.value ? 'block' : 'none';
+                if (e.target.value) {
+                    this.clearButton.style.display = 'block';
+                    this.searchInput.style.paddingRight = `${
+                        this._basePaddingRight + CLEAR_BUTTON_PADDING
+                    }px`;
+                } else {
+                    this.clearButton.style.display = 'none';
+                    this.searchInput.style.paddingRight = `${this._basePaddingRight}px`;
+                }
             }
         });
 
