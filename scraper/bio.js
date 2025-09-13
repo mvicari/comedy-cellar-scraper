@@ -97,7 +97,12 @@ function extractHtmlBio($, $content, comedianName) {
         const href = $link.attr('href');
         if (href && href !== '#' && href !== 'http://') {
             if (isWebsiteLink(href)) bioData.website = href;
-            else if (isSocialMediaLink(href)) bioData.socialMedia.push({ platform: getSocialPlatform(href), url: href });
+            else if (isSocialMediaLink(href)) {
+                bioData.socialMedia.push({
+                    platform: getSocialPlatform(href),
+                    url: href
+                });
+            }
         }
     });
 
