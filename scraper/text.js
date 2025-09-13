@@ -16,7 +16,14 @@ function isWebsiteLink(url) {
 }
 
 function isSocialMediaLink(url) {
-    const socialPatterns = [/twitter\.com/i, /facebook\.com/i, /instagram\.com/i, /youtube\.com/i, /tiktok\.com/i, /linkedin\.com/i];
+    const socialPatterns = [
+        /twitter\.com/i,
+        /facebook\.com/i,
+        /instagram\.com/i,
+        /youtube\.com/i,
+        /tiktok\.com/i,
+        /linkedin\.com/i
+    ];
     return socialPatterns.some(pattern => pattern.test(url));
 }
 
@@ -32,7 +39,12 @@ function getSocialPlatform(url) {
 
 function extractCredits(text) {
     const credits = [];
-    const creditPatterns = [/appeared on ([^,]+)/gi, /featured in ([^,]+)/gi, /starred in ([^,]+)/gi, /performed on ([^,]+)/gi];
+    const creditPatterns = [
+        /appeared on ([^,]+)/gi,
+        /featured in ([^,]+)/gi,
+        /starred in ([^,]+)/gi,
+        /performed on ([^,]+)/gi
+    ];
     for (const pattern of creditPatterns) {
         const matches = text.match(pattern);
         if (matches) credits.push(...matches);

@@ -26,9 +26,9 @@ module.exports = {
             argsIgnorePattern: '^_',
             varsIgnorePattern: '^_'
         }],
-        // Warn on console.log
+        // Allow console usage
         'no-console': ['warn', {
-            allow: ['warn', 'error', 'info', 'debug']
+            allow: ['warn', 'error', 'info', 'debug', 'log']
         }],
         // Max line length
         'max-len': ['warn', {

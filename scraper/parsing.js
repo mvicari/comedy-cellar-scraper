@@ -110,7 +110,13 @@ function parseShowFromStructure($, $header, $lineup, date) {
             venueCode = 'villageunderground';
         }
 
-        const showTitlePatterns = [/an hour with/i, /residencies/i, /upcoming one-offs/i, /streaming on/i, /mint comedy/i];
+        const showTitlePatterns = [
+            /an hour with/i,
+            /residencies/i,
+            /upcoming one-offs/i,
+            /streaming on/i,
+            /mint comedy/i
+        ];
         if (showTitlePatterns.some((p) => p.test(headerText))) {
             venue = 'Comedy Cellar (MacDougal St)';
             venueCode = 'macdougal';
