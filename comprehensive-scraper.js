@@ -134,23 +134,67 @@ class ComprehensiveComedyCellarScraper {
 
             logger.debug(`Current NY date: ${currentDateNY}, time: ${currentTimeNY}`);
 
-            // Filter out shows that have already passed
+            // Filter out shows that have already passed - improved late show handling
             const futureShows = uniqueShows.filter((show) => {
-                if (show.date > currentDateNY) return true;
+                const showTime = convertTo24Hour(show.time);
+                
+                // Log each show being evaluated for debugging
+                logger.debug(`Evaluating show: ${show.date} ${show.time} (${showTime}) - displayDate: ${show.displayDate}`);
+                
+                // If show date is in the future, always include it
+                if (show.date > currentDateNY) {
+                    logger.debug(`Future show kept: ${show.date} ${show.time}`);
+                    return true;
+                }
+                
+                // For shows on current date, check time
                 if (show.date === currentDateNY) {
-                    const showTime = convertTo24Hour(show.time);
                     if (showTime) {
                         const isLateShow = showTime < '06:00:00';
                         if (isLateShow) {
+                            // Keep late shows if we're still in the early morning hours
                             if (currentTimeNY < '06:00:00' && showTime > currentTimeNY) {
                                 logger.debug(`Keeping late show ${show.time} (${showTime}) as future show`);
                                 return true;
+                            } else {
+                                logger.debug(`Filtering out past late show: ${show.time} (${showTime})`);
                             }
                         } else if (showTime > currentTimeNY) {
+                            logger.debug(`Keeping future show today: ${show.time} (${showTime})`);
+                            return true;
+                        } else {
+                            logger.debug(`Filtering out past show: ${show.time} (${showTime})`);
+                        }
+                    }
+                }
+                
+                // Special handling for late shows (12am-6am) scheduled for today
+                // These shows have show.date === currentDateNY but may have displayDate = yesterday
+                if (show.date === currentDateNY) {
+                    const isLateShow = showTime && showTime < '06:00:00';
+                    if (isLateShow) {
+                        // Late shows scheduled for today are future shows if:
+                        // 1. We're before the show time (same day, early morning)
+                        // 2. We're after 6am (meaning the show is tonight/early tomorrow morning)
+                        
+                        if (currentTimeNY < '06:00:00') {
+                            // We're in early morning hours
+                            if (showTime > currentTimeNY) {
+                                logger.debug(`Keeping future late show (early morning): ${show.date} ${show.time} (${showTime})`);
+                                return true;
+                            } else {
+                                logger.debug(`Filtering out past late show (early morning): ${show.time} (${showTime})`);
+                                return false;
+                            }
+                        } else {
+                            // We're after 6am, so late shows scheduled for today are tonight's shows
+                            logger.debug(`Keeping late show scheduled for tonight: ${show.date} ${show.time} (${showTime})`);
                             return true;
                         }
                     }
                 }
+                
+                logger.debug(`Filtered out show: ${show.date} ${show.time}`);
                 return false;
             });
 

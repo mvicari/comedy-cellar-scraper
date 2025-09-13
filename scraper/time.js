@@ -43,6 +43,36 @@ function convertTo24Hour(time12h) {
 }
 
 /**
+ * Normalize show times by rounding minor minute variations to :00
+ * For example, "7:01 pm" becomes "7:00 pm" (common website display quirk)
+ */
+function normalizeShowTime(time) {
+    try {
+        if (!time || typeof time !== 'string') return time;
+        
+        const match = time.trim().match(/(\d{1,2}):(\d{2})\s*([ap]m)/i);
+        if (!match) return time; // Return unchanged if no minutes found
+        
+        const hours = match[1];
+        const minutes = parseInt(match[2], 10);
+        const ampm = match[3];
+        
+        // Normalize minor minute variations (01-04 minutes) to :00
+        // This handles common website quirks where shows listed as 7:01pm are actually 7:00pm shows
+        if (minutes > 0 && minutes <= 4) {
+            const normalized = `${hours}:00 ${ampm}`;
+            logger.debug(`Normalized show time: "${time}" -> "${normalized}"`);
+            return normalized;
+        }
+        
+        return time; // Return unchanged for other minute values
+    } catch (error) {
+        logger.warn(`Error normalizing time '${time}': ${error.message}`);
+        return time;
+    }
+}
+
+/**
  * Whether a 12h time is after midnight (00:00–05:59)
  */
 function isAfterMidnight(time12h) {
@@ -91,5 +121,6 @@ function compareShowTimes(timeA, timeB) {
 module.exports = {
     convertTo24Hour,
     isAfterMidnight,
-    compareShowTimes
+    compareShowTimes,
+    normalizeShowTime
 };

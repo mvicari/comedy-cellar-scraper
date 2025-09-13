@@ -1,6 +1,6 @@
 // HTML parsing and show extraction helpers
 const { extractComedianBio } = require('./bio');
-const { convertTo24Hour } = require('./time');
+const { convertTo24Hour, normalizeShowTime } = require('./time');
 
 let logger;
 try {
@@ -45,10 +45,27 @@ function extractShowsFromHtml($, date, _venueCode) {
 function parseShowFromStructure($, $header, $lineup, date) {
     try {
         const headerText = $header.text();
+        logger.debug(`Parsing header text: "${headerText}"`);
+        
         const timeMatch = headerText.match(/(\d{1,2}(?::\d{2})?\s*[ap]m)/i);
-        if (!timeMatch) return null;
+        if (!timeMatch) {
+            logger.debug(`No time match found in header: "${headerText}"`);
+            return null;
+        }
+        
         let time = timeMatch[1];
-        if (!time.includes(':')) time = time.replace(/(\d{1,2})\s*([ap]m)/i, '$1:00 $2');
+        logger.debug(`Raw extracted time: "${time}"`);
+        
+        // Add :00 for times without minutes (e.g., "7pm" -> "7:00 pm")
+        if (!time.includes(':')) {
+            time = time.replace(/(\d{1,2})\s*([ap]m)/i, '$1:00 $2');
+            logger.debug(`Added minutes to time: "${time}"`);
+        }
+        
+        // Normalize minute variations (e.g., "7:01 pm" -> "7:00 pm")
+        time = normalizeShowTime(time);
+        logger.debug(`Final normalized time: "${time}"`);
+        
 
         const showDate = date; // keep original
 
