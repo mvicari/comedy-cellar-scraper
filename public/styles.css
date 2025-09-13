@@ -1042,6 +1042,22 @@ header, .header-inner { overflow-x: visible; }
     color: var(--text-muted);
 }
 
+/* Clear button inside search inputs */
+.search-clear-btn {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    display: none;
+}
+
 /* AutoComplete Dropdown Styles */
 .autocomplete-dropdown {
     position: absolute;
