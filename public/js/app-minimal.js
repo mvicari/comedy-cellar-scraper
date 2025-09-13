@@ -84,15 +84,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // Friendly label for known keys
   const friendlyVenueLabel = (key, fallback = '') => {
     const map = {
-      // MacDougal Street aliases
-      macdougal: 'MacDougal Street',
-      macdougalst: 'MacDougal Street',
-      macdougalstreet: 'MacDougal Street',
-      comedycellar: 'MacDougal Street',
-      thecomedycellar: 'MacDougal Street',
-      cellarmacdougal: 'MacDougal Street',
-      ccmacdougal: 'MacDougal Street',
-      comedycellarmacdougal: 'MacDougal Street',
+      // MacDougal Street aliases - use proper venue name
+      macdougal: 'Comedy Cellar (MacDougal St)',
+      macdougalst: 'Comedy Cellar (MacDougal St)',
+      macdougalstreet: 'Comedy Cellar (MacDougal St)',
+      comedycellar: 'Comedy Cellar (MacDougal St)',
+      thecomedycellar: 'Comedy Cellar (MacDougal St)',
+      cellarmacdougal: 'Comedy Cellar (MacDougal St)',
+      ccmacdougal: 'Comedy Cellar (MacDougal St)',
+      comedycellarmacdougal: 'Comedy Cellar (MacDougal St)',
+      comedycellarmacdougalst: 'Comedy Cellar (MacDougal St)',
 
       // Village Underground aliases
       villageunderground: 'Village Underground',
@@ -407,16 +408,34 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
     } catch (_) { /* fall back to deriving from shows */ }
-    const map = new Map();
-    shows.forEach(s => {
-      const kv = venueKey(s.venue);
-      const kl = venueKey(s.location);
-      if (kv) map.set(kv, friendlyVenueLabel(kv, s.venue));
-      if (kl) map.set(kl, friendlyVenueLabel(kl, s.location));
+    
+    // Extract unique locations from shows (using location field only to avoid duplicates)
+    const locationMap = new Map();
+    shows.forEach(show => {
+      if (show.location && show.location.trim()) {
+        // Normalize location to base venue (remove room specifiers)
+        let baseLocation = show.location.trim();
+        
+        // Group room variations under main venue
+        if (baseLocation.includes('Fat Black Pussy Cat')) {
+          baseLocation = 'Fat Black Pussy Cat';
+        } else if (baseLocation.includes('Comedy Cellar (MacDougal St)') || baseLocation.includes('MacDougal')) {
+          baseLocation = 'Comedy Cellar (MacDougal St)';
+        } else if (baseLocation.includes('Village Underground')) {
+          baseLocation = 'Village Underground';
+        }
+        
+        const locationKey = venueKey(baseLocation);
+        if (locationKey && !locationMap.has(locationKey)) {
+          locationMap.set(locationKey, baseLocation);
+        }
+      }
     });
+    
     const options = ['<option value="all">All locations</option>']
-      .concat([...map.entries()].sort((a, b) => a[1].localeCompare(b[1]))
-      .map(([k, label]) => `<option value="${k}">${label}</option>`));
+      .concat([...locationMap.entries()]
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .map(([key, label]) => `<option value="${key}">${label}</option>`));
     locationSelect.innerHTML = options.join('');
   };
 
