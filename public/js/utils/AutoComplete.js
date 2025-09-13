@@ -287,60 +287,34 @@ class AutoComplete {
             return;
         }
 
-        const suggestions = new Set();
+        const suggestions = new Map();
         const queryLower = query.toLowerCase();
 
-        // Search through comedians
+        // Search through comedians only
         this.shows.forEach(show => {
             if (show.comedians) {
                 show.comedians.forEach(comedian => {
                     const name = comedian.name || comedian;
                     if (name.toLowerCase().includes(queryLower)) {
-                        suggestions.add({
-                            text: name,
-                            type: 'comedian',
-                            category: 'Comedian',
-                            show: show
-                        });
+                        // Use comedian name as key to deduplicate
+                        if (!suggestions.has(name)) {
+                            suggestions.set(name, {
+                                text: name,
+                                type: 'comedian',
+                                category: 'Comedians',
+                                shows: [show]
+                            });
+                        } else {
+                            // Add this show to the existing comedian's shows
+                            suggestions.get(name).shows.push(show);
+                        }
                     }
-                });
-            }
-
-            // Search through venues using lineup-parity display label
-            const venueLabel = this.displayVenueForShow(show);
-            if (venueLabel && venueLabel.toLowerCase().includes(queryLower)) {
-                suggestions.add({
-                    text: venueLabel,
-                    type: 'venue',
-                    category: 'Venue',
-                    show: show
-                });
-            }
-
-            // Search through locations (normalize label, though venue suggestion above may cover most)
-            const locationLabel = friendlyVenueLabel(show.cityCode || venueKey(show.location), show.location);
-            if (locationLabel && locationLabel.toLowerCase().includes(queryLower)) {
-                suggestions.add({
-                    text: locationLabel,
-                    type: 'location',
-                    category: 'Location',
-                    show: show
-                });
-            }
-
-            // Search through show titles
-            if (show.showTitle && show.showTitle.toLowerCase().includes(queryLower)) {
-                suggestions.add({
-                    text: show.showTitle,
-                    type: 'show',
-                    category: 'Show',
-                    show: show
                 });
             }
         });
 
         // Convert to array and sort by relevance
-        this.suggestions = Array.from(suggestions)
+        this.suggestions = Array.from(suggestions.values())
             .sort((a, b) => {
                 // Prioritize exact matches
                 const aExact = a.text.toLowerCase().startsWith(queryLower);
@@ -348,7 +322,11 @@ class AutoComplete {
                 if (aExact && !bExact) return -1;
                 if (!aExact && bExact) return 1;
                 
-                // Then by length (shorter matches first)
+                // Then by number of shows (more shows first)
+                const showDiff = b.shows.length - a.shows.length;
+                if (showDiff !== 0) return showDiff;
+                
+                // Finally by name length (shorter matches first)
                 return a.text.length - b.text.length;
             })
             .slice(0, this.options.maxSuggestions);
@@ -471,19 +449,21 @@ class AutoComplete {
      * Get suggestion metadata
      */
     getSuggestionMeta(suggestion) {
-        const show = suggestion && suggestion.show ? suggestion.show : {};
-        const venueLabel = this.displayVenueForShow(show);
-        switch (suggestion.type) {
-            case 'comedian':
-                return `${venueLabel} • ${show.date}`;
-            case 'venue':
-            case 'location':
-                return `${show.date || ''} • ${show.time || ''}`.trim();
-            case 'show':
-                return `${venueLabel} • ${show.date}`;
-            default:
-                return '';
+        // For comedians, show the venues and dates they're performing
+        if (suggestion.type === 'comedian' && suggestion.shows) {
+            const showCount = suggestion.shows.length;
+            if (showCount === 1) {
+                const show = suggestion.shows[0];
+                const venueLabel = this.displayVenueForShow(show);
+                return `${venueLabel} • ${show.date || ''}`;
+            } else {
+                // Multiple shows - show count and first venue
+                const firstShow = suggestion.shows[0];
+                const venueLabel = this.displayVenueForShow(firstShow);
+                return `${showCount} shows • ${venueLabel} and others`;
+            }
         }
+        return '';
     }
 
     /**
@@ -496,7 +476,13 @@ class AutoComplete {
         this.suppressNext = true;
         
         if (this.onSelect) {
-            this.onSelect(suggestion);
+            // Pass the first show for now to maintain compatibility
+            // Could be enhanced to show all shows for the comedian
+            const modifiedSuggestion = {
+                ...suggestion,
+                show: suggestion.shows && suggestion.shows[0]
+            };
+            this.onSelect(modifiedSuggestion);
         }
 
         // Trigger input event to update search

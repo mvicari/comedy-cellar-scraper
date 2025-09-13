@@ -2342,10 +2342,10 @@ button:focus {
 }
 .minimal a { color: var(--accent); text-decoration: none; }
 .minimal a:hover { text-decoration: underline; }
-.minimal header { position: sticky; top: 0; left: 0; right: 0; z-index: 40; padding: 8px 0; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 1px 0 rgba(0,0,0,.05); }
+.minimal header { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 8px 0; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 2px 4px rgba(0,0,0,.1); }
 .header-inner { max-width: 960px; margin: 0 auto; padding: 0 10px; }
 .minimal h1 { margin: 0 0 8px 0; font-size: clamp(24px, 3.8vw, 36px); letter-spacing: -0.2px; line-height: 1.1; text-align: center; }
-.minimal main { padding-top: 0 !important; padding-bottom: 88px; }
+.minimal main { padding-bottom: 88px; }
 /* Controls always stack below title for simplicity */
 .header-controls { display: grid; gap: 8px; grid-template-columns: 1fr; }
 .header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
@@ -2424,7 +2424,7 @@ button:focus {
 
 /* Responsive: compact mobile layout */
 @media (max-width: 640px) {
-.minimal header { padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px; }
+.minimal header { padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px; position: fixed; }
   .header-inner { padding: 0 12px; display: grid; gap: 6px; }
   .minimal h1 { font-size: 16px; }
   .header-controls { gap: 6px; }

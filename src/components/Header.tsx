@@ -60,7 +60,7 @@ const Header: React.FC = () => (
               <input
                 type="text"
                 id="headerSearchFilter"
-                placeholder="Search comedians, venues..."
+                placeholder="Search comedians or show titles"
                 autoComplete="off"
               />
             </div>
@@ -112,7 +112,7 @@ const Header: React.FC = () => (
               <input
                 type="text"
                 id="mobileSearchFilter"
-                placeholder="Search comedians, venues..."
+                placeholder="Search comedians or show titles"
                 autoComplete="off"
               />
             </div>

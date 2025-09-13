@@ -451,29 +451,19 @@ document.addEventListener('DOMContentLoaded', () => {
   try {
     if (typeof AutoComplete !== 'undefined' && searchInput) {
       autoComplete = new AutoComplete(searchInput, (suggestion) => {
-        // Ensure the selected show is visible; set date and clear location filter
+        // When a comedian is selected, clear filters to show all their shows
         try {
-          const show = suggestion && suggestion.show;
-          if (show) {
-            const d = (show.displayDate || show.date || '');
-            if (d && dateSelect) {
-              dateSelect.value = d;
-              dateSelect.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            if (locationSelect) {
-              locationSelect.value = 'all';
-            }
-            const sid = makeShowId(show);
-            if (sid) pendingScrollToShowId = `show-${sid}`;
-            // On small screens, dismiss keyboard if we're navigating/scrolling to a show
-            try {
-              if (window.innerWidth < 768 && sid) {
-                searchInput.blur();
-              }
-            } catch (_) {}
+          // Clear date and location filters to show all shows for this comedian
+          if (dateSelect) {
+            dateSelect.value = '';
           }
+          if (locationSelect) {
+            locationSelect.value = 'all';
+          }
+          // The search input already contains the comedian name from selectSuggestion
+          // Just need to trigger render to apply the search
         } catch (_) {}
-        // Render immediately so we can scroll to the show
+        // Render immediately to show all shows for this comedian
         try { render(); } catch (_) {}
       }, {
         minLength: 2,
