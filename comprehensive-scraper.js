@@ -62,14 +62,31 @@ class ComprehensiveComedyCellarScraper {
             logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
 
             const allShows = [];
+
+            // Always generate dates using New York time to avoid UTC rollover issues
+            const timeZone = 'America/New_York';
+            const dateFormatter = new Intl.DateTimeFormat('en-CA', {
+                timeZone,
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            });
+            const timeFormatter = new Intl.DateTimeFormat('en-US', {
+                timeZone,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
             const today = new Date();
 
             // Generate date range starting from today, include an extra day for late shows
             const dates = [];
             for (let i = 0; i < daysAhead + 1; i++) {
                 const date = new Date(today);
-                date.setDate(today.getDate() + i);
-                dates.push(date.toISOString().split('T')[0]);
+                // increment using UTC to ensure consistent 24h steps
+                date.setUTCDate(date.getUTCDate() + i);
+                dates.push(dateFormatter.format(date));
             }
 
             // Build task list for all venue/date combinations
@@ -111,9 +128,6 @@ class ComprehensiveComedyCellarScraper {
 
             // Get current date and time in New York
             const now = new Date();
-            const timeZone = 'America/New_York';
-            const dateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
-            const timeFormatter = new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
             const currentDateNY = dateFormatter.format(now);
             const currentTimeNY = timeFormatter.format(now);
