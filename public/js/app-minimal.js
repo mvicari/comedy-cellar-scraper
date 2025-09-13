@@ -564,6 +564,14 @@ document.addEventListener('DOMContentLoaded', () => {
   tooltip.className = 'tooltip hidden';
   document.body.appendChild(tooltip);
   let tooltipVisible = false;
+  let currentComedian = null;
+  let isTouch = false;
+  
+  // Detect if this is a touch device
+  const isTouchDevice = () => {
+    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  };
+  
   const showTip = (text, x, y) => {
     tooltip.textContent = text;
     tooltip.classList.remove('hidden');
@@ -579,28 +587,68 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     tooltipVisible = true;
   };
-  const hideTip = () => { tooltip.classList.add('hidden'); tooltipVisible = false; };
+  const hideTip = () => { 
+    tooltip.classList.add('hidden'); 
+    tooltipVisible = false;
+    currentComedian = null;
+  };
 
-  document.addEventListener('mouseover', (e) => {
+  // Handle touch events to prevent mouse events from interfering
+  document.addEventListener('touchstart', (e) => {
+    isTouch = true;
     const el = e.target.closest('.comedian');
     if (el && el.dataset.bio) {
-      showTip(el.dataset.bio, e.clientX, e.clientY);
+      e.preventDefault(); // Prevent mouse events from firing
+      if (currentComedian === el && tooltipVisible) {
+        hideTip();
+      } else {
+        currentComedian = el;
+        const rect = el.getBoundingClientRect();
+        showTip(el.dataset.bio, rect.left + rect.width / 2, rect.top);
+      }
     } else if (tooltipVisible) {
       hideTip();
     }
   });
-  document.addEventListener('mousemove', (e) => {
-    if (!tooltipVisible) return;
-    tooltip.style.left = (e.clientX + 8) + 'px';
-    tooltip.style.top = (e.clientY + 8) + 'px';
-  });
+
+  // Only handle mouse events on non-touch devices
+  if (!isTouchDevice()) {
+    document.addEventListener('mouseover', (e) => {
+      if (isTouch) return; // Skip if touch was detected
+      const el = e.target.closest('.comedian');
+      if (el && el.dataset.bio) {
+        currentComedian = el;
+        showTip(el.dataset.bio, e.clientX, e.clientY);
+      } else if (tooltipVisible) {
+        hideTip();
+      }
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (isTouch || !tooltipVisible) return;
+      tooltip.style.left = (e.clientX + 8) + 'px';
+      tooltip.style.top = (e.clientY + 8) + 'px';
+    });
+  }
+  
+  // Fallback click handler for non-touch devices or if touch events aren't working
   document.addEventListener('click', (e) => {
+    if (isTouch) return; // Skip on touch devices since we handle touchstart
     const el = e.target.closest('.comedian');
     if (el && el.dataset.bio) {
-      if (tooltipVisible) hideTip(); else showTip(el.dataset.bio, e.clientX || el.getBoundingClientRect().x, e.clientY || el.getBoundingClientRect().y);
+      if (currentComedian === el && tooltipVisible) {
+        hideTip();
+      } else {
+        currentComedian = el;
+        showTip(el.dataset.bio, e.clientX || el.getBoundingClientRect().x, e.clientY || el.getBoundingClientRect().y);
+      }
     } else if (tooltipVisible) {
       hideTip();
     }
+  });
+  
+  // Reset touch flag after a delay to allow for mixed input
+  document.addEventListener('touchend', () => {
+    setTimeout(() => { isTouch = false; }, 500);
   });
 
   // Register/refresh the service worker so app JS and assets update reliably
