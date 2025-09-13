@@ -10,9 +10,40 @@ const venueKey = (s) => String(s || '')
  */
 const friendlyVenueLabel = (key, fallback = '') => {
     const map = {
+        // MacDougal Street aliases
         macdougal: 'MacDougal Street',
+        macdougalst: 'MacDougal Street',
+        macdougalstreet: 'MacDougal Street',
+        comedycellar: 'MacDougal Street',
+        thecomedycellar: 'MacDougal Street',
+        cellarmacdougal: 'MacDougal Street',
+        ccmacdougal: 'MacDougal Street',
+        comedycellarmacdougal: 'MacDougal Street',
+
+        // Village Underground aliases
+        villageunderground: 'Village Underground',
+        thevillageunderground: 'Village Underground',
+        vu: 'Village Underground',
+        villageu: 'Village Underground',
+        cellarvu: 'Village Underground',
+        cellarvillageunderground: 'Village Underground',
+        comedycellarvillageunderground: 'Village Underground',
+
+        // Fat Black Pussy Cat aliases
         fatblackpussycat: 'Fat Black Pussy Cat',
-        villageunderground: 'Village Underground'
+        fatblackpussy: 'Fat Black Pussy Cat',
+        fbpc: 'Fat Black Pussy Cat',
+        thefatblackpussycat: 'Fat Black Pussy Cat',
+        fatblackpussycatlounge: 'Fat Black Pussy Cat',
+        fbpclounge: 'Fat Black Pussy Cat',
+
+        // Las Vegas (Rio) aliases
+        lasvegas: 'Comedy Cellar Las Vegas (Rio)',
+        vegas: 'Comedy Cellar Las Vegas (Rio)',
+        rio: 'Comedy Cellar Las Vegas (Rio)',
+        riolasvegas: 'Comedy Cellar Las Vegas (Rio)',
+        comedycellarlasvegas: 'Comedy Cellar Las Vegas (Rio)',
+        ccvegas: 'Comedy Cellar Las Vegas (Rio)'
     };
     return map[key] || fallback || key;
 };
@@ -28,6 +59,7 @@ class AutoComplete {
             minLength: 2,
             maxSuggestions: 8,
             debounceDelay: 150,
+            showClearButton: false,
             ...options
         };
         
@@ -38,7 +70,9 @@ class AutoComplete {
         this.suppressNext = false; // prevent showing dropdown after programmatic selection
         
         this.createDropdown();
-        this.createClearButton();
+        if (this.options.showClearButton) {
+            this.createClearButton();
+        }
         this.bindEvents();
     }
 
@@ -53,6 +87,10 @@ class AutoComplete {
         this.dropdown.style.zIndex = '10000';
         this.dropdown.style.maxWidth = '100vw';
         this.dropdown.style.right = 'auto';
+        // Start offscreen to prevent blocking
+        this.dropdown.style.top = '-9999px';
+        this.dropdown.style.left = '-9999px';
+        this.dropdown.style.pointerEvents = 'none';
 
         // Render dropdown at the document level to avoid clipping under headers/overflow
         document.body.appendChild(this.dropdown);
@@ -222,6 +260,25 @@ class AutoComplete {
     }
 
     /**
+     * Compute the display venue exactly as the lineup list does (minimal page parity)
+     */
+    displayVenueForShow(show) {
+        try {
+            // Prefer explicit location if provided
+            let displayVenue = (show.location && String(show.location).trim())
+                ? show.location
+                : friendlyVenueLabel(venueKey(show.venue), show.venue || '');
+            // If API indicates Mint or roomId 2, standardize to Village Underground
+            if (show.mint === true || show.roomId === 2 || /village underground/i.test(String(displayVenue))) {
+                displayVenue = 'Village Underground';
+            }
+            return displayVenue;
+        } catch (_) {
+            return show && (show.venue || show.location) || '';
+        }
+    }
+
+    /**
      * Generate suggestions based on input
      */
     generateSuggestions(query) {
@@ -249,8 +306,8 @@ class AutoComplete {
                 });
             }
 
-            // Search through venues using friendly labels
-            const venueLabel = friendlyVenueLabel(show.cityCode || venueKey(show.venue), show.venue);
+            // Search through venues using lineup-parity display label
+            const venueLabel = this.displayVenueForShow(show);
             if (venueLabel && venueLabel.toLowerCase().includes(queryLower)) {
                 suggestions.add({
                     text: venueLabel,
@@ -260,7 +317,7 @@ class AutoComplete {
                 });
             }
 
-            // Search through locations with friendly labels
+            // Search through locations (normalize label, though venue suggestion above may cover most)
             const locationLabel = friendlyVenueLabel(show.cityCode || venueKey(show.location), show.location);
             if (locationLabel && locationLabel.toLowerCase().includes(queryLower)) {
                 suggestions.add({
@@ -414,14 +471,16 @@ class AutoComplete {
      * Get suggestion metadata
      */
     getSuggestionMeta(suggestion) {
+        const show = suggestion && suggestion.show ? suggestion.show : {};
+        const venueLabel = this.displayVenueForShow(show);
         switch (suggestion.type) {
             case 'comedian':
-                return `${suggestion.show.venue} • ${suggestion.show.date}`;
+                return `${venueLabel} • ${show.date}`;
             case 'venue':
             case 'location':
-                return `${suggestion.show.date} • ${suggestion.show.time}`;
+                return `${show.date || ''} • ${show.time || ''}`.trim();
             case 'show':
-                return `${suggestion.show.venue} • ${suggestion.show.date}`;
+                return `${venueLabel} • ${show.date}`;
             default:
                 return '';
         }
@@ -450,6 +509,7 @@ class AutoComplete {
     show() {
         this.positionDropdown(true);
         this.dropdown.style.display = 'block';
+        this.dropdown.style.pointerEvents = 'auto';
         this.isVisible = true;
     }
 
@@ -458,6 +518,9 @@ class AutoComplete {
      */
     hide() {
         this.dropdown.style.display = 'none';
+        // Reset position to prevent invisible blocking
+        this.dropdown.style.top = '-9999px';
+        this.dropdown.style.left = '-9999px';
         this.isVisible = false;
         this.selectedIndex = -1;
     }

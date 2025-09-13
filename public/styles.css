@@ -1056,6 +1056,22 @@ header, .header-inner { overflow-x: visible; }
     padding: 0;
     line-height: 1;
     display: none;
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+/* Optional: fine-tune inside mobile nav */
+.mobile-nav .search-clear-btn {
+    right: 0.75rem;
+}
+
+@media (max-width: 480px) {
+    .search-clear-btn {
+        font-size: 1.2rem;
+        right: 0.75rem;
+        width: 2rem;
+        height: 2rem;
+    }
 }
 
 /* AutoComplete Dropdown Styles */
@@ -1974,6 +1990,19 @@ body.minimal .skeleton-btn {
 }
 
 /* Ultra-narrow viewports fixes */
+/* Responsive adjustments for header */
+@media (min-width: 900px) {
+  /* Side-by-side layout only on truly wide screens */
+  .header-inner { display: flex; align-items: center; gap: 16px; }
+  .minimal h1 { margin: 0; flex: 0 0 auto; text-align: left; }
+  .header-controls { flex: 1 1 auto; max-width: 640px; }
+}
+
+@media (max-width: 480px) {
+  .minimal h1 { font-size: clamp(20px, 5vw, 26px); }
+  .header-inner { padding: 0 8px; }
+}
+
 @media (max-width: 480px) {
     .header-content {
         padding: 0 0.75rem;
@@ -2313,10 +2342,19 @@ button:focus {
 }
 .minimal a { color: var(--accent); text-decoration: none; }
 .minimal a:hover { text-decoration: underline; }
-.minimal header { position: fixed; top: 0; left: 0; right: 0; z-index: 40; padding: 12px 0; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 1px 0 rgba(0,0,0,.05); }
-.header-inner { max-width: 960px; margin: 0 auto; padding: 0 16px; }
-.minimal h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
-.minimal main { padding-top: 72px; padding-bottom: 88px; }
+.minimal header { position: sticky; top: 0; left: 0; right: 0; z-index: 40; padding: 8px 0; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 1px 0 rgba(0,0,0,.05); }
+.header-inner { max-width: 960px; margin: 0 auto; padding: 0 10px; }
+.minimal h1 { margin: 0 0 8px 0; font-size: clamp(24px, 3.8vw, 36px); letter-spacing: -0.2px; line-height: 1.1; text-align: center; }
+.minimal main { padding-top: 0 !important; padding-bottom: 88px; }
+/* Controls always stack below title for simplicity */
+.header-controls { display: grid; gap: 8px; grid-template-columns: 1fr; }
+.header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.header-controls input, .header-controls select { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.header-controls input::placeholder { color: var(--muted); }
+.header-controls input:focus-visible, .header-controls select:focus-visible,
+.btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--accent), white 30%); outline-offset: 2px; }
+
+/* Retain legacy .controls styles if used elsewhere */
 .controls { display: grid; gap: 10px; grid-template-columns: 1fr; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
 .controls input, .controls select { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }

@@ -48,6 +48,22 @@ document.addEventListener('DOMContentLoaded', () => {
   let autoComplete = null;
   let availableDates = [];
 
+  // Compute and apply top padding for main so it sits exactly below the fixed header
+  const updateMainPadding = () => {
+    if (!headerEl || !mainEl) return;
+    try {
+      const pos = getComputedStyle(headerEl).position;
+      if (pos === 'fixed') {
+        // Use getBoundingClientRect for sub-pixel accuracy and ceil to avoid overlap
+        const h = Math.ceil(headerEl.getBoundingClientRect().height);
+        mainEl.style.paddingTop = (h + 2) + 'px'; // tiny buffer to avoid 1px seams
+      } else {
+        // Sticky/relative headers don't need padding
+        mainEl.style.paddingTop = '';
+      }
+    } catch (_) {}
+  };
+
   // Create a stable DOM id for a show (aligned with Show.generateId)
   const makeShowId = (show) => {
     try {
@@ -68,9 +84,40 @@ document.addEventListener('DOMContentLoaded', () => {
   // Friendly label for known keys
   const friendlyVenueLabel = (key, fallback = '') => {
     const map = {
+      // MacDougal Street aliases
       macdougal: 'MacDougal Street',
-      fatblackpussycat: 'Fat Black Pussy Cat',
+      macdougalst: 'MacDougal Street',
+      macdougalstreet: 'MacDougal Street',
+      comedycellar: 'MacDougal Street',
+      thecomedycellar: 'MacDougal Street',
+      cellarmacdougal: 'MacDougal Street',
+      ccmacdougal: 'MacDougal Street',
+      comedycellarmacdougal: 'MacDougal Street',
+
+      // Village Underground aliases
       villageunderground: 'Village Underground',
+      thevillageunderground: 'Village Underground',
+      vu: 'Village Underground',
+      villageu: 'Village Underground',
+      cellarvu: 'Village Underground',
+      cellarvillageunderground: 'Village Underground',
+      comedycellarvillageunderground: 'Village Underground',
+
+      // Fat Black Pussy Cat aliases
+      fatblackpussycat: 'Fat Black Pussy Cat',
+      fatblackpussy: 'Fat Black Pussy Cat',
+      fbpc: 'Fat Black Pussy Cat',
+      thefatblackpussycat: 'Fat Black Pussy Cat',
+      fatblackpussycatlounge: 'Fat Black Pussy Cat',
+      fbpclounge: 'Fat Black Pussy Cat',
+
+      // Las Vegas (Rio) aliases
+      lasvegas: 'Comedy Cellar Las Vegas (Rio)',
+      vegas: 'Comedy Cellar Las Vegas (Rio)',
+      rio: 'Comedy Cellar Las Vegas (Rio)',
+      riolasvegas: 'Comedy Cellar Las Vegas (Rio)',
+      comedycellarlasvegas: 'Comedy Cellar Las Vegas (Rio)',
+      ccvegas: 'Comedy Cellar Las Vegas (Rio)',
     };
     return map[key] || fallback || key;
   };
@@ -180,9 +227,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const render = () => {
     // Ensure main has enough top padding for fixed header
-    if (headerEl && mainEl) {
-      mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
-    }
+    updateMainPadding();
     if (allShows && allShows.length) {
       errorEl.hidden = true;
     }
@@ -475,9 +520,7 @@ document.addEventListener('DOMContentLoaded', () => {
       hideSkeleton();
       // Provide shows to autocomplete
       try { if (autoComplete) autoComplete.updateShows(allShows); } catch {}
-      if (headerEl && mainEl) {
-        mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
-      }
+      updateMainPadding();
     } catch (e) {
       hideSkeleton();
       errorEl.hidden = false;
@@ -491,6 +534,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   load();
 
+  // Recompute after fonts load (to handle late font metric changes)
+  try {
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => setTimeout(updateMainPadding, 0));
+    }
+  } catch (_) {}
+
+  // Recompute once after first paint
+  requestAnimationFrame(updateMainPadding);
+  setTimeout(updateMainPadding, 300);
+  window.addEventListener('load', updateMainPadding);
+
   // Arc/Chromium BFCache handling: on pageshow from cache, re-render UI
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) {
@@ -502,15 +557,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // Keep main padding synced with header height on resize
   if (window.ResizeObserver && headerEl && mainEl) {
     const ro = new ResizeObserver(() => {
-      mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
+      updateMainPadding();
     });
     ro.observe(headerEl);
     window.addEventListener('orientationchange', () => {
-      setTimeout(() => mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px', 200);
+      setTimeout(updateMainPadding, 200);
     });
   } else {
     window.addEventListener('resize', () => {
-      if (headerEl && mainEl) mainEl.style.paddingTop = (headerEl.offsetHeight + 12) + 'px';
+      updateMainPadding();
     });
   }
 

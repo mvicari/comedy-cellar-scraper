@@ -855,6 +855,7 @@ class EnhancedComedyCellarApp {
                 tooltip.remove();
             });
 
+            const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
             const comedians = document.querySelectorAll('.comedian, .special-show');
             comedians.forEach(comedian => {
                 const bio = comedian.getAttribute('data-bio');
@@ -864,7 +865,10 @@ class EnhancedComedyCellarApp {
                     comedian.setAttribute('role', 'button');
                     comedian.setAttribute('tabindex', '0');
 
-                    // Create tooltip element
+                    // On touch devices, prefer modal on tap; skip hover/focus tooltips
+                    if (isTouch) return;
+
+                    // Create tooltip element (desktop/keyboard only)
                     const tooltip = document.createElement('div');
                     tooltip.className = 'comedian-tooltip';
                     tooltip.textContent = bio;
@@ -878,7 +882,6 @@ class EnhancedComedyCellarApp {
                             const rect = comedian.getBoundingClientRect();
                             const tooltipRect = tooltip.getBoundingClientRect();
                             const viewportWidth = window.innerWidth;
-                            const viewportHeight = window.innerHeight;
 
                             let left = rect.left + (rect.width / 2);
                             let top = rect.top - 10;
@@ -1006,6 +1009,8 @@ class EnhancedComedyCellarApp {
                 // Remove existing to avoid duplicates
                 el.removeEventListener('click', el._bioClickHandler || (() => {}));
                 const handler = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
                     const name = el.classList.contains('special-show') ? 'Special Show' : el.textContent.trim();
                     const bio = el.getAttribute('data-bio') || 'No bio available';
                     this.openBioModal(name, bio);
