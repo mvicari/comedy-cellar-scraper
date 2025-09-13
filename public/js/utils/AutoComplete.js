@@ -17,6 +17,9 @@ const friendlyVenueLabel = (key, fallback = '') => {
     return map[key] || fallback || key;
 };
 
+// Extra padding added to the search input when the clear button is shown
+const CLEAR_BUTTON_PADDING = 20;
+
 /**
  * AutoComplete - Provides intelligent search suggestions based on show data
  */
@@ -90,7 +93,7 @@ class AutoComplete {
         this.clearButton.style.display = 'none';
         try {
             const pr = parseFloat(getComputedStyle(this.searchInput).paddingRight) || 0;
-            this.searchInput.style.paddingRight = `${pr + 20}px`;
+            this.searchInput.style.paddingRight = `${pr + CLEAR_BUTTON_PADDING}px`;
         } catch (_) {}
         this.clearButton.addEventListener('click', () => {
             this.searchInput.value = '';
@@ -254,9 +257,13 @@ class AutoComplete {
                 });
             }
 
-            // Search through venues using friendly labels
+            // Search through venues using both friendly labels and original names
             const venueLabel = friendlyVenueLabel(show.cityCode || venueKey(show.venue), show.venue);
-            if (venueLabel && venueLabel.toLowerCase().includes(queryLower)) {
+            const venueOriginal = show.venue || '';
+            if (
+                (venueLabel && venueLabel.toLowerCase().includes(queryLower)) ||
+                venueOriginal.toLowerCase().includes(queryLower)
+            ) {
                 suggestions.add({
                     text: venueLabel,
                     type: 'venue',
@@ -265,9 +272,13 @@ class AutoComplete {
                 });
             }
 
-            // Search through locations with friendly labels
+            // Search through locations using both friendly labels and original names
             const locationLabel = friendlyVenueLabel(show.cityCode || venueKey(show.location), show.location);
-            if (locationLabel && locationLabel.toLowerCase().includes(queryLower)) {
+            const locationOriginal = show.location || '';
+            if (
+                (locationLabel && locationLabel.toLowerCase().includes(queryLower)) ||
+                locationOriginal.toLowerCase().includes(queryLower)
+            ) {
                 suggestions.add({
                     text: locationLabel,
                     type: 'location',
