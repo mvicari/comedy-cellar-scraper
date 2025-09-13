@@ -58,7 +58,7 @@ describe('scraper/parsing', () => {
         const show = shows[0];
         expect(show.time).toBe('12:30 am');
         expect(show.date).toBe('2025-01-02');
-        expect(show.displayDate).toBe('2025-01-01'); // Should be assigned to previous day
+        expect(show.displayDate).toBe('2025-01-02'); // Late shows stay with same day per Comedy Cellar's official approach
         expect(show.comedians.length).toBe(1);
         expect(show.comedians[0].name).toBe('John Smith');
     });
@@ -101,10 +101,10 @@ describe('scraper/parsing', () => {
         
         const firstShow = shows[0];
         expect(firstShow.time).toBe('12:30 am');
-        expect(firstShow.displayDate).toBe('2025-01-01');
+        expect(firstShow.displayDate).toBe('2025-01-02'); // Late shows stay with same day
         
         const secondShow = shows[1];
         expect(secondShow.time).toBe('12:55 am');
-        expect(secondShow.displayDate).toBe('2025-01-01');
+        expect(secondShow.displayDate).toBe('2025-01-02'); // Late shows stay with same day
     });
 });

@@ -214,15 +214,16 @@ function parseShowFromStructure($, $header, $lineup, date) {
 
         const showTime24 = convertTo24Hour(time);
         let displayDate = showDate;
+        // According to Comedy Cellar's official approach:
+        // "AM shows (after midnight) are the LATE NIGHT shows of the day chosen."
+        // For example: Saturday 12:15 AM show is technically Sunday morning 
+        // but it is still the Saturday late show.
+        // 
+        // This means late shows keep the SAME displayDate as the day they're scheduled for,
+        // not the previous day. So Saturday's late shows (12:30am Sunday morning) 
+        // should appear in Saturday's lineup.
         if (showTime24 && showTime24 < '06:00:00') {
-            try {
-                const d = new Date(showDate + 'T00:00:00');
-                d.setDate(d.getDate() - 1);
-                displayDate = d.toISOString().split('T')[0];
-                logger.debug(`Late show ${time} (${showTime24}) assigned to previous day ${displayDate}`);
-            } catch (e) {
-                logger.warn(`Failed to compute previous day for ${showDate}: ${e.message}`);
-            }
+            logger.debug(`Late show ${time} (${showTime24}) kept with same displayDate: ${displayDate}`);
         }
 
         if (comedians.length === 0 && !showTitle) {
