@@ -17,6 +17,9 @@ const friendlyVenueLabel = (key, fallback = '') => {
     return map[key] || fallback || key;
 };
 
+// Extra padding added to the search input when the clear button is shown
+const CLEAR_BUTTON_PADDING = 20;
+
 /**
  * AutoComplete - Provides intelligent search suggestions based on show data
  */
@@ -64,14 +67,10 @@ class AutoComplete {
     createClearButton() {
         if (!this.searchInput) return;
 
-        // Ensure the input is wrapped in its own positioned container so the clear
+        // Ensure the input is wrapped in a positioned container so the clear
         // button can be absolutely positioned regardless of the parent's layout.
         let container = this.searchInput.parentElement;
-        if (
-            !container ||
-            getComputedStyle(container).position === 'static' ||
-            !container.classList.contains('search-group')
-        ) {
+        if (!container || getComputedStyle(container).position === 'static') {
             const wrapper = document.createElement('div');
             wrapper.style.position = 'relative';
             wrapper.style.display = 'inline-block';
@@ -89,13 +88,16 @@ class AutoComplete {
         this.clearButton.textContent = '×';
         this.clearButton.style.display = 'none';
         try {
-            const pr = parseFloat(getComputedStyle(this.searchInput).paddingRight) || 0;
-            this.searchInput.style.paddingRight = `${pr + 20}px`;
-        } catch (_) {}
+            this._basePaddingRight =
+                parseFloat(getComputedStyle(this.searchInput).paddingRight) || 0;
+        } catch (_) {
+            this._basePaddingRight = 0;
+        }
         this.clearButton.addEventListener('click', () => {
             this.searchInput.value = '';
             this.clear();
             this.clearButton.style.display = 'none';
+            this.searchInput.style.paddingRight = `${this._basePaddingRight}px`;
             this.searchInput.focus();
             // Trigger input event so external listeners update
             this.searchInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -112,7 +114,15 @@ class AutoComplete {
         this.searchInput.addEventListener('input', (e) => {
             this.handleInput(e.target.value);
             if (this.clearButton) {
-                this.clearButton.style.display = e.target.value ? 'block' : 'none';
+                if (e.target.value) {
+                    this.clearButton.style.display = 'block';
+                    this.searchInput.style.paddingRight = `${
+                        this._basePaddingRight + CLEAR_BUTTON_PADDING
+                    }px`;
+                } else {
+                    this.clearButton.style.display = 'none';
+                    this.searchInput.style.paddingRight = `${this._basePaddingRight}px`;
+                }
             }
         });
 
@@ -254,9 +264,13 @@ class AutoComplete {
                 });
             }
 
-            // Search through venues using friendly labels
+            // Search through venues using both friendly labels and original names
             const venueLabel = friendlyVenueLabel(show.cityCode || venueKey(show.venue), show.venue);
-            if (venueLabel && venueLabel.toLowerCase().includes(queryLower)) {
+            const venueOriginal = show.venue || '';
+            if (
+                (venueLabel && venueLabel.toLowerCase().includes(queryLower)) ||
+                venueOriginal.toLowerCase().includes(queryLower)
+            ) {
                 suggestions.add({
                     text: venueLabel,
                     type: 'venue',
@@ -265,9 +279,13 @@ class AutoComplete {
                 });
             }
 
-            // Search through locations with friendly labels
+            // Search through locations using both friendly labels and original names
             const locationLabel = friendlyVenueLabel(show.cityCode || venueKey(show.location), show.location);
-            if (locationLabel && locationLabel.toLowerCase().includes(queryLower)) {
+            const locationOriginal = show.location || '';
+            if (
+                (locationLabel && locationLabel.toLowerCase().includes(queryLower)) ||
+                locationOriginal.toLowerCase().includes(queryLower)
+            ) {
                 suggestions.add({
                     text: locationLabel,
                     type: 'location',
