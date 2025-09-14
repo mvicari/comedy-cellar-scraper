@@ -308,10 +308,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sid) li.id = `show-${sid}`;
         const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || 'Unknown')).join(', ');
         let price = '';
-        if (show.coverPrice !== undefined && show.coverPrice !== null && show.coverPrice !== '') {
-          const num = (typeof show.coverPrice === 'number')
+        const rawPrice =
+          show.coverPrice !== undefined && show.coverPrice !== null && show.coverPrice !== ''
             ? show.coverPrice
-            : parseFloat(String(show.coverPrice).replace(/[^0-9.]/g, ''));
+            : show.cover;
+        if (rawPrice !== undefined && rawPrice !== null && rawPrice !== '') {
+          const num =
+            typeof rawPrice === 'number'
+              ? rawPrice
+              : parseFloat(String(rawPrice).replace(/[^0-9.]/g, ''));
           if (!Number.isNaN(num)) {
             price = `$${Math.round(num)}`;
           }

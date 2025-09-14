@@ -1126,11 +1126,20 @@ class EnhancedComedyCellarApp {
             }
 
             // Enhanced show card with API data
-            const coverPriceDisplay = show.coverPrice ? 
-                `<div class="show-price">
+            const rawPrice = show.coverPrice ?? show.cover;
+            let coverPriceDisplay = '';
+            if (rawPrice !== undefined && rawPrice !== null && rawPrice !== '') {
+                const num = typeof rawPrice === 'number'
+                    ? rawPrice
+                    : parseFloat(String(rawPrice).replace(/[^0-9.]/g, ''));
+                if (!Number.isNaN(num)) {
+                    const formattedPrice = `$${Math.round(num)}`;
+                    coverPriceDisplay = `<div class="show-price">
                     <i class="fas fa-ticket-alt" aria-hidden="true"></i>
-                    <span>${show.coverPrice}</span>
-                </div>` : '';
+                    <span>${formattedPrice}</span>
+                </div>`;
+                }
+            }
             
             const availabilityDisplay = show.soldout ?
                 `<div class="show-availability sold-out">
