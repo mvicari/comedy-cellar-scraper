@@ -4,6 +4,56 @@
  */
 const fs = require('fs');
 const path = require('path');
+const ComedyCellarAPIClient = require('../lib/ComedyCellarAPIClient');
+
+const apiClient = new ComedyCellarAPIClient();
+
+async function enrichShowsWithAPI(shows) {
+    if (!Array.isArray(shows) || !shows.length) return;
+    const groups = new Map();
+    for (const show of shows) {
+        const date = show.displayDate || show.date;
+        if (!date || !show || !show.reservationUrl) continue;
+        const list = groups.get(date) || [];
+        list.push(show);
+        groups.set(date, list);
+    }
+
+    for (const [date, list] of groups.entries()) {
+        try {
+            const apiData = await apiClient.getShowsForDate(date);
+            const apiShows = apiData && Array.isArray(apiData.shows) ? apiData.shows : [];
+            if (!apiShows.length) continue;
+            const apiShowsByUrl = new Map();
+            for (const apiShow of apiShows) {
+                const url = `https://www.comedycellar.com/reservations-newyork/?showid=${apiShow.id}`;
+                apiShowsByUrl.set(url, apiShow);
+            }
+            for (const show of list) {
+                const apiShow = apiShowsByUrl.get(show.reservationUrl);
+                if (!apiShow) continue;
+                if (apiShow.showTitle) {
+                    show.showTitle = apiShow.showTitle;
+                    show.isSpecialShow = true;
+                } else if (!show.showTitle && apiShow.description) {
+                    const desc = apiShow.description.replace(/^[\d:apm\s]+/i, '').trim();
+                    if (desc && /special|taping|series|show|hour/i.test(desc)) {
+                        show.showTitle = desc;
+                        show.isSpecialShow = true;
+                    }
+                }
+                if (apiShow.note) {
+                    show.showDescription = apiShow.note;
+                }
+                if (!show.coverPrice && typeof apiShow.cover === 'number') {
+                    show.coverPrice = `$${apiShow.cover}`;
+                }
+            }
+        } catch (error) {
+            console.warn(`Failed to enrich shows for ${date}: ${error.message}`);
+        }
+    }
+}
 
 (async () => {
     try {
@@ -13,6 +63,7 @@ const path = require('path');
         const scraper = new Scraper();
         const data = await scraper.scrapeAllUpcomingShows(daysAhead);
         if (!data || !Array.isArray(data.shows)) throw new Error('No data from scraper');
+        await enrichShowsWithAPI(data.shows);
         fs.writeFileSync(outFile, JSON.stringify({
             shows: data.shows,
             totalShows: data.totalShows || data.shows.length,

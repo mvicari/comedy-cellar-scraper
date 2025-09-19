@@ -2,10 +2,11 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 
 // Modularized helpers
-const { convertTo24Hour, compareShowTimes } = require('./scraper/time');
+const { convertTo24Hour, compareShowTimes, normalizeShowTime } = require('./scraper/time');
 const { extractShowsFromHtml } = require('./scraper/parsing');
 const { markAlmostSoldOutFromReservation } = require('./scraper/reservation');
 const { removeDuplicates } = require('./scraper/dedupe');
+const ComedyCellarAPIClient = require('./lib/ComedyCellarAPIClient');
 
 // Load logger if available, otherwise create a basic console logger
 let logger;
@@ -50,6 +51,7 @@ class ComprehensiveComedyCellarScraper {
                 villageunderground: 'Village Underground'
             }
         };
+        this.apiClient = new ComedyCellarAPIClient();
     }
 
     /**
@@ -89,31 +91,26 @@ class ComprehensiveComedyCellarScraper {
                 dates.push(dateFormatter.format(date));
             }
 
-            // Build task list for all venue/date combinations
-            const tasks = [];
-            for (const [venueCode, venueName] of Object.entries(this.venues)) {
-                logger.debug(`Preparing tasks for ${venueName} (${venueCode})...`);
-                for (const date of dates) {
-                    tasks.push({ venueCode, date });
-                }
-            }
-
-            // Simple bounded concurrency runner
+            // Simple bounded concurrency runner over the date list
             const limit = Math.max(1, Number(config.scraping.concurrency || 3));
             const delayMs = Math.max(0, Number(config.scraping.delayMs || 0));
             let idx = 0;
             const runWorker = async () => {
-                while (idx < tasks.length) {
+                while (idx < dates.length) {
                     const current = idx++;
-                    const { venueCode, date } = tasks[current];
+                    const date = dates[current];
                     try {
-                        const shows = await this.scrapeVenueDate(venueCode, date);
+                        let shows = await this.fetchShowsFromApi(date);
+                        if (!shows || shows.length === 0) {
+                            logger.debug(`API returned no shows for ${date}, falling back to HTML scraping.`);
+                            shows = await this.scrapeVenueDate('newyork', date);
+                        }
                         if (shows && shows.length > 0) {
-                            logger.debug(`${date}: ${shows.length} shows found for ${venueCode}`);
+                            logger.debug(`${date}: ${shows.length} shows collected.`);
                             allShows.push(...shows);
                         }
                     } catch (error) {
-                        logger.warn(`Error scraping ${date}: ${error.message}`);
+                        logger.warn(`Error collecting shows for ${date}: ${error.message}`);
                     } finally {
                         if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
                     }
@@ -126,60 +123,45 @@ class ComprehensiveComedyCellarScraper {
             // Remove duplicates and filter out past shows using NY timezone
             const uniqueShows = removeDuplicates(allShows);
 
-            // Get current date and time in New York
             const now = new Date();
-
             const currentDateNY = dateFormatter.format(now);
             const currentTimeNY = timeFormatter.format(now);
 
             logger.debug(`Current NY date: ${currentDateNY}, time: ${currentTimeNY}`);
 
-            // Filter out shows that have already passed - improved late show handling
             const futureShows = uniqueShows.filter((show) => {
                 const showTime = convertTo24Hour(show.time);
-                
-                // Log each show being evaluated for debugging
-                logger.debug(`Evaluating show: ${show.date} ${show.time} (${showTime}) - displayDate: ${show.displayDate}`);
-                
+
                 // If show date is in the future, always include it
                 if (show.date > currentDateNY) {
                     logger.debug(`Future show kept: ${show.date} ${show.time}`);
                     return true;
                 }
-                
-                // For shows on current date, check time
+
                 if (show.date === currentDateNY) {
                     if (showTime) {
                         const isLateShow = showTime < '06:00:00';
                         if (isLateShow) {
-                            // Late shows scheduled for today are handled differently:
                             if (currentTimeNY < '06:00:00') {
-                                // We're in early morning - compare times directly
                                 if (showTime > currentTimeNY) {
                                     logger.debug(`Keeping future late show (early morning): ${show.time} (${showTime})`);
                                     return true;
-                                } else {
-                                    logger.debug(`Filtering out past late show (early morning): ${show.time} (${showTime})`);
-                                    return false;
                                 }
-                            } else {
-                                // We're after 6am - late shows scheduled for today are tonight's shows (future)
-                                logger.debug(`Keeping late show for tonight: ${show.time} (${showTime})`);
-                                return true;
+                                logger.debug(`Filtering out past late show (early morning): ${show.time} (${showTime})`);
+                                return false;
                             }
-                        } else if (showTime > currentTimeNY) {
+                            logger.debug(`Keeping late show for tonight: ${show.time} (${showTime})`);
+                            return true;
+                        }
+                        if (showTime > currentTimeNY) {
                             logger.debug(`Keeping future show today: ${show.time} (${showTime})`);
                             return true;
-                        } else {
-                            logger.debug(`Filtering out past show: ${show.time} (${showTime})`);
-                            return false;
                         }
+                        logger.debug(`Filtering out past show: ${show.time} (${showTime})`);
+                        return false;
                     }
                 }
-                
-                // Note: Late show filtering is already handled above in the main date/time logic
-                // No additional special handling needed here
-                
+
                 logger.debug(`Filtered out show: ${show.date} ${show.time}`);
                 return false;
             });
@@ -193,14 +175,10 @@ class ComprehensiveComedyCellarScraper {
             logger.info(`Total unique shows found: ${uniqueShows.length}`);
             logger.info(`Future shows (after ${currentDateNY} ${currentTimeNY}): ${futureShows.length}`);
 
-            // Keep all future shows for display
-            const currentDisplayShows = futureShows;
-            logger.debug(`Shows for display (displayDate >= ${currentDateNY}): ${currentDisplayShows.length}`);
-
-            const showsWithSource = currentDisplayShows.map((show) => ({
+            const showsWithSource = futureShows.map((show) => ({
                 ...show,
-                dataSource: 'web_scraping',
-                lastUpdated: new Date().toISOString()
+                dataSource: show.dataSource || 'web_scraping',
+                lastUpdated: show.lastUpdated || new Date().toISOString()
             }));
 
             return {
@@ -223,10 +201,29 @@ class ComprehensiveComedyCellarScraper {
     }
 
     /**
-     * Scrape shows for a specific venue and date
-     * @param {string} venueCode - Venue code (e.g., 'newyork')
-     * @param {string} date - Date in YYYY-MM-DD format
-     * @returns {Promise<Array>} - Array of shows for this venue and date
+     * Attempt to fetch shows via the official reservations API.
+     * Returns null on failure so the caller can fall back to HTML scraping.
+     */
+    async fetchShowsFromApi(date) {
+        try {
+            const apiData = await this.apiClient.getShowsForDate(date);
+            if (!apiData || !Array.isArray(apiData.shows) || apiData.shows.length === 0) {
+                return null;
+            }
+            const mapped = apiData.shows.map((show) => ({
+                ...show,
+                time: normalizeShowTime(show.time || ''),
+                dataSource: 'api'
+            }));
+            return mapped;
+        } catch (error) {
+            logger.warn(`API fetch failed for ${date}: ${error.message}`);
+            return null;
+        }
+    }
+
+    /**
+     * Scrape shows for a specific venue and date via HTML fallback
      */
     async scrapeVenueDate(venueCode, date) {
         try {
@@ -245,7 +242,11 @@ class ComprehensiveComedyCellarScraper {
 
             if (response.data && response.data.show && response.data.show.html) {
                 const $ = cheerio.load(response.data.show.html);
-                const shows = extractShowsFromHtml($, date, venueCode);
+                const shows = extractShowsFromHtml($, date, venueCode).map((show) => ({
+                    ...show,
+                    time: normalizeShowTime(show.time || ''),
+                    dataSource: show.dataSource || 'web_scraping'
+                }));
                 if (config.scraping && config.scraping.enrichReservationAlmost) {
                     await markAlmostSoldOutFromReservation(shows);
                 }
