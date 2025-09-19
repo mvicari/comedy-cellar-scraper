@@ -215,10 +215,62 @@ class ComprehensiveComedyCellarScraper {
                 time: normalizeShowTime(show.time || ''),
                 dataSource: 'api'
             }));
-            return mapped;
+            return await this.attachHtmlDetails(mapped, date);
         } catch (error) {
             logger.warn(`API fetch failed for ${date}: ${error.message}`);
             return null;
+        }
+    }
+
+    async attachHtmlDetails(apiShows, date) {
+        try {
+            const htmlShows = await this.scrapeVenueDate('newyork', date);
+            if (!htmlShows || !htmlShows.length) return apiShows;
+
+            const apiByTimestamp = new Map();
+            const apiByReservation = new Map();
+            for (const show of apiShows) {
+                if (show.timestamp) apiByTimestamp.set(String(show.timestamp), show);
+                if (show.reservationUrl) apiByReservation.set(show.reservationUrl, show);
+            }
+
+            const usedHtml = new Set();
+            for (const htmlShow of htmlShows) {
+                const timestampKey = htmlShow.timestamp ? String(htmlShow.timestamp) : null;
+                let match = timestampKey ? apiByTimestamp.get(timestampKey) : null;
+                if (!match && htmlShow.reservationUrl) {
+                    match = apiByReservation.get(htmlShow.reservationUrl);
+                }
+                if (match) {
+                    if (!match.location && htmlShow.location) match.location = htmlShow.location;
+                    if (!match.city && htmlShow.city) match.city = htmlShow.city;
+                    if (!match.cityCode && htmlShow.cityCode) match.cityCode = htmlShow.cityCode;
+                    if (!match.roomId && htmlShow.roomId) match.roomId = htmlShow.roomId;
+                    if (!match.forwardUrl && htmlShow.forwardUrl) match.forwardUrl = htmlShow.forwardUrl;
+                    if (!Array.isArray(match.comedians) || !match.comedians.length) match.comedians = htmlShow.comedians || [];
+                    if (!match.showDescription && htmlShow.showDescription) match.showDescription = htmlShow.showDescription;
+                    if (!match.showTitle && htmlShow.showTitle) {
+                        match.showTitle = htmlShow.showTitle;
+                        match.isSpecialShow = true;
+                    }
+                    if (htmlShow.almostSoldOut && !match.almostSoldOut) match.almostSoldOut = true;
+                    if (!match.reservationUrl && htmlShow.reservationUrl) match.reservationUrl = htmlShow.reservationUrl;
+                    usedHtml.add(htmlShow);
+                }
+            }
+
+            const extras = htmlShows
+                .filter((htmlShow) => !usedHtml.has(htmlShow))
+                .map((htmlShow) => ({
+                    ...htmlShow,
+                    time: normalizeShowTime(htmlShow.time || ''),
+                    dataSource: htmlShow.dataSource || 'web_scraping'
+                }));
+
+            return apiShows.concat(extras);
+        } catch (error) {
+            logger.warn(`Failed to merge HTML details for ${date}: ${error.message}`);
+            return apiShows;
         }
     }
 
@@ -276,3 +328,4 @@ if (require.main === module) {
 }
 
 module.exports = ComprehensiveComedyCellarScraper;
+

@@ -216,6 +216,11 @@ function parseShowFromStructure($, $header, $lineup, date) {
         const reservationUrl = reservationLink
             ? `https://www.comedycellar.com${reservationLink}`
             : `https://www.comedycellar.com/reservations-${venueCode}`;
+        let reservationId = null;
+        if (reservationLink) {
+            const idMatch = reservationLink.match(/showid=(\d+)/i);
+            if (idMatch) reservationId = Number(idMatch[1]);
+        }
 
         const showTime24 = convertTo24Hour(time);
         let displayDate = showDate;
@@ -255,6 +260,7 @@ function parseShowFromStructure($, $header, $lineup, date) {
             cityCode: venueCode,
             roomId: room ? room.toLowerCase() : undefined,
             reservationUrl,
+            timestamp: reservationId || undefined,
             forwardUrl: isMint ? 'https://mintcomedy.com/live-shows/' : undefined,
             showTitle,
             showDescription,
@@ -273,4 +279,3 @@ module.exports = {
     parseShowFromStructure,
     getVenueCode
 };
-
