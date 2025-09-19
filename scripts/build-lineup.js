@@ -26,7 +26,6 @@ const path = require('path');
         if (!fs.existsSync(outFile)) {
             fs.writeFileSync(outFile, JSON.stringify({ shows: [], totalShows: 0, lastUpdated: null }, null, 2));
         }
-        // Do not fail the pipeline; subsequent diff step will likely detect no change
-        process.exitCode = 0;
+        process.exitCode = 1;
     }
 })();

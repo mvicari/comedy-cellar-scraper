@@ -148,22 +148,27 @@ function parseShowFromStructure($, $header, $lineup, date) {
             const nameElement = $content.find('.name');
             if (nameElement.length > 0) {
                 const nameText = nameElement.text().trim();
+                const lowerName = nameText.toLowerCase();
                 const specialShowIndicators = [
                     'show',
                     'an hour with',
                     'returns to',
                     'presents',
                     'special',
-                    'guest',
                     'secret',
                     'work in progress',
                     'come to papa',
-                    'hot soup'
+                    'hot soup',
+                    'taping'
                 ];
-                const isSpecialShow =
-                    specialShowIndicators.some((indicator) => nameText.toLowerCase().includes(indicator)) &&
-                    (!nameText.includes(' ') || // single word titles
-                        /show/i.test(nameText));
+                const indicatorHit = specialShowIndicators.some((indicator) => lowerName.includes(indicator));
+                const hasTitleKeyword =
+                    /\b(show|hour|series|tour|taping|podcast|recording|residency)\b/.test(lowerName) ||
+                    lowerName.includes('an hour with') ||
+                    lowerName.includes('work in progress') ||
+                    lowerName.includes('come to papa') ||
+                    lowerName.includes('hot soup');
+                const isSpecialShow = indicatorHit && (hasTitleKeyword || !lowerName.includes(' '));
 
                 if (isSpecialShow) {
                     showTitle = nameText
@@ -268,3 +273,4 @@ module.exports = {
     parseShowFromStructure,
     getVenueCode
 };
+

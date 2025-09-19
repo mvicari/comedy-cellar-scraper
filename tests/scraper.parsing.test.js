@@ -41,6 +41,24 @@ describe('scraper/parsing', () => {
         expect(shows[0].showTitle).toBe('Work In Progress Show');
     });
 
+    test('detects live taping special without show keyword', () => {
+        const html = `
+          <div class="set-header">7:00 pm Comedy Cellar</div>
+          <div class="lineup">
+            <div class="set-content">
+              <span class="name">Ophira Eisenberg Special Live Taping</span>
+              <p class="bio">This is a SPECIAL live taping for Ophira Eisenberg.</p>
+            </div>
+            <div class="make-reservation"><a href="/reservations-newyork/?showid=789"></a></div>
+          </div>
+        `;
+        const $ = cheerio.load(html);
+        const shows = extractShowsFromHtml($, '2025-11-09', 'newyork');
+        expect(shows.length).toBe(1);
+        expect(shows[0].isSpecialShow).toBe(true);
+        expect(shows[0].showTitle).toBe('Ophira Eisenberg Special Live Taping');
+    });
+
     test('handles late show times and assigns correct displayDate', () => {
         const html = `
           <div class="set-header">12:30 am Comedy Cellar</div>
@@ -108,3 +126,7 @@ describe('scraper/parsing', () => {
         expect(secondShow.displayDate).toBe('2025-01-02'); // Late shows stay with same day
     });
 });
+
+
+
+
