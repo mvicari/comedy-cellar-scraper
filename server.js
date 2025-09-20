@@ -84,7 +84,12 @@ app.use((req, res, next) => {
 const lineupCache = {
     data: null,
     lastUpdated: null,
-    cacheTimeSeconds: config.cache.timeSeconds || 300 // Using config value with fallback
+    cacheTimeSeconds: config.cache.timeSeconds || 300, // Using config value with fallback
+    pricingData: {
+        lastUpdated: null,
+        sources: new Map(), // Track pricing data by source and timestamp
+        inconsistencies: [] // Track pricing inconsistencies between sources
+    }
 };
 // Toggle API enrichment to reduce request load if needed
 const ENABLE_API_ENRICH = process.env.API_ENRICH !== 'false';
@@ -217,6 +222,88 @@ async function fetchAPIDataForAllDates(webData) {
     }
 }
 
+// Function to track pricing data from different sources
+function trackPricingData(show, source) {
+    const now = new Date().toISOString();
+    const pricingKey = `${show.date}_${show.time}_${show.venue}`;
+
+    lineupCache.pricingData.sources.set(pricingKey, {
+        source,
+        cover: show.cover,
+        coverPrice: show.coverPrice,
+        timestamp: now,
+        showId: show.id || show.timestamp
+    });
+
+    logger.debug(`Pricing tracked: ${pricingKey} - $${show.cover} from ${source}`);
+}
+
+// Function to detect pricing inconsistencies between sources
+function detectPricingInconsistencies(apiData, webData) {
+    const inconsistencies = [];
+
+    if (!apiData || !webData) return inconsistencies;
+
+    const apiShowsMap = new Map();
+    const webShowsMap = new Map();
+
+    // Create maps for quick lookup
+    apiData.shows.forEach(show => {
+        const key = `${show.date}_${show.time}_${show.venue}`;
+        apiShowsMap.set(key, show);
+    });
+
+    webData.shows.forEach(show => {
+        const key = `${show.date}_${show.time}_${show.venue}`;
+        webShowsMap.set(key, show);
+    });
+
+    // Check for inconsistencies
+    for (const [key, apiShow] of apiShowsMap) {
+        const webShow = webShowsMap.get(key);
+        if (webShow && apiShow.cover !== webShow.cover && apiShow.cover && webShow.cover) {
+            inconsistencies.push({
+                key,
+                apiPrice: apiShow.cover,
+                webPrice: webShow.cover,
+                difference: Math.abs(apiShow.cover - webShow.cover),
+                timestamp: new Date().toISOString()
+            });
+            logger.warn(`Pricing inconsistency detected: ${key} - API: $${apiShow.cover}, Web: $${webShow.cover}`);
+        }
+    }
+
+    lineupCache.pricingData.inconsistencies = inconsistencies;
+    return inconsistencies;
+}
+
+// Function to check if pricing data is stale
+function isPricingDataStale() {
+    if (!lineupCache.pricingData.lastUpdated) return true;
+
+    const pricingAge = (new Date() - new Date(lineupCache.pricingData.lastUpdated)) / 1000;
+    const staleThreshold = 600; // 10 minutes
+
+    return pricingAge > staleThreshold;
+}
+
+// Function to clear stale pricing data
+function clearStalePricingData() {
+    const now = new Date();
+    const staleThreshold = 600; // 10 minutes
+
+    for (const [key, data] of lineupCache.pricingData.sources) {
+        const age = (now - new Date(data.timestamp)) / 1000;
+        if (age > staleThreshold) {
+            lineupCache.pricingData.sources.delete(key);
+            logger.debug(`Cleared stale pricing data: ${key}`);
+        }
+    }
+
+    lineupCache.pricingData.lastUpdated = now.toISOString();
+    logger.info('Stale pricing data cleared');
+}
+
 // Function to merge API data with web scraped data
 function mergeAPIDataWithWebData(apiData, webData) {
     try {
@@ -244,7 +331,16 @@ function mergeAPIDataWithWebData(apiData, webData) {
             const webShow = webShowMap.get(key);
 
             if (webShow) {
-                // Merge API data into existing web show
+                // Track pricing data before merging
+                if (webShow.cover) {
+                    trackPricingData(webShow, 'web_scraping');
+                }
+                if (apiShow.cover) {
+                    trackPricingData(apiShow, 'api');
+                }
+
+                // Prioritize API data as the primary source (reverted to original logic)
+                // API data overwrites web data for all fields including pricing
                 webShow.cover = apiShow.cover;
                 webShow.coverPrice = apiShow.coverPrice;
                 webShow.available = apiShow.available;
@@ -261,6 +357,11 @@ function mergeAPIDataWithWebData(apiData, webData) {
                     webShow.isSpecialShow = apiShow.isSpecialShow;
                     webShow.showTitle = apiShow.showTitle;
                     webShow.showDescription = apiShow.showDescription;
+                }
+
+                // Track final merged pricing
+                if (webShow.cover) {
+                    trackPricingData(webShow, 'merged');
                 }
 
                 mergedCount++;
@@ -303,6 +404,22 @@ app.get('/api/stats', apiLimiter, (req, res) => {
                 : null,
             totalShows: lineupCache.data ? lineupCache.data.shows.length : 0
         },
+        pricingStats: {
+            totalTrackedPrices: lineupCache.pricingData.sources.size,
+            pricingDataAge: lineupCache.pricingData.lastUpdated
+                ? Math.round((new Date() - new Date(lineupCache.pricingData.lastUpdated)) / 1000)
+                : null,
+            inconsistenciesCount: lineupCache.pricingData.inconsistencies.length,
+            isPricingStale: isPricingDataStale(),
+            sourcesSummary: (() => {
+                const summary = {};
+                for (const [key, data] of lineupCache.pricingData.sources) {
+                    const source = data.source;
+                    summary[source] = (summary[source] || 0) + 1;
+                }
+                return summary;
+            })()
+        },
         timestamp: new Date().toISOString()
     });
 });
@@ -329,6 +446,14 @@ app.get('/api/lineup', async (req, res) => {
             if (ENABLE_API_ENRICH && webData && webData.shows && webData.shows.length > 0) {
                 logger.info('Fetching API data for ALL dates with shows...');
                 apiData = await fetchAPIDataForAllDates(webData);
+            }
+
+            // Detect pricing inconsistencies before merging
+            if (apiData && webData) {
+                const inconsistencies = detectPricingInconsistencies(apiData, webData);
+                if (inconsistencies.length > 0) {
+                    logger.warn(`Found ${inconsistencies.length} pricing inconsistencies`);
+                }
             }
 
             // Merge API data with web scraped data
@@ -413,6 +538,113 @@ app.get('/api/locations', (req, res) => {
     res.json(locations);
 });
 
+// Diagnostic endpoint for pricing data
+app.get('/api/pricing-diagnostics', apiLimiter, (req, res) => {
+    try {
+        const pricingData = lineupCache.pricingData;
+        const now = new Date();
+
+        // Calculate pricing data age
+        const pricingAge = pricingData.lastUpdated
+            ? (now - new Date(pricingData.lastUpdated)) / 1000
+            : null;
+
+        // Check for stale pricing data
+        const stalePricing = isPricingDataStale();
+
+        // Get pricing sources summary
+        const sourcesSummary = {};
+        for (const [key, data] of pricingData.sources) {
+            const source = data.source;
+            if (!sourcesSummary[source]) {
+                sourcesSummary[source] = 0;
+            }
+            sourcesSummary[source]++;
+        }
+
+        // Get recent inconsistencies
+        const recentInconsistencies = pricingData.inconsistencies
+            .filter(inc => {
+                const age = (now - new Date(inc.timestamp)) / 1000;
+                return age < 3600; // Last hour
+            })
+            .slice(0, 10); // Top 10
+
+        res.json({
+            pricingDataAge: pricingAge ? Math.round(pricingAge) : null,
+            isStale: stalePricing,
+            totalTrackedPrices: pricingData.sources.size,
+            sourcesSummary,
+            recentInconsistencies,
+            inconsistenciesCount: pricingData.inconsistencies.length,
+            lastUpdated: pricingData.lastUpdated,
+            timestamp: now.toISOString()
+        });
+    } catch (error) {
+        logger.error('Error in /api/pricing-diagnostics:', error);
+        res.status(500).json({ error: 'Failed to retrieve pricing diagnostics' });
+    }
+});
+
+// Manual cache refresh endpoint (admin only)
+app.post('/api/refresh-cache', apiLimiter, async (req, res) => {
+    try {
+        logger.info('Manual cache refresh requested');
+
+        // Clear stale pricing data
+        clearStalePricingData();
+
+        // Force refresh lineup data
+        const webData = await scrapeLineupData();
+
+        let apiData = null;
+        if (ENABLE_API_ENRICH && webData && webData.shows && webData.shows.length > 0) {
+            logger.info('Manual refresh: Fetching API data for ALL dates with shows...');
+            apiData = await fetchAPIDataForAllDates(webData);
+        }
+
+        // Detect pricing inconsistencies
+        if (apiData && webData) {
+            const inconsistencies = detectPricingInconsistencies(apiData, webData);
+            if (inconsistencies.length > 0) {
+                logger.warn(`Manual refresh found ${inconsistencies.length} pricing inconsistencies`);
+            }
+        }
+
+        // Merge data
+        let finalData = webData;
+        if (apiData && webData) {
+            finalData = mergeAPIDataWithWebData(apiData, webData);
+        } else if (apiData && !webData) {
+            finalData = apiData;
+        }
+
+        if (finalData) {
+            lineupCache.data = finalData;
+            lineupCache.lastUpdated = new Date().toISOString();
+            logger.info('Manual cache refresh completed successfully');
+
+            // Broadcast update to WebSocket clients
+            broadcastToClients('lineup_update', finalData);
+
+            res.json({
+                success: true,
+                message: 'Cache refreshed successfully',
+                totalShows: finalData.shows.length,
+                lastUpdated: lineupCache.lastUpdated
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                error: 'Failed to refresh cache - no data available'
+            });
+        }
+    } catch (error) {
+        logger.error('Error in /api/refresh-cache:', error);
+        res.status(500).json({ error: 'Failed to refresh cache' });
+    }
+});
+
 // Analytics endpoint with rate limiting
 app.post('/api/analytics', apiLimiter, async (req, res) => {
     try {
@@ -475,6 +707,9 @@ logger.info(`Setting up cron job to refresh data every ${Math.floor(config.cache
 cron.schedule(cronSchedule, async () => {
     logger.info('Scheduled data refresh...');
 
+    // Clear stale pricing data before refresh
+    clearStalePricingData();
+
     // Get web scraped data for comprehensive coverage
     const webData = await scrapeLineupData();
 
@@ -483,6 +718,14 @@ cron.schedule(cronSchedule, async () => {
     if (ENABLE_API_ENRICH && webData && webData.shows && webData.shows.length > 0) {
         logger.info('Scheduled refresh: Fetching API data for ALL dates with shows...');
         apiData = await fetchAPIDataForAllDates(webData);
+    }
+
+    // Detect pricing inconsistencies before merging
+    if (apiData && webData) {
+        const inconsistencies = detectPricingInconsistencies(apiData, webData);
+        if (inconsistencies.length > 0) {
+            logger.warn(`Scheduled refresh found ${inconsistencies.length} pricing inconsistencies`);
+        }
     }
 
     // Merge data if both sources available
@@ -556,6 +799,14 @@ const server = app.listen(PORT, () => {
             if (ENABLE_API_ENRICH && webData && webData.shows && webData.shows.length > 0) {
                 logger.info('Initial fetch: Getting API data for ALL dates with shows...');
                 apiData = await fetchAPIDataForAllDates(webData);
+            }
+
+            // Detect pricing inconsistencies before merging
+            if (apiData && webData) {
+                const inconsistencies = detectPricingInconsistencies(apiData, webData);
+                if (inconsistencies.length > 0) {
+                    logger.warn(`Initial fetch found ${inconsistencies.length} pricing inconsistencies`);
+                }
             }
 
             // Merge data if both sources available

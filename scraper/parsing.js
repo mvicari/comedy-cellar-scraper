@@ -222,6 +222,58 @@ function parseShowFromStructure($, $header, $lineup, date) {
             if (idMatch) reservationId = Number(idMatch[1]);
         }
 
+        // Extract pricing information from the HTML
+        let cover = null;
+        let coverPrice = null;
+
+        // Look for pricing in multiple possible locations
+        const priceSelectors = [
+            '.show-price',
+            '.price',
+            '.cover-price',
+            '.set-price',
+            '[class*="price"]',
+            '[class*="cover"]'
+        ];
+
+        for (const selector of priceSelectors) {
+            const $priceElement = $lineup.find(selector);
+            if ($priceElement.length > 0) {
+                const priceText = $priceElement.text().trim();
+                logger.debug(`Found price element with selector "${selector}": "${priceText}"`);
+
+                // Extract numeric price from text like "$25", "$18.00", "Cover: $25", etc.
+                const priceMatch = priceText.match(/\$(\d+(?:\.\d{2})?)/);
+                if (priceMatch) {
+                    cover = parseInt(priceMatch[1]);
+                    coverPrice = `$${priceMatch[1]}`;
+                    logger.debug(`Extracted price: ${cover} (${coverPrice})`);
+                    break;
+                }
+            }
+        }
+
+        // Also check for pricing in the header text
+        if (!cover) {
+            const headerPriceMatch = headerText.match(/\$(\d+)/);
+            if (headerPriceMatch) {
+                cover = parseInt(headerPriceMatch[1]);
+                coverPrice = `$${headerPriceMatch[1]}`;
+                logger.debug(`Extracted price from header: ${cover} (${coverPrice})`);
+            }
+        }
+
+        // Also check for pricing in the lineup text
+        if (!cover) {
+            const lineupText = $lineup.text();
+            const lineupPriceMatch = lineupText.match(/\$(\d+)/);
+            if (lineupPriceMatch) {
+                cover = parseInt(lineupPriceMatch[1]);
+                coverPrice = `$${lineupPriceMatch[1]}`;
+                logger.debug(`Extracted price from lineup text: ${cover} (${coverPrice})`);
+            }
+        }
+
         const showTime24 = convertTo24Hour(time);
         let displayDate = showDate;
         // According to Comedy Cellar's official approach:
@@ -266,7 +318,10 @@ function parseShowFromStructure($, $header, $lineup, date) {
             showDescription,
             isSpecialShow: !!showTitle,
             mint: isMint,
-            almostSoldOut: hasAlmostSoldOut
+            almostSoldOut: hasAlmostSoldOut,
+            // Pricing information extracted from HTML
+            cover,
+            coverPrice
         };
     } catch (error) {
         logger.warn(`Error parsing show structure: ${error.message}`);
