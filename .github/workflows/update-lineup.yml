@@ -35,7 +35,7 @@ jobs:
 
       - name: Generate lineup data
         env:
-          DAYS_AHEAD: 45
+          DAYS_AHEAD: 75
         run: node scripts/build-lineup.js
 
       - name: Setup Pages

@@ -254,7 +254,7 @@ class ComprehensiveComedyCellarScraper {
                         match.isSpecialShow = true;
                     }
                     if (htmlShow.almostSoldOut && !match.almostSoldOut) match.almostSoldOut = true;
-                    if (htmlShow.reservationUrl) match.reservationUrl = htmlShow.reservationUrl;
+                    if (!match.reservationUrl && htmlShow.reservationUrl) match.reservationUrl = htmlShow.reservationUrl;
                     if (!match.timestamp && htmlShow.timestamp) match.timestamp = htmlShow.timestamp;
                     usedHtml.add(htmlShow);
                 }
