@@ -44,8 +44,9 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: './public'
+          path: public
           name: github-pages
+          if-no-files-found: error
 
       - name: Deploy to GitHub Pages
         id: deployment
