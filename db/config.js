@@ -1,9 +1,9 @@
-import Database from 'better-sqlite3'
-import { drizzle } from 'drizzle-orm/better-sqlite3'
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
-import * as schema from './schema'
-import path from 'path'
-import fs from 'fs'
+const Database = require('better-sqlite3')
+const { drizzle } = require('drizzle-orm/better-sqlite3')
+const { migrate } = require('drizzle-orm/better-sqlite3/migrator')
+const schema = require('./schema')
+const path = require('path')
+const fs = require('fs')
 
 // Database file location
 const DB_PATH = process.env.DATABASE_URL || path.join(process.cwd(), 'data', 'comedy-cellar.db')
@@ -26,10 +26,10 @@ sqlite.pragma('foreign_keys = ON')
 sqlite.pragma('temp_store = MEMORY')
 
 // Create Drizzle instance
-export const db = drizzle(sqlite, { schema })
+const db = drizzle(sqlite, { schema })
 
 // Initialize database with migrations
-export async function initializeDatabase() {
+async function initializeDatabase() {
   try {
     console.log('Initializing database...')
     
@@ -48,12 +48,12 @@ export async function initializeDatabase() {
 }
 
 // Close database connection
-export function closeDatabase() {
+function closeDatabase() {
   sqlite.close()
 }
 
 // Database utilities
-export const dbUtils = {
+const dbUtils = {
   // Get database file size
   getDbSize: () => {
     try {
@@ -94,6 +94,11 @@ export const dbUtils = {
   },
 }
 
-// Export the raw SQLite instance for advanced operations
-export { sqlite }
-export default db
+// Export everything for CommonJS
+module.exports = {
+  db,
+  initializeDatabase,
+  closeDatabase,
+  dbUtils,
+  sqlite
+}

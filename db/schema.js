@@ -1,8 +1,8 @@
-import { sql } from 'drizzle-orm'
-import { sqliteTable, text, integer, real, blob } from 'drizzle-orm/sqlite-core'
+const { sql } = require('drizzle-orm')
+const { sqliteTable, text, integer, real, blob } = require('drizzle-orm/sqlite-core')
 
 // Shows table - stores comedy show information
-export const shows = sqliteTable('shows', {
+const shows = sqliteTable('shows', {
   id: text('id').primaryKey(),
   date: text('date').notNull(),
   displayDate: text('display_date'),
@@ -37,7 +37,7 @@ export const shows = sqliteTable('shows', {
 })
 
 // Comedians table - stores comedian information
-export const comedians = sqliteTable('comedians', {
+const comedians = sqliteTable('comedians', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull().unique(),
   bio: text('bio'),
@@ -52,7 +52,7 @@ export const comedians = sqliteTable('comedians', {
 })
 
 // Show-Comedian relationship table (many-to-many)
-export const showComedians = sqliteTable('show_comedians', {
+const showComedians = sqliteTable('show_comedians', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   showId: text('show_id').notNull().references(() => shows.id, { onDelete: 'cascade' }),
   comedianId: integer('comedian_id').notNull().references(() => comedians.id, { onDelete: 'cascade' }),
@@ -62,7 +62,7 @@ export const showComedians = sqliteTable('show_comedians', {
 })
 
 // Venues table - stores venue information
-export const venues = sqliteTable('venues', {
+const venues = sqliteTable('venues', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   key: text('key').notNull().unique(), // e.g., 'macdougal', 'fatblackpussycat'
   name: text('name').notNull(), // e.g., 'Comedy Cellar (MacDougal St)'
@@ -81,7 +81,7 @@ export const venues = sqliteTable('venues', {
 })
 
 // Analytics table - stores user interaction data
-export const analytics = sqliteTable('analytics', {
+const analytics = sqliteTable('analytics', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   sessionId: text('session_id').notNull(),
   event: text('event').notNull(), // e.g., 'show_view', 'search', 'filter_change'
@@ -93,7 +93,7 @@ export const analytics = sqliteTable('analytics', {
 })
 
 // Cache table - stores cached API responses and metadata
-export const cache = sqliteTable('cache', {
+const cache = sqliteTable('cache', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   key: text('key').notNull().unique(), // e.g., 'lineup_2024-01-15', 'locations'
   data: blob('data').notNull(), // Compressed JSON data
@@ -105,7 +105,7 @@ export const cache = sqliteTable('cache', {
 })
 
 // System settings table - stores application configuration
-export const settings = sqliteTable('settings', {
+const settings = sqliteTable('settings', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   key: text('key').notNull().unique(),
   value: text('value').notNull(),
@@ -116,18 +116,13 @@ export const settings = sqliteTable('settings', {
   updatedAt: text('updated_at').default(sql`(datetime('now'))`),
 })
 
-// Export types for use in application code
-export type Show = typeof shows.$inferSelect
-export type NewShow = typeof shows.$inferInsert
-export type Comedian = typeof comedians.$inferSelect
-export type NewComedian = typeof comedians.$inferInsert
-export type ShowComedian = typeof showComedians.$inferSelect
-export type NewShowComedian = typeof showComedians.$inferInsert
-export type Venue = typeof venues.$inferSelect
-export type NewVenue = typeof venues.$inferInsert
-export type Analytics = typeof analytics.$inferSelect
-export type NewAnalytics = typeof analytics.$inferInsert
-export type Cache = typeof cache.$inferSelect
-export type NewCache = typeof cache.$inferInsert
-export type Setting = typeof settings.$inferSelect
-export type NewSetting = typeof settings.$inferInsert
+// Export all tables for CommonJS
+module.exports = {
+  shows,
+  comedians,
+  showComedians,
+  venues,
+  analytics,
+  cache,
+  settings
+}
