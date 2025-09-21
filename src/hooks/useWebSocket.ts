@@ -9,7 +9,7 @@ export type MessageHandler = (payload: any) => void;
 export type HandlersMap = Record<string, MessageHandler>;
 
 export function useWebSocket(url: string, handlers: HandlersMap = {}) {
-  const socketRef = useRef<WebSocket>();
+  const socketRef = useRef<WebSocket | null>(null);
 
   const send = useCallback((type: string, payload?: any) => {
     socketRef.current?.send(JSON.stringify({ type, payload }));

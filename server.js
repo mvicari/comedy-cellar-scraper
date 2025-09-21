@@ -14,12 +14,37 @@ const rateLimit = require('express-rate-limit');
 const ComprehensiveComedyCellarScraper = require('./comprehensive-scraper');
 const ComedyCellarAPIClient = require('./lib/ComedyCellarAPIClient');
 const AnalyticsStore = require('./lib/AnalyticsStore');
+const DatabaseService = require('./services/DatabaseService');
+const { initializeDatabase } = require('./db/config');
 const logger = require('./utils/logger').child('Server');
 const config = require('./config/default');
 
-// Initialize API client and analytics store
+// Initialize services
 const comedyCellarAPI = new ComedyCellarAPIClient();
 const analyticsStore = new AnalyticsStore();
+const databaseService = new DatabaseService();
+const CacheService = require('./services/CacheService');
+const ValidationService = require('./services/ValidationService');
+const MonitoringService = require('./services/MonitoringService');
+
+const cacheService = new CacheService();
+const validationService = new ValidationService();
+const monitoringService = new MonitoringService();
+
+// Initialize database and warm up cache
+initializeDatabase().then(success => {
+    if (success) {
+        logger.info('Database initialized successfully');
+        // Warm up cache with common data
+        cacheService.warmUp().catch(error => {
+            logger.error('Cache warm-up failed:', error);
+        });
+    } else {
+        logger.error('Failed to initialize database');
+    }
+}).catch(error => {
+    logger.error('Database initialization error:', error);
+});
 
 // Setup rate limiting
 const apiLimiter = rateLimit({
@@ -79,6 +104,9 @@ app.use((req, res, next) => {
     logger.debug(`${req.method} ${req.url} - IP: ${req.ip} - User-Agent: ${req.get('User-Agent')}`);
     next();
 });
+
+// Monitoring middleware for request tracking
+app.use(monitoringService.middleware());
 
 // In-memory cache for lineup data
 const lineupCache = {
@@ -538,6 +566,30 @@ app.get('/api/locations', (req, res) => {
     res.json(locations);
 });
 
+// Database statistics endpoint
+app.get('/api/db-stats', apiLimiter, async (req, res) => {
+    try {
+        const stats = await databaseService.getStats();
+        const { getInfo } = require('./db/config').dbUtils;
+        const dbInfo = getInfo();
+        
+        res.json({
+            ...stats,
+            database: {
+                size: dbInfo.size,
+                path: dbInfo.path,
+                pageSize: dbInfo.pageSize,
+                pageCount: dbInfo.pageCount,
+                journalMode: dbInfo.journalMode
+            },
+            timestamp: new Date().toISOString()
+        });
+    } catch (error) {
+        logger.error('Error getting database stats:', error);
+        res.status(500).json({ error: 'Failed to retrieve database statistics' });
+    }
+});
+
 // Diagnostic endpoint for pricing data
 app.get('/api/pricing-diagnostics', apiLimiter, (req, res) => {
     try {
@@ -692,10 +744,81 @@ app.get('/api/analytics', apiLimiter, async (req, res) => {
     }
 });
 
+// Health check endpoint
+app.get('/api/health', async (req, res) => {
+    try {
+        const health = await monitoringService.getHealthCheck();
+        const statusCode = health.status === 'healthy' ? 200 : 
+                          health.status === 'degraded' ? 207 : 503;
+        res.status(statusCode).json(health);
+    } catch (error) {
+        logger.error('Error in health check:', error);
+        res.status(503).json({
+            status: 'unhealthy',
+            error: error.message,
+            timestamp: new Date().toISOString()
+        });
+    }
+});
+
+// System metrics endpoint
+app.get('/api/metrics', apiLimiter, (req, res) => {
+    try {
+        const metrics = monitoringService.getMetrics();
+        res.json(metrics);
+    } catch (error) {
+        logger.error('Error getting metrics:', error);
+        res.status(500).json({ error: 'Failed to retrieve metrics' });
+    }
+});
+
+// Performance statistics endpoint
+app.get('/api/performance', apiLimiter, (req, res) => {
+    try {
+        const performance = monitoringService.getPerformanceStats();
+        res.json(performance);
+    } catch (error) {
+        logger.error('Error getting performance stats:', error);
+        res.status(500).json({ error: 'Failed to retrieve performance statistics' });
+    }
+});
+
+// Cache statistics endpoint
+app.get('/api/cache-stats', apiLimiter, (req, res) => {
+    try {
+        const cacheStats = cacheService.getStats();
+        res.json(cacheStats);
+    } catch (error) {
+        logger.error('Error getting cache stats:', error);
+        res.status(500).json({ error: 'Failed to retrieve cache statistics' });
+    }
+});
+
+// Clear cache endpoint (admin)
+app.post('/api/clear-cache', apiLimiter, async (req, res) => {
+    try {
+        const cleared = await cacheService.clearExpired();
+        res.json({
+            success: true,
+            message: 'Expired cache cleared',
+            cleared
+        });
+    } catch (error) {
+        logger.error('Error clearing cache:', error);
+        res.status(500).json({ error: 'Failed to clear cache' });
+    }
+});
+
 // Serve the main page
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
+
+// Admin dashboard
+app.get('/admin', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
 // Temporary compatibility: redirect legacy PNG icon paths to SVG to avoid 404s
 app.get(/^\/icon-\d+x\d+\.png$/, (req, res) => {
     res.redirect(302, '/favicon.svg');
@@ -759,6 +882,9 @@ const server = app.listen(PORT, () => {
     wss.on('connection', (ws) => {
         logger.debug('WebSocket client connected');
         connectedClients.add(ws);
+        
+        // Update connection count in monitoring
+        monitoringService.trackWebSocketConnections(connectedClients.size);
 
         ws.on('message', (message) => {
             try {
@@ -772,6 +898,9 @@ const server = app.listen(PORT, () => {
         ws.on('close', () => {
             logger.debug('WebSocket client disconnected');
             connectedClients.delete(ws);
+            
+            // Update connection count in monitoring
+            monitoringService.trackWebSocketConnections(connectedClients.size);
         });
 
         ws.on('error', (error) => {

@@ -1,34 +1,59 @@
-import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchLineup, LineupQueryParams } from '../services/api';
-import { useWebSocket } from './useWebSocket';
+import { useEffect } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchLineup } from '@/services/api'
+import type { LineupQueryParams, LineupResponse } from '@/types/show'
+import { useEnhancedWebSocket } from './useEnhancedWebSocket'
+import { useAppDispatch } from '@/store'
+import { setLastRefreshTime } from '@/store/slices/uiSlice'
 
-export const LINEUP_QUERY_KEY = ['lineup'];
+export const LINEUP_QUERY_KEY = ['lineup']
 
 export function useLineup(params?: LineupQueryParams) {
-  const queryClient = useQueryClient();
+  const queryClient = useQueryClient()
+  const dispatch = useAppDispatch()
 
   const wsUrl = typeof window !== 'undefined'
     ? window.location.origin.replace(/^http/, 'ws')
-    : '';
+    : ''
 
-  const { send } = useWebSocket(wsUrl, {
-    lineup_update: data => {
-      queryClient.setQueryData(LINEUP_QUERY_KEY, data);
+  const { subscribe, unsubscribe, send, isConnected } = useEnhancedWebSocket(wsUrl, {
+    lineup_update: (data: LineupResponse) => {
+      // Update React Query cache with new data
+      queryClient.setQueryData([...LINEUP_QUERY_KEY, params], data)
+      
+      // Update last refresh time in Redux
+      dispatch(setLastRefreshTime(new Date().toISOString()))
     }
-  });
+  })
 
   useEffect(() => {
-    send('subscribe', { type: 'lineup_updates' });
-    send('request_lineup');
-    return () => {
-      send('unsubscribe', { type: 'lineup_updates' });
-    };
-  }, [send]);
+    if (isConnected) {
+      subscribe('lineup_updates')
+      send('request_lineup')
+      
+      return () => {
+        unsubscribe('lineup_updates')
+      }
+    }
+  }, [subscribe, unsubscribe, send, isConnected])
 
-  return useQuery({
+  const query = useQuery({
     queryKey: [...LINEUP_QUERY_KEY, params],
     queryFn: () => fetchLineup(params),
-    staleTime: 1000 * 60
-  });
+    staleTime: 1000 * 60, // 1 minute
+    retry: 2,
+    refetchOnWindowFocus: false,
+  })
+
+  // Update last refresh time when data is fetched
+  useEffect(() => {
+    if (query.dataUpdatedAt) {
+      dispatch(setLastRefreshTime(new Date(query.dataUpdatedAt).toISOString()))
+    }
+  }, [query.dataUpdatedAt, dispatch])
+
+  return {
+    ...query,
+    isConnected,
+  }
 }

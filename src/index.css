@@ -1,0 +1,73 @@
+/* Import existing styles from public directory */
+@import url('../public/styles.css');
+
+/* Additional React-specific styles */
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* React Error Boundary styles */
+.error-boundary {
+  padding: 2rem;
+  text-align: center;
+  background: var(--error-bg, #fef2f2);
+  border: 1px solid var(--error-color);
+  border-radius: var(--border-radius);
+  margin: 1rem;
+}
+
+.error-boundary h2 {
+  color: var(--error-color);
+  margin-bottom: 1rem;
+}
+
+.error-boundary details {
+  text-align: left;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
+}
+
+/* Loading states */
+.loading-skeleton {
+  animation: skeleton-loading 1.5s infinite;
+  background: linear-gradient(90deg, 
+    var(--border-color) 25%, 
+    transparent 50%, 
+    var(--border-color) 75%);
+  background-size: 200% 100%;
+}
+
+@keyframes skeleton-loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* React component transitions */
+.fade-enter {
+  opacity: 0;
+}
+
+.fade-enter-active {
+  opacity: 1;
+  transition: opacity 300ms;
+}
+
+.fade-exit {
+  opacity: 1;
+}
+
+.fade-exit-active {
+  opacity: 0;
+  transition: opacity 300ms;
+}
