@@ -303,8 +303,10 @@ function parseShowFromStructure($, $header, $lineup, date) {
             if (code === 'villageunderground') return 'Village Underground';
             return venue;
         };
-        const displayLocation = venueCode === 'fatblackpussycat' && room 
-            ? `${prettyVenue(venueCode)} (${room.charAt(0).toUpperCase() + room.slice(1)})` 
+        const displayLocation = venueCode === 'fatblackpussycat'
+            ? room 
+                ? `${prettyVenue(venueCode)} (${room.charAt(0).toUpperCase() + room.slice(1)})`
+                : prettyVenue(venueCode)
             : prettyVenue(venueCode);
 
         return {
