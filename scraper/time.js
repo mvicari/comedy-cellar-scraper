@@ -58,9 +58,9 @@ function normalizeShowTime(time) {
         const minutes = parseInt(match[2], 10);
         const ampm = match[3];
         
-        // Normalize minor minute variations (02-04 minutes) to :00
-        // Don't normalize :01 times as Comedy Cellar uses these to distinguish special shows
-        if (minutes >= 2 && minutes <= 4) {
+        // Normalize minor minute variations (01-04 minutes) to :00
+        // Users confirmed we should normalize 1-4 down to 00
+        if (minutes >= 1 && minutes <= 4) {
             const normalized = `${hours}:00 ${ampm}`;
             logger.debug(`Normalized show time: "${time}" -> "${normalized}"`);
             return normalized;
