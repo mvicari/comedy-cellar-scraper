@@ -5,15 +5,15 @@
 const express = require('express');
 const router = express.Router();
 
-// Store reference to scraper instance
-let scraperInstance = null;
+// Store reference to lineup service
+let lineupService = null;
 
 /**
- * Initialize scraper instance
- * @param {ComprehensiveComedyCellarScraper} scraper
+ * Initialize lineup service
+ * @param {LineupService} service
  */
-function initializeScraper(scraper) {
-    scraperInstance = scraper;
+function initializeLineupService(service) {
+    lineupService = service;
 }
 
 /**
@@ -24,36 +24,27 @@ router.get('/lineup', async (req, res) => {
     try {
         const { date, location } = req.query;
 
-        if (!scraperInstance) {
+        if (!lineupService) {
             return res.status(503).json({
-                error: 'Scraper service not available',
+                error: 'Lineup service not available',
                 message: 'Please try again in a few moments'
             });
         }
 
-        // Get all shows
-        const allShows = scraperInstance.getAllShows();
-
-        let filteredShows = [...allShows];
-
-        // Apply date filter
-        if (date) {
-            filteredShows = filteredShows.filter(show => show.displayDate === date);
-        }
-
-        // Apply location filter
-        if (location) {
-            filteredShows = filteredShows.filter(show => {
-                const venueMatch = show.venue === location;
-                const locationMatch = show.location.toLowerCase().includes(location.toLowerCase());
-                return venueMatch || locationMatch;
+        // Get lineup with filters
+        const lineupData = await lineupService.getLineup({ date, location });
+        
+        if (!lineupData) {
+             return res.status(503).json({
+                error: 'Lineup data not available',
+                message: 'Please try again in a few moments'
             });
         }
 
         res.json({
-            shows: filteredShows,
-            totalShows: filteredShows.length,
-            lastUpdated: scraperInstance.lastUpdated || new Date().toISOString(),
+            shows: lineupData.shows,
+            totalShows: lineupData.totalShows,
+            lastUpdated: lineupData.lastUpdated,
             filters: {
                 date: date || null,
                 location: location || null
@@ -74,13 +65,13 @@ router.get('/lineup', async (req, res) => {
  */
 router.get('/locations', async (req, res) => {
     try {
-        if (!scraperInstance) {
+        if (!lineupService) {
             return res.status(503).json({
-                error: 'Scraper service not available'
+                error: 'Lineup service not available'
             });
         }
 
-        const locations = scraperInstance.getLocations();
+        const locations = lineupService.getLocations();
         res.json(locations);
     } catch (error) {
         console.error('Error fetching locations:', error);
@@ -97,13 +88,13 @@ router.get('/locations', async (req, res) => {
  */
 router.get('/stats', async (req, res) => {
     try {
-        if (!scraperInstance) {
+        if (!lineupService) {
             return res.status(503).json({
-                error: 'Scraper service not available'
+                error: 'Lineup service not available'
             });
         }
 
-        const stats = scraperInstance.getStats();
+        const stats = lineupService.getStats();
         res.json(stats);
     } catch (error) {
         console.error('Error fetching stats:', error);
@@ -120,19 +111,19 @@ router.get('/stats', async (req, res) => {
  */
 router.post('/refresh', async (req, res) => {
     try {
-        if (!scraperInstance) {
+        if (!lineupService) {
             return res.status(503).json({
-                error: 'Scraper service not available'
+                error: 'Lineup service not available'
             });
         }
 
         console.log('Manual data refresh triggered via API');
-        await scraperInstance.scrapeAllUpcomingShows();
+        await lineupService.refreshLineup();
 
         res.json({
             success: true,
             message: 'Data refresh completed',
-            lastUpdated: scraperInstance.lastUpdated
+            lastUpdated: lineupService.state.lastUpdated
         });
     } catch (error) {
         console.error('Error during manual refresh:', error);
@@ -153,10 +144,10 @@ router.get('/health', (req, res) => {
         timestamp: new Date().toISOString(),
         uptime: process.uptime(),
         memory: process.memoryUsage(),
-        scraper: scraperInstance ? 'available' : 'unavailable'
+        lineupService: lineupService ? 'available' : 'unavailable'
     };
 
-    if (!scraperInstance) {
+    if (!lineupService) {
         health.status = 'degraded';
         res.status(206); // Partial content
     }
@@ -164,4 +155,4 @@ router.get('/health', (req, res) => {
     res.json(health);
 });
 
-module.exports = { router, initializeScraper };
+module.exports = { router, initializeLineupService };

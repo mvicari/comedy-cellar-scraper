@@ -6,8 +6,8 @@ const cron = require('node-cron');
 const config = require('../config');
 
 class SchedulerService {
-    constructor(scraperInstance, wsServer) {
-        this.scraper = scraperInstance;
+    constructor(lineupService, wsServer) {
+        this.lineupService = lineupService;
         this.wsServer = wsServer;
         this.jobs = new Map();
         this.isRunning = false;
@@ -64,7 +64,7 @@ class SchedulerService {
                 console.log('🔄 Scheduled data refresh starting...');
 
                 const startTime = Date.now();
-                await this.scraper.scrapeAllUpcomingShows();
+                await this.lineupService.refreshLineup();
                 const duration = Date.now() - startTime;
 
                 console.log(`✅ Scheduled data refresh completed in ${duration}ms`);
@@ -72,9 +72,9 @@ class SchedulerService {
                 // Broadcast update to WebSocket clients
                 if (this.wsServer) {
                     const lineupData = {
-                        shows: this.scraper.getAllShows(),
-                        lastUpdated: this.scraper.lastUpdated,
-                        stats: this.scraper.getStats()
+                        shows: this.lineupService.getAllShows(),
+                        lastUpdated: this.lineupService.state.lastUpdated,
+                        stats: this.lineupService.getStats()
                     };
                     this.wsServer.broadcastLineupUpdate(lineupData);
                 }
@@ -179,14 +179,14 @@ class SchedulerService {
             issues: []
         };
 
-        // Check scraper health
-        if (!this.scraper) {
-            stats.issues.push('Scraper service not available');
+        // Check lineup service health
+        if (!this.lineupService) {
+            stats.issues.push('Lineup service not available');
             stats.status = 'unhealthy';
         } else {
-            const scraperStats = this.scraper.getStats();
-            if (scraperStats.lastUpdated) {
-                const lastUpdate = new Date(scraperStats.lastUpdated);
+            const serviceStats = this.lineupService.getStats();
+            if (serviceStats.lastUpdated) {
+                const lastUpdate = new Date(serviceStats.lastUpdated);
                 const hoursSinceUpdate = (Date.now() - lastUpdate.getTime()) / (1000 * 60 * 60);
 
                 if (hoursSinceUpdate > 1) {
@@ -214,14 +214,14 @@ class SchedulerService {
             console.log('🔄 Manual data refresh triggered');
 
             const startTime = Date.now();
-            await this.scraper.scrapeAllUpcomingShows();
+            await this.lineupService.refreshLineup();
             const duration = Date.now() - startTime;
 
             const result = {
                 success: true,
                 duration,
-                lastUpdated: this.scraper.lastUpdated,
-                showsCount: this.scraper.getAllShows().length
+                lastUpdated: this.lineupService.state.lastUpdated,
+                showsCount: this.lineupService.getAllShows().length
             };
 
             console.log(`✅ Manual refresh completed in ${duration}ms`);
@@ -229,9 +229,9 @@ class SchedulerService {
             // Broadcast update
             if (this.wsServer) {
                 const lineupData = {
-                    shows: this.scraper.getAllShows(),
-                    lastUpdated: this.scraper.lastUpdated,
-                    stats: this.scraper.getStats()
+                    shows: this.lineupService.getAllShows(),
+                    lastUpdated: this.lineupService.state.lastUpdated,
+                    stats: this.lineupService.getStats()
                 };
                 this.wsServer.broadcastLineupUpdate(lineupData);
             }
