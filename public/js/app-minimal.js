@@ -227,6 +227,24 @@ document.addEventListener('DOMContentLoaded', () => {
     return hhmm.replace(':','');
   };
 
+  // Format ISO date string to friendly local time
+  const formatLastUpdated = (iso) => {
+    if (!iso) return '-';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      // e.g. "Nov 21, 1:50 PM"
+      return d.toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    } catch (_) {
+      return iso;
+    }
+  };
+
   const render = () => {
     // Ensure main has enough top padding for fixed header
     updateMainPadding();
@@ -539,7 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
       allShows = data.shows || [];
-      lastUpdatedEl.textContent = data.lastUpdated || '-';
+      lastUpdatedEl.textContent = formatLastUpdated(data.lastUpdated);
       await populateLocations(allShows);
       populateDates(allShows);
       render();
