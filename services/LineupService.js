@@ -240,6 +240,30 @@ class LineupService {
                     }
 
                     if (webShow.cover) this.trackPricingData(webShow, 'merged');
+                } else {
+                    // API show not found in web data - likely a missing show from scraper or only available via API
+                    // Add it to the lineup if it doesn't look like a duplicate
+                    
+                    // Simple check to avoid duplicates with slightly different times not caught by key matching
+                    // Check if there's a web show at the same venue within +/- 15 mins
+                    const apiTime = apiShow.time; // "7:00 pm"
+                    const hasCloseMatch = mergedShows.some(s => {
+                        if (s.venue !== apiShow.venue) return false;
+                        if (s.date !== apiShow.date) return false;
+                        // Simple string match for now as times are normalized
+                        return s.time === apiTime; 
+                    });
+
+                    if (!hasCloseMatch) {
+                        logger.info(`Adding API-only show: ${apiShow.time} at ${apiShow.venue}`);
+                        this.trackPricingData(apiShow, 'api_only');
+                        
+                        mergedShows.push({
+                            ...apiShow,
+                            dataSource: 'api',
+                            lastUpdated: new Date().toISOString()
+                        });
+                    }
                 }
             });
 
