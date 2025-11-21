@@ -2370,7 +2370,7 @@ button:focus {
 .show-venue { font-weight: 700; }
 .show-series { color: var(--muted); font-style: italic; margin-top: 2px; }
 .show-title { background: #EDEDF5; border: 1px solid #C9D0D9; color: var(--fg); padding: 8px 12px; border-radius: 10px; margin-top: 4px; font-weight: 700; }
-.show-note { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.show-note { color: var(--fg); font-size: 13px; margin-top: 2px; }
 /* Important notes use the same style as regular notes for consistency */
 .show-note.important { background: #E6F3FF; border: 1px solid #CFE8FF; color: var(--fg); padding: 10px 12px; border-radius: 10px; }
 .show-comedians { color: var(--muted); font-size: 14px; margin-top: 4px; margin-bottom: 8px; }
@@ -2430,6 +2430,15 @@ button:focus {
   .header-controls { gap: 6px; }
   .header-controls .row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
   .header-controls input, .header-controls select { padding: 6px 10px; border-radius: 8px; font-size: 14px; height: 36px; }
+  
+  /* Stack search and toggle on mobile */
+  .search-toggle-row {
+    grid-template-columns: 1fr;
+  }
+  
+  .toggle-filter-compact {
+    justify-content: center;
+  }
 
   .list { padding: 0 12px 72px; }
   .show { grid-template-columns: max-content 1fr; gap: 10px; padding: 12px 0; align-items: start; }
@@ -2465,6 +2474,123 @@ button:focus {
 .header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
 .header-controls input, .header-controls select { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
 .header-controls input::placeholder { color: var(--muted); }
+
+/* Toggle filter row */
+.toggle-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+/* Hide default checkbox */
+.toggle-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Toggle switch styling */
+.toggle-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.9rem;
+  color: var(--fg);
+  padding-left: 50px;
+  margin: 0;
+}
+
+.toggle-label::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 42px;
+  height: 24px;
+  background: #e0e0e0;
+  border-radius: 12px;
+  transition: background 0.3s ease;
+}
+
+.toggle-label::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: left 0.3s ease;
+}
+
+.toggle-checkbox:checked + .toggle-label::before {
+  background: var(--accent);
+}
+
+.toggle-checkbox:checked + .toggle-label::after {
+  left: 21px;
+}
+
+.toggle-checkbox:focus + .toggle-label::before {
+  outline: 3px solid color-mix(in oklab, var(--accent), white 30%);
+  outline-offset: 2px;
+}
+
+/* Compact toggle for search row */
+.toggle-filter-compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  white-space: nowrap;
+  min-width: fit-content;
+  flex-shrink: 0;
+}
+
+/* Adjust search+toggle row layout */
+.search-toggle-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.search-toggle-row #filter-search {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Make toggle label more compact */
+.toggle-filter-compact .toggle-label {
+  font-size: 0.85rem;
+  padding-left: 46px;
+}
+
+.toggle-filter-compact .toggle-label::before {
+  width: 38px;
+  height: 22px;
+}
+
+.toggle-filter-compact .toggle-label::after {
+  width: 16px;
+  height: 16px;
+  left: 3px;
+}
+
+.toggle-filter-compact .toggle-checkbox:checked + .toggle-label::after {
+  left: 19px;
+}
 
 /* Ensure CTA container lays out price + button nicely */
 .show-ctas { display: grid; grid-template-columns: auto min-content; column-gap: 8px; row-gap: 6px; align-items: start; }

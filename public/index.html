@@ -37,7 +37,13 @@
               <option value="all">All locations</option>
             </select>
           </div>
-          <input id="filter-search" type="search" placeholder="Search comedians or show titles" aria-label="Search" />
+          <div class="row search-toggle-row">
+            <input id="filter-search" type="search" placeholder="Search shows or comedians" aria-label="Search" />
+            <div class="toggle-filter-compact">
+              <input type="checkbox" id="filter-performers" class="toggle-checkbox" />
+              <label for="filter-performers" class="toggle-label">Performers confirmed</label>
+            </div>
+          </div>
         </div>
       </div>
     </header>

@@ -44,7 +44,8 @@ function convertTo24Hour(time12h) {
 
 /**
  * Normalize show times by rounding minor minute variations to :00
- * For example, "7:01 pm" becomes "7:00 pm" (common website display quirk)
+ * For example, "7:02 pm" becomes "7:00 pm" (common website display quirk)
+ * NOTE: We don't normalize :01 times as these are used to distinguish special shows
  */
 function normalizeShowTime(time) {
     try {
@@ -57,15 +58,15 @@ function normalizeShowTime(time) {
         const minutes = parseInt(match[2], 10);
         const ampm = match[3];
         
-        // Normalize minor minute variations (01-04 minutes) to :00
-        // This handles common website quirks where shows listed as 7:01pm are actually 7:00pm shows
-        if (minutes > 0 && minutes <= 4) {
+        // Normalize minor minute variations (02-04 minutes) to :00
+        // Don't normalize :01 times as Comedy Cellar uses these to distinguish special shows
+        if (minutes >= 2 && minutes <= 4) {
             const normalized = `${hours}:00 ${ampm}`;
             logger.debug(`Normalized show time: "${time}" -> "${normalized}"`);
             return normalized;
         }
         
-        return time; // Return unchanged for other minute values
+        return time; // Return unchanged for :01 times and other minute values
     } catch (error) {
         logger.warn(`Error normalizing time '${time}': ${error.message}`);
         return time;

@@ -4,6 +4,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const dateSelect = document.getElementById('filter-date');
   const locationSelect = document.getElementById('filter-location');
   const searchInput = document.getElementById('filter-search');
+  const performersCheckbox = document.getElementById('filter-performers');
   const listEl = document.getElementById('shows');
   const errorEl = document.getElementById('error');
   let pendingScrollToShowId = null;
@@ -235,6 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const q = searchInput.value.trim().toLowerCase();
     const loc = locationSelect.value;
     const date = dateSelect.value;
+    const onlyWithPerformers = performersCheckbox ? performersCheckbox.checked : false;
 
     let filtered = allShows.slice();
     if (date) filtered = filtered.filter(s => (s.displayDate || s.date) === date);
@@ -244,6 +246,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const lk = venueKey(s.location);
         const ck = venueKey(s.cityCode);
         return vk === loc || lk === loc || ck === loc;
+      });
+    }
+    if (onlyWithPerformers) {
+      filtered = filtered.filter(s => {
+        // Always include Hot Soup shows (they're surprise lineups)
+        const isHotSoup = s.showTitle && /hot soup/i.test(s.showTitle);
+        if (isHotSoup) return true;
+        // Otherwise, only include shows with confirmed performers
+        return Array.isArray(s.comedians) && s.comedians.length > 0;
       });
     }
     if (q) {
@@ -544,6 +555,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Wire events
   [dateSelect, locationSelect].forEach(el => el.addEventListener('change', render));
+  if (performersCheckbox) performersCheckbox.addEventListener('change', render);
   searchInput.addEventListener('input', render);
 
   load();
