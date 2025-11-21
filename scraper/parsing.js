@@ -88,11 +88,15 @@ function parseShowFromStructure($, $header, $lineup, date) {
             }
         }
 
-        const fbpcRoomMatch = headerText.match(/Fat\s*Black\s*Pussycat\s*\((Bar|Lounge)\)/i);
+        const fbpcRoomMatch = headerText.match(/Fat\s*Black\s*Pussycat\s*(?:Lounge|Bar|\((Lounge|Bar)\))/i);
         if (fbpcRoomMatch) {
             venueCode = 'fatblackpussycat';
             venue = 'Fat Black Pussy Cat';
-            room = fbpcRoomMatch[1];
+            // Extract room from "Fat Black Pussycat Bar" or "Fat Black Pussycat (Bar)"
+            const roomType = headerText.match(/Fat\s*Black\s*Pussycat\s*\(?\s*(Bar|Lounge)\s*\)?/i);
+            if (roomType && roomType[1]) {
+                room = roomType[1].toLowerCase(); // Normalize to lowercase
+            }
         }
 
         if (/\bFBPC\b/i.test(headerText)) {
