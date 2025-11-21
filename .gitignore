@@ -129,9 +129,3 @@ nul
 functions.js
 getShow.js
 
-mvicari-comedy-cellar-scraper/
-
-# Local backups and tool logs
-_legacy_backup_comedy-cellar-scraper/
-.grok/
-WARP.md
