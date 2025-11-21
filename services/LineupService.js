@@ -123,7 +123,7 @@ class LineupService {
 
     async scrapeLineupData() {
         try {
-            const daysAhead = config.scraping?.daysAhead || 30;
+            const daysAhead = config.scraping?.daysAhead || 90;
             logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
             
             const data = await this.scraper.scrapeAllUpcomingShows(daysAhead);

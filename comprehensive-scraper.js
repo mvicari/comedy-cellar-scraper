@@ -56,10 +56,10 @@ class ComprehensiveComedyCellarScraper {
 
     /**
      * Scrape all upcoming shows from Comedy Cellar
-     * @param {number} daysAhead - Number of days ahead to scrape (defaults to config value or 30)
+     * @param {number} daysAhead - Number of days ahead to scrape (defaults to config value or 90)
      * @returns {Promise<Object>} - Shows data with metadata
      */
-    async scrapeAllUpcomingShows(daysAhead = config.scraping.daysAhead || 30) {
+    async scrapeAllUpcomingShows(daysAhead = config.scraping.daysAhead || 90) {
         try {
             logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
 
