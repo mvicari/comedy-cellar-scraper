@@ -242,7 +242,10 @@ class ComprehensiveComedyCellarScraper {
                     match = apiByReservation.get(htmlShow.reservationUrl);
                 }
                 if (match) {
-                    if (!match.location && htmlShow.location) match.location = htmlShow.location;
+                    // Prefer HTML location if it's more specific (e.g. includes room name)
+                    if (htmlShow.location && (!match.location || (htmlShow.location.length > match.location.length))) {
+                        match.location = htmlShow.location;
+                    }
                     if (!match.city && htmlShow.city) match.city = htmlShow.city;
                     if (!match.cityCode && htmlShow.cityCode) match.cityCode = htmlShow.cityCode;
                     if (!match.roomId && htmlShow.roomId) match.roomId = htmlShow.roomId;
