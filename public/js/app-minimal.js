@@ -250,9 +250,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (onlyWithPerformers) {
       filtered = filtered.filter(s => {
-        // Always include Hot Soup shows (they're surprise lineups)
+        // Always include special shows that might have surprise lineups
         const isHotSoup = s.showTitle && /hot soup/i.test(s.showTitle);
-        if (isHotSoup) return true;
+        const isWIP = s.showTitle && /work in progress/i.test(s.showTitle);
+        if (isHotSoup || isWIP) return true;
         // Otherwise, only include shows with confirmed performers
         return Array.isArray(s.comedians) && s.comedians.length > 0;
       });
