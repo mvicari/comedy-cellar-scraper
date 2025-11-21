@@ -241,6 +241,41 @@ class ComprehensiveComedyCellarScraper {
                 if (!match && htmlShow.reservationUrl) {
                     match = apiByReservation.get(htmlShow.reservationUrl);
                 }
+                // Fallback: try to match by Venue + Time (within a few minutes) if ID/URL match failed
+                if (!match) {
+                    // Convert HTML time to comparable 24h time
+                    const htmlTime24 = convertTo24Hour(htmlShow.time);
+                    
+                    for (const apiShow of apiShows) {
+                        // Skip if already matched
+                        if (apiByTimestamp.get(String(apiShow.timestamp)) === apiShow && usedHtml.has(htmlShow)) continue;
+                        
+                        // Check venue match (simple check on cityCode/venue code)
+                        if (apiShow.venue !== htmlShow.venue) continue;
+                        
+                        // Check time match (exact string or within 5 mins)
+                        if (apiShow.time === htmlShow.time) {
+                            match = apiShow;
+                            break;
+                        }
+                        
+                        // Fuzzy time check
+                        const apiTime24 = convertTo24Hour(apiShow.time);
+                        if (htmlTime24 && apiTime24) {
+                            // Compare HH:MM
+                            const [h1, m1] = htmlTime24.split(':').map(Number);
+                            const [h2, m2] = apiTime24.split(':').map(Number);
+                            
+                            // Handle midnight wrapping if needed, but usually shows are on same "date" logic
+                            if (h1 === h2 && Math.abs(m1 - m2) <= 5) {
+                                match = apiShow;
+                                logger.debug(`Fuzzy matched show: API ${apiShow.time} vs HTML ${htmlShow.time}`);
+                                break;
+                            }
+                        }
+                    }
+                }
+
                 if (match) {
                     // Prefer HTML location if it's more specific (e.g. includes room name)
                     if (htmlShow.location && (!match.location || (htmlShow.location.length > match.location.length))) {
@@ -250,7 +285,11 @@ class ComprehensiveComedyCellarScraper {
                     if (!match.cityCode && htmlShow.cityCode) match.cityCode = htmlShow.cityCode;
                     if (!match.roomId && htmlShow.roomId) match.roomId = htmlShow.roomId;
                     if (!match.forwardUrl && htmlShow.forwardUrl) match.forwardUrl = htmlShow.forwardUrl;
-                    if (!Array.isArray(match.comedians) || !match.comedians.length) match.comedians = htmlShow.comedians || [];
+                    // Merge comedians: if API has none, use HTML. If API has some but HTML has more, assume HTML is fresher.
+                    // This fixes cases where API has just 1 or 0 comedians but HTML has the full lineup.
+                    if (!Array.isArray(match.comedians) || !match.comedians.length || (htmlShow.comedians && htmlShow.comedians.length > match.comedians.length)) {
+                        match.comedians = htmlShow.comedians || [];
+                    }
                     if (!match.showDescription && htmlShow.showDescription) match.showDescription = htmlShow.showDescription;
                     if (!match.showTitle && htmlShow.showTitle) {
                         match.showTitle = htmlShow.showTitle;
