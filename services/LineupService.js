@@ -92,40 +92,27 @@ class LineupService {
             // Clear stale pricing data
             this.clearStalePricingData();
 
-            // Scrape web data
+            // Scrape web data (which internally prioritizes API data if ENABLE_API_ENRICH is true or default scraper behavior)
             const webData = await this.scrapeLineupData();
 
-            // Fetch API data
-            let apiData = null;
-            if (this.ENABLE_API_ENRICH && webData && webData.shows && webData.shows.length > 0) {
-                apiData = await this.fetchAPIDataForAllDates(webData);
+            // Use the comprehensive data directly, as it already prioritizes API and enriches with HTML details
+            // This avoids redundant API calls and ensures consistency with the scraper's logic
+            let finalData = webData;
+
+            // Track pricing data from the comprehensive result
+            if (finalData && finalData.shows) {
+                finalData.shows.forEach(show => {
+                    if (show.cover) {
+                        this.trackPricingData(show, show.dataSource || 'unknown');
+                    }
+                });
             }
 
-            // Detect pricing inconsistencies
-            if (apiData && webData) {
-                const inconsistencies = this.detectPricingInconsistencies(apiData, webData);
-                if (inconsistencies.length > 0) {
-                    logger.warn(`Found ${inconsistencies.length} pricing inconsistencies`);
-                }
-            }
-
-            // Merge data
-            let mergedData = webData;
-            if (apiData && webData) {
-                mergedData = this.mergeAPIDataWithWebData(apiData, webData);
-            } else if (apiData && !webData) {
-                logger.info('Using API data only (web scraping failed)');
-                mergedData = apiData;
-            } else if (!apiData && webData) {
-                logger.info('Using web scraped data only (API failed)');
-                mergedData = webData;
-            }
-
-            if (mergedData) {
-                this.state.data = mergedData;
+            if (finalData) {
+                this.state.data = finalData;
                 this.state.lastUpdated = new Date().toISOString();
                 logger.info('Lineup refreshed successfully');
-                return mergedData;
+                return finalData;
             }
         } catch (error) {
             logger.error('Error refreshing lineup:', error);
