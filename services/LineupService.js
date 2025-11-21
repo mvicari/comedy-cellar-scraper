@@ -48,12 +48,17 @@ class LineupService {
         // Filter data
         let filteredShows = this.state.data.shows || [];
 
-        // Filter out shows without comedians (empty time slots)
+        // Filter out shows without comedians (empty time slots), unless explicitly allowed
+        // Previously we filtered aggressively, but some shows might be valid without comedians if they are special events
         filteredShows = filteredShows.filter(show => {
             const hasComedians = show.comedians && show.comedians.length > 0;
             const isSpecialShowWithTitle = show.isSpecialShow && show.showTitle;
             const hasValidNote = show.note && show.note.trim().length > 0;
-            return hasComedians || isSpecialShowWithTitle || hasValidNote;
+            
+            // If it's a show with a reservation URL, it's likely a real show even without comedians listed yet
+            const hasReservation = !!show.reservationUrl;
+
+            return hasComedians || isSpecialShowWithTitle || hasValidNote || hasReservation;
         });
 
         if (date) {
