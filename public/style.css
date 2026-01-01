@@ -2630,8 +2630,8 @@ button:focus {
   .minimal h1 { font-size: 16px; }
   .header-controls { gap: 6px; }
   .header-controls .row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
-  .header-controls input, .header-controls select { padding: 6px 28px 6px 10px; border-radius: 8px; font-size: 14px; height: 36px; background-position: right 10px center; }
-  .date-filter-wrapper select { padding: 6px 24px 6px 10px !important; font-size: 14px; height: 36px; background-position: right 6px center !important; }
+  .header-controls input, .header-controls select { padding: 6px 26px 6px 8px; border-radius: 8px; font-size: 13px; height: 36px; background-position: right 8px center; }
+  .date-filter-wrapper select { padding: 6px 22px 6px 8px !important; font-size: 13px; height: 36px; background-position: right 6px center !important; }
   #calendar-toggle { padding: 0 10px; }
   .calendar-popup {
     min-width: calc(100vw - 32px);
