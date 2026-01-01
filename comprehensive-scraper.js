@@ -289,6 +289,16 @@ class ComprehensiveComedyCellarScraper {
                     // This fixes cases where API has just 1 or 0 comedians but HTML has the full lineup.
                     if (!Array.isArray(match.comedians) || !match.comedians.length || (htmlShow.comedians && htmlShow.comedians.length > match.comedians.length)) {
                         match.comedians = htmlShow.comedians || [];
+                    } else if (Array.isArray(match.comedians) && Array.isArray(htmlShow.comedians) && match.comedians.length === htmlShow.comedians.length) {
+                        // Same number of comedians - merge bio data from HTML into API comedians
+                        // This handles cases where API has comedians but missing bios
+                        match.comedians = match.comedians.map((apiComedian, idx) => {
+                            const htmlComedian = htmlShow.comedians[idx];
+                            if (!apiComedian.bio && htmlComedian && htmlComedian.bio) {
+                                return { ...apiComedian, bio: htmlComedian.bio };
+                            }
+                            return apiComedian;
+                        });
                     }
                     if (!match.showDescription && htmlShow.showDescription) match.showDescription = htmlShow.showDescription;
                     if (!match.showTitle && htmlShow.showTitle) {
