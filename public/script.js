@@ -433,14 +433,9 @@ document.addEventListener('DOMContentLoaded', () => {
             tooltipText = bio;
           }
 
-          // Fallback: if no bio and not a pseudonym, use the comedian's name as tooltip
-          if (!tooltipText) {
-            tooltipText = name;
-          }
-
           const safeTooltip = String(tooltipText).replace(/"/g, '&quot;');
           const pseudoClass = isPseudo ? ' celebrity-pseudonym' : '';
-          const tooltipAttr = `data-bio="${safeTooltip}" aria-label="${safeTooltip}"`;
+          const tooltipAttr = tooltipText ? `data-bio="${safeTooltip}" aria-label="${safeTooltip}"` : '';
 
           return `<span class="comedian${pseudoClass}" ${tooltipAttr}>${name}</span>`;
         }).filter(Boolean).join(' ');
