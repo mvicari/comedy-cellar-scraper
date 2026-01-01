@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Add tooltip with exact timestamp
       try {
         const date = new Date(lastUpdatedTimestamp);
-        const formattedDate = date.toLocaleString(undefined, {
+        lastUpdatedEl.title = date.toLocaleString(undefined, {
           weekday: 'long',
           year: 'numeric',
           month: 'long',
@@ -80,11 +80,8 @@ document.addEventListener('DOMContentLoaded', () => {
           minute: '2-digit',
           second: '2-digit'
         });
-        lastUpdatedEl.title = formattedDate;
-        console.log('Updated tooltip:', formattedDate);
-      } catch (e) {
+      } catch {
         lastUpdatedEl.title = lastUpdatedTimestamp;
-        console.log('Tooltip error:', e, 'Using raw timestamp:', lastUpdatedTimestamp);
       }
     }
   };
