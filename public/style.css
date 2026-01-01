@@ -2381,31 +2381,9 @@ button:focus {
 
 /* Center title vertically and horizontally on wide screens */
 @media (min-width: 1200px) {
-  .minimal header {
-    padding: 40px 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .header-inner {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    max-width: none;
-    padding: 0 20px;
-  }
-  .minimal h1 {
-    margin: 0 0 32px 0;
-    font-size: 48px;
-    font-weight: 800;
-    order: -1;
-  }
-  .header-controls {
-    width: 100%;
-    max-width: 1000px;
-  }
-  .minimal main { padding-bottom: 140px; }
+  .minimal header { padding: 24px 0; }
+  .minimal h1 { margin: 0 0 16px 0; font-size: 42px; font-weight: 800; }
+  .minimal main { padding-bottom: 120px; }
 }
 /* Controls always stack below title for simplicity */
 .header-controls { display: grid; gap: 8px; grid-template-columns: 1fr; }
