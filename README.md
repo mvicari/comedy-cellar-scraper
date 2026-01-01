@@ -1,161 +1,434 @@
-# Comedy Cellar NYC — Lineup
+# Comedy Cellar NYC — Lineup Viewer
 
-A fast, mobile-friendly lineup viewer for Comedy Cellar NYC with live API, offline fallback, search with suggestions, and lightweight UI.
+> A fast, beautiful, mobile-first lineup viewer for Comedy Cellar NYC shows.
 
-— Live site: add your URL here —
+**Live Site:** [ccscraper.littlebrain.one](https://ccscraper.littlebrain.one) | **GitHub Pages:** [mvicari.github.io/comedy-cellar-scraper](https://mvicari.github.io/comedy-cellar-scraper)
 
-## Highlights
+---
 
-- Fast, minimal frontend (`public/index.html` + `js/app-minimal.js`)
-- Live API with static JSON fallback for GitHub Pages
-- Search bar with grouped suggestions (comedian, venue, location, show)
-- Date and location filters, deterministic sorting, and helpful badges
-- PWA: installable, themed address bar, offline cache via `sw.js`
+## Why This Exists
+
+Comedy Cellar is one of NYC's most iconic comedy clubs, hosting surprise drop-ins from famous comedians and up-and-coming talent every night. But their official website can be slow, clunky on mobile, and hard to navigate when you just want to quickly check tonight's lineup.
+
+**This project solves that.**
+
+We built a lightning-fast, mobile-optimized interface that makes it effortless to:
+- 🔍 **Search** for specific comedians instantly
+- 📅 **Browse** upcoming shows with a clean calendar picker
+- 🏪 **Filter** by venue (MacDougal, Village Underground, Fat Black Pussycat, etc.)
+- ⭐ **Discover** celebrity drop-ins (many comedians perform under pseudonyms!)
+- 📱 **Install** as a PWA on your phone for quick access
+- ⚡ **Load** instantly with offline support
+
+### The Problem We Solved
+
+Before this tool:
+- Official site requires multiple clicks to see lineups
+- Hard to search for specific comedians across dates
+- Difficult to compare venues and showtimes
+- Celebrity drop-ins are hidden (they use fake names like "Doug Bell" for Jim Norton or "Nicolas Corda" for Mike Birbiglia)
+- Poor mobile experience with small text and zooming issues
+- No way to quickly scan weeks ahead
+
+This viewer puts all that information at your fingertips in a clean, fast interface.
+
+---
+
+## Features
+
+### 🎯 Core Features
+- **Smart Search** - Type any comedian name, venue, or show title. Autocomplete suggestions grouped by type
+- **Calendar Picker** - Visual date selection with month navigation (only shows months with scheduled performances)
+- **Live Updates** - Real-time data from Comedy Cellar's API, updated every 6 hours
+- **Celebrity Pseudonyms** - Automatically highlights likely celebrity drop-ins with golden borders
+  - Hover/tap for details on who's probably performing (e.g., "Doug Bell" → Jim Norton)
+- **Multi-Venue Support** - Filter by Comedy Cellar, Village Underground, Fat Black Pussycat, or view all
+- **Filter by Lineup Availability** - Show only confirmed lineups or shows without lineups yet
+- **Responsive Design** - Works beautifully on phones, tablets, and desktops
+- **Offline Support** - Service worker caches data so you can browse even without connection
+
+### 🎨 UI/UX Polish
+- **Clean, minimal design** inspired by VS Code's Quiet Light theme
+- **No clutter** - Just the information you need, nothing more
+- **Readable typography** with proper spacing and contrast
+- **Mobile-first** - Large touch targets, no zoom issues, swipe-friendly
+- **Live timestamp** - Shows "2h ago" and updates every 30 seconds
+- **Smooth animations** - Calendar transitions, filter updates, highlight effects
+- **Progressive Web App** - Install on iOS/Android home screen
+
+### 🔧 Technical Features
+- **Static JSON fallback** for GitHub Pages deployment (no backend required)
+- **Express backend** for live data serving and API endpoints
+- **SQLite database** with Drizzle ORM for data persistence
+- **Web scraper** with smart detection of show titles, special events, and pricing
+- **Intelligent caching** with warm-up and expiration
+- **Rate limiting** to protect the API
+- **WebSocket support** for future real-time updates
+- **Comprehensive error handling** and graceful degradation
+
+---
+
+## How It Works
+
+### For Users
+
+1. **Visit the site** - Opens instantly with cached data (even offline)
+2. **Browse shows** - Scroll through upcoming performances grouped by date
+3. **Use filters** - Click calendar icon to pick a date, select a venue, or search for comedians
+4. **Spot celebrities** - Look for golden-bordered name badges (likely famous drop-ins)
+5. **Book tickets** - Click "Reserve" buttons to go directly to Comedy Cellar's booking page
+
+### For Developers
+
+#### Architecture Overview
+
+```
+┌─────────────────┐
+│   Frontend      │  Vanilla JS + HTML + CSS
+│   (public/)     │  • script.js - Core app logic
+│                 │  • style.css - Responsive styles
+│                 │  • AutoComplete.js - Search suggestions
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│   Backend       │  Express + Node.js
+│   (server.js)   │  • API routes (/api/lineup, /api/locations)
+│                 │  • Static file serving
+│                 │  • WebSocket server
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│   Scraper       │  Cheerio + Axios
+│ (comprehensive- │  • Fetches Comedy Cellar website
+│  scraper.js)    │  • Parses show data, comedians, pricing
+│                 │  • Detects special shows (NYE, brunch, etc.)
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│   Database      │  SQLite + Drizzle ORM
+│   (db/)         │  • Shows, comedians, venues
+│                 │  • Relationships, analytics
+│                 │  • Cache with TTL
+└─────────────────┘
+```
+
+#### Data Flow
+
+1. **Scraper runs** (on startup, then scheduled via cron)
+   - Fetches upcoming shows from Comedy Cellar API
+   - Auto-detects furthest available date (up to 90+ days)
+   - Parses HTML for show details, comedian bios, pricing
+   - Identifies special shows (New Year's Eve, brunch, holiday specials)
+   - Stores in SQLite database
+
+2. **API serves data** via Express routes
+   - `/api/lineup` - Returns all shows with filters
+   - `/api/locations` - Returns venue list
+   - Data is cached in-memory with 15-minute TTL
+
+3. **Frontend renders** with vanilla JavaScript
+   - Fetches from API (or `lineup.json` on GitHub Pages)
+   - Applies filters (date, location, search query)
+   - Renders show cards with badges, pricing, availability
+   - Updates live timestamp every 30 seconds
+   - Manages calendar popup state and date selection
+
+4. **Service Worker caches** assets and responses
+   - Offline-first strategy for core assets
+   - Network-first for API calls with fallback
+   - Enables PWA installation
+
+#### Key Files
+
+```
+├── public/
+│   ├── index.html              # Main page structure
+│   ├── style.css               # All styles (responsive, mobile-first)
+│   ├── script.js               # Core app logic (filters, rendering, calendar)
+│   ├── AutoComplete.js         # Search autocomplete dropdown
+│   ├── celebrity-pseudonyms.json  # Celebrity alias database
+│   ├── lineup.json             # Static fallback data for GitHub Pages
+│   └── sw.js                   # Service worker for PWA/offline
+│
+├── server.js                   # Express server entry point
+├── comprehensive-scraper.js    # Main scraper (fetches & parses data)
+│
+├── routes/
+│   └── api.js                  # API route handlers
+│
+├── services/
+│   ├── DatabaseService.js      # SQLite queries via Drizzle ORM
+│   ├── CacheService.js         # In-memory caching with expiration
+│   ├── MonitoringService.js    # Health checks and metrics
+│   └── SchedulerService.js     # Cron job scheduling
+│
+├── db/
+│   ├── schema.js               # Database schema (shows, comedians, venues)
+│   └── config.js               # Drizzle ORM configuration
+│
+├── scraper/
+│   ├── time.js                 # Date/time parsing utilities
+│   └── dedupe.js               # Duplicate detection logic
+│
+└── lib/
+    ├── ComedyCellarAPIClient.js   # API wrapper for Comedy Cellar
+    └── utils/                     # Logger, config helpers
+```
+
+---
 
 ## Getting Started
 
-Prerequisites
-- Node.js 18+ (Node 20+ recommended)
+### Prerequisites
+- **Node.js 18+** (Node 20+ recommended)
+- **npm** or **yarn**
 
-Install and run
+### Installation
+
 ```bash
+# Clone the repository
+git clone https://github.com/mvicari/comedy-cellar-scraper.git
+cd comedy-cellar-scraper
+
+# Install dependencies
 npm install
-npm start       # http://localhost:3000
+
+# Set up environment variables
+cp dotenv_example .env
+# Edit .env with your settings (optional for local dev)
+
+# Start the development server
+npm run dev
 ```
 
-Tests
+The app will be available at **http://localhost:3000**
+
+### Available Scripts
+
 ```bash
-npm test
+npm start          # Start production server
+npm run dev        # Start with nodemon (auto-restart on changes)
+npm test           # Run Jest tests
+npm test:watch     # Run tests in watch mode
+npm test:coverage  # Generate coverage report
+npm run lint       # Run ESLint
+npm run lint:fix   # Auto-fix linting issues
+
+# Database commands
+npm run db:generate  # Generate migration from schema changes
+npm run db:migrate   # Apply pending migrations
+npm run db:studio    # Open Drizzle Studio (database GUI)
+npm run db:push:sqlite  # Push schema to database (no migrations)
+
+# Build for deployment
+node scripts/build-lineup.js  # Generate static lineup.json for GitHub Pages
 ```
 
-## Project Structure
+### Environment Variables
 
+Create a `.env` file with these variables (see `dotenv_example` for full list):
+
+```bash
+# Server
+PORT=3000
+NODE_ENV=development
+
+# Scraping
+API_BASE_URL=https://www.comedycellar.com
+SCRAPE_DAYS_AHEAD=60
+SCRAPE_AUTO_DETECT_MAX_DATE=true
+SCRAPE_ENRICH_RES_ALMOST=false
+
+# Logging
+LOG_LEVEL=info
+
+# Analytics (optional)
+ANALYTICS_ENABLED=false
+
+# WebSocket
+WEBSOCKET_PORT=8080
 ```
-public/                     # Static assets (served by Express or Pages)
-  index.html                # Minimal UI
-  styles.css                # Single stylesheet (light-first)
-  sw.js                     # Service worker for caching/offline
-  script-enhanced.js        # Heavier/feature‑rich script (not used on minimal page)
-  js/
-    app-minimal.js          # Core UI: fetch, render, filters
-    utils/
-      AutoComplete.js       # Suggestion dropdown (grouped by type)
-      APIClient.js          # Helper (enhanced build)
-      ShowSearch.js         # Helper (enhanced build)
-routes/, services/          # Backend server + helpers
-scripts/build-lineup.js     # Build static public/lineup.json for Pages fallback
-server.js                   # Express server entrypoint
-```
 
-## How Data Loads
+---
 
-`public/js/app-minimal.js` selects an endpoint at runtime:
-- When hosted with a backend: `GET /api/lineup`
-- On GitHub Pages: `GET ./lineup.json`
+## Deployment
 
-It renders cards from `shows[]` and maintains filters for date and location. Search matches against venue, location, city code, comedians, title heuristics, and notes.
+### GitHub Pages (Static)
 
-## API
+The app can run entirely static on GitHub Pages using pre-generated JSON:
 
-- `GET /api/lineup` → `{ shows: Show[], lastUpdated: string }`
-- `GET /api/locations` → `{ [key: string]: string }`
+1. **Generate static data:**
+   ```bash
+   node scripts/build-lineup.js
+   ```
 
-Show shape (typical):
+2. **Commit `public/lineup.json`** to your repo
+
+3. **Enable GitHub Pages** pointing to the `public/` directory
+
+4. **(Optional)** Set up GitHub Actions to regenerate `lineup.json` every 6 hours:
+   - See `.github/workflows/` for example workflow
+   - Scrapes fresh data and commits to repo automatically
+
+### Railway / Heroku (Live Backend)
+
+For real-time data without static builds:
+
+1. **Deploy to Railway/Heroku** with Node.js buildpack
+
+2. **Set environment variables:**
+   ```bash
+   PORT=3000
+   NODE_ENV=production
+   SCRAPE_AUTO_DETECT_MAX_DATE=true
+   ```
+
+3. **Database:** SQLite file persists to mounted volume
+
+4. **Custom domain:** Point your domain to deployment URL
+
+The scraper will run on startup and scheduled intervals, keeping data fresh automatically.
+
+---
+
+## Celebrity Pseudonyms
+
+One of the coolest features is automatic detection of celebrity drop-ins. Comedy Cellar performers often use fake names to avoid drawing crowds. We track 23+ known pseudonyms:
+
+| Pseudonym | Real Identity | Notes |
+|-----------|--------------|-------|
+| Doug Bell | Jim Norton | Comedy Cellar regular |
+| Jeff Bailey | Sam Morril | Previously "Harry Lime" |
+| Nicolas Corda | Mike Birbiglia | Workshopping material |
+| Herbert Green | Ray Romano | Also uses "Paul Morgan" |
+| Hrundi Bakshi | Kumail Nanjiani | Reference to Peter Sellers |
+| Terry Todd | Judd Apatow | Film director testing sets |
+| Jeff Lamp | Aziz Ansari | Parks & Rec star |
+| Cameron Shi | Andrew Schulz | Flagrant podcast host |
+| Eliot Dunkin | Louis CK | Recent 2025 alias |
+| Jimmy Jammer | Louis CK | Earlier comeback name |
+
+See [`public/celebrity-pseudonyms.json`](public/celebrity-pseudonyms.json) for the full list.
+
+---
+
+## API Reference
+
+### `GET /api/lineup`
+
+Returns all upcoming shows with optional filters.
+
+**Query Parameters:**
+- `date` (optional) - Filter by date (YYYY-MM-DD)
+- `location` (optional) - Filter by venue/location
+- `dataSource` (optional) - `confirmed` | `available` | `all`
+
+**Response:**
 ```json
 {
-  "date": "YYYY-MM-DD",
-  "displayDate": "YYYY-MM-DD",
-  "time": "8:00 pm",
-  "venue": "MacDougal Street",
-  "location": "Comedy Cellar (MacDougal St)",
-  "city": "New York",
-  "cityCode": "nyc",
-  "comedians": [ { "name": "...", "bio": "..." }, "..." ],
-  "reservationUrl": "https://...",
-  "soldout": false,
-  "note": "..."
+  "shows": [
+    {
+      "id": "2025-01-15-8:00-macdougal",
+      "date": "2025-01-15",
+      "displayDate": "Wed, Jan 15",
+      "time": "8:00 PM",
+      "venue": "MacDougal Street",
+      "location": "Comedy Cellar (MacDougal St)",
+      "city": "New York",
+      "cityCode": "nyc",
+      "comedians": [
+        {
+          "name": "John Mulaney",
+          "bio": "Emmy-winning comedian and writer..."
+        }
+      ],
+      "price": "$25-35",
+      "reservationUrl": "https://...",
+      "availability": "available",
+      "soldOut": false,
+      "almostSoldOut": false,
+      "hasLineup": true,
+      "title": "Late Night Show",
+      "note": "Special guest appearance"
+    }
+  ],
+  "lastUpdated": "2025-01-01T12:00:00Z"
 }
 ```
 
-## Frontend Behavior
+### `GET /api/locations`
 
-- Suggestions
-  - `js/utils/AutoComplete.js` shows grouped suggestions after 2+ chars
-  - Selecting a suggestion sets the date filter, clears location, scrolls to the show, and briefly highlights it
-  - On small screens, the keyboard dismisses on selection to reveal results
+Returns available venues/locations.
 
-- Mobile polish
-  - Prevent iOS auto‑zoom: header controls use ≥16px fonts
-  - Dropdown uses a fixed portal attached to `body` and tracks visual viewport changes
-  - Theme color (`#705697`) set for browser UI (also in the manifest)
-
-- Offline
-  - `sw.js` caches essential assets and supports static JSON fallback
-
-## Static Build for GitHub Pages
-
-Create `public/lineup.json` from the scraper (default 30 days):
-```bash
-node scripts/build-lineup.js
-```
-If scraping fails, the script keeps the previous `public/lineup.json` (or writes an empty stub) and exits successfully so deploys keep working.
-
-## Configuration
-
-Server
-- `PORT` (default 3000)
-- `API_ENRICH` optional feature flag used in the backend
-
-Frontend (Pages override)
-```html
-<script>
-if (location.hostname.endsWith('github.io')) {
-  window.__API_BASE__ = 'https://<your-host>.up.railway.app';
+**Response:**
+```json
+{
+  "all": "All locations",
+  "macdougal": "Comedy Cellar (MacDougal St)",
+  "village": "Village Underground",
+  "fbpc": "Fat Black Pussycat"
 }
-</script>
 ```
 
-## Troubleshooting
-
-- No shows or fetch error
-  - Check the network tab for `/api/lineup` or `./lineup.json`
-  - On Pages, ensure `public/lineup.json` exists or set `window.__API_BASE__`
-
-- iOS zoom/keyboard issues
-  - Header control fonts are 16px on small screens to prevent auto‑zoom
-  - The suggestion dropdown positions within the visual viewport
-
-- Suggestions don’t appear
-  - Requires ≥2 characters; ensure data was loaded (the app updates suggestions after fetch)
-
-## Refactor and Optimization Ideas
-
-- AutoComplete positioning
-  - Current: fixed portal that adjusts for viewport changes
-  - Option: on mobile, simplify to `position: absolute` inside a relatively positioned header container while keeping the portal for desktop
-
-- Module boundaries
-  - Split `app-minimal.js` into small modules: `filters.js`, `render.js`, `time.js`, `titles.js` to isolate heuristics and simplify testing
-
-- Precompute search haystacks
-  - After fetch, attach `__search` to each show (lowercased concatenation of searchable fields) and use it in filtering
-
-- Memoize derived text
-  - Cache `detectShowTitle(show)` and `detectSeriesName(show)` in WeakMaps during a render pass
-
-- CSS slimming
-  - Consider separating minimal vs. enhanced CSS bundles and adding a minify step in CI
-
-- Asset hints
-  - Add `rel=preload` for the main JS and long cache headers for `public/` assets
-
-If you’d like, I can implement precomputed search and memoized title detection with a small test harness.
+---
 
 ## Contributing
 
-Issues and PRs welcome. Keep changes focused and include rationale and tests when applicable.
+Contributions are welcome! Here's how you can help:
+
+### Reporting Issues
+- Check existing issues first to avoid duplicates
+- Provide clear steps to reproduce bugs
+- Include screenshots for UI issues
+- Mention your browser/device for mobile bugs
+
+### Feature Requests
+- Explain the use case and problem being solved
+- Consider if it fits the "fast and minimal" philosophy
+- Be specific about desired behavior
+
+### Pull Requests
+- Fork the repo and create a feature branch
+- Follow existing code style (ESLint config provided)
+- Add tests for new features
+- Keep changes focused and atomic
+- Update README if adding features or changing behavior
+
+### Development Guidelines
+- **Keep it fast** - No unnecessary dependencies or bloat
+- **Mobile-first** - Test on actual devices, not just DevTools
+- **Accessibility** - Proper ARIA labels, keyboard navigation
+- **No frameworks** - Vanilla JS keeps bundle tiny and fast
+- **Progressive enhancement** - Works without JS for core content
+
+---
+
+## Acknowledgments
+
+- **Comedy Cellar** - For being an incredible comedy venue and having a (mostly) scrapable website
+- **Jim Norton, Sam Morril, Mike Birbiglia** - And all the comedians who inspire us to build tools like this
+- **The NYC comedy community** - For keeping live comedy thriving
+- **Contributors** - Everyone who's reported bugs, suggested features, or submitted PRs
+
+---
 
 ## License
 
-MIT
+MIT License - feel free to use this code for your own projects!
 
+---
+
+## Support
+
+If this tool helps you catch more shows at Comedy Cellar, consider:
+- ⭐ **Starring the repo** on GitHub
+- ☕ **[Buying me a coffee](https://buymeacoffee.com/mvicari)** to support development
+- 🎤 **Sharing** with fellow comedy fans
+- 🐛 **Reporting bugs** to make it better for everyone
+
+---
+
+**Built with ❤️ for comedy fans in NYC and beyond.**
