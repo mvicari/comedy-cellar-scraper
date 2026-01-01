@@ -2627,11 +2627,12 @@ button:focus {
 @media (max-width: 640px) {
 .minimal header { padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px; position: fixed; }
   .header-inner { padding: 0 12px; display: grid; gap: 6px; }
-  .minimal h1 { font-size: 16px; }
+  .minimal h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
   .header-controls { gap: 6px; }
-  .header-controls .row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
-  .header-controls input, .header-controls select { padding: 6px 26px 6px 8px; border-radius: 8px; font-size: 13px; height: 36px; background-position: right 8px center; }
-  .date-filter-wrapper select { padding: 6px 22px 6px 8px !important; font-size: 13px; height: 36px; background-position: right 6px center !important; }
+  .header-controls .row { grid-template-columns: 1fr; gap: 6px; }
+  .date-filter-wrapper { width: 100%; }
+  .header-controls input, .header-controls select { padding: 10px 32px 10px 12px; border-radius: 8px; font-size: 14px; height: auto; line-height: 1.4; background-position: right 12px center; }
+  .date-filter-wrapper select { padding: 10px 28px 10px 12px !important; font-size: 14px; height: auto; line-height: 1.4; background-position: right 8px center !important; }
   #calendar-toggle { padding: 0 10px; }
   .calendar-popup {
     min-width: calc(100vw - 32px);
