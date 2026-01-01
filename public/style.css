@@ -2378,13 +2378,6 @@ button:focus {
 .header-inner { max-width: 960px; margin: 0 auto; padding: 0 10px; }
 .minimal h1 { margin: 0 0 8px 0; font-size: clamp(24px, 3.8vw, 36px); letter-spacing: -0.2px; line-height: 1.1; text-align: center; }
 .minimal main { padding-bottom: 88px; }
-
-/* Center title vertically and horizontally on wide screens */
-@media (min-width: 1200px) {
-  .minimal header { padding: 24px 0; }
-  .minimal h1 { margin: 0 0 16px 0; font-size: 42px; font-weight: 800; }
-  .minimal main { padding-bottom: 120px; }
-}
 /* Controls always stack below title for simplicity */
 .header-controls { display: grid; gap: 8px; grid-template-columns: 1fr; }
 .header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
