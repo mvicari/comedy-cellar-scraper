@@ -1,0 +1,180 @@
+{
+  "pseudonyms": [
+    {
+      "name": "Doug Bell",
+      "realName": "Jim Norton",
+      "note": "Comedy Cellar regular - uses this for drop-ins",
+      "confidence": "high"
+    },
+    {
+      "name": "Jeff Bailey",
+      "realName": "Sam Morril",
+      "note": "Previously used Harry Lime",
+      "confidence": "high"
+    },
+    {
+      "name": "Harry Lime",
+      "realName": "Sam Morril",
+      "note": "Former pseudonym, now uses Jeff Bailey",
+      "confidence": "high"
+    },
+    {
+      "name": "Nicolas Corda",
+      "realName": "Mike Birbiglia",
+      "note": "Uses this for workshopping material",
+      "confidence": "high"
+    },
+    {
+      "name": "Herbert Green",
+      "realName": "Ray Romano",
+      "note": "Also uses Paul Morgan",
+      "confidence": "high"
+    },
+    {
+      "name": "Hrundi Bakshi",
+      "realName": "Kumail Nanjiani",
+      "note": "Reference to Peter Sellers character from The Party",
+      "confidence": "high"
+    },
+    {
+      "name": "Terry Todd",
+      "realName": "Judd Apatow",
+      "note": "Film director testing stand-up material",
+      "confidence": "high"
+    },
+    {
+      "name": "Jeff Lamp",
+      "realName": "Aziz Ansari",
+      "note": "Parks & Rec star workshopping sets",
+      "confidence": "high"
+    },
+    {
+      "name": "Brian Landers",
+      "realName": "Aziz Ansari",
+      "note": "Another pseudonym for Aziz Ansari testing material",
+      "confidence": "high"
+    },
+    {
+      "name": "Cameron Shi",
+      "realName": "Andrew Schulz",
+      "note": "Flagrant podcast host",
+      "confidence": "high"
+    },
+    {
+      "name": "Bobby St. Petersburg",
+      "realName": "Dave Attell & Jeff Ross",
+      "note": "Duo act - both perform under this name",
+      "confidence": "high"
+    },
+    {
+      "name": "Geoff Chaser",
+      "realName": "Jim Norton",
+      "note": "Strongly linked to Jim Norton 2023-2024, before switching to Doug Bell more consistently",
+      "confidence": "high"
+    },
+    {
+      "name": "Mike Lavin",
+      "realName": "Unknown (suspected bigger names)",
+      "note": "Frequent recurring placeholder, often appears alongside Doug Bell and Nicholas Corda",
+      "confidence": "high"
+    },
+    {
+      "name": "Alfonso Brickman",
+      "realName": "Unknown",
+      "note": "Older pseudonym from pre-2023 surprise sets",
+      "confidence": "medium"
+    },
+    {
+      "name": "John Lamp",
+      "realName": "Jim Norton",
+      "note": "Earlier pseudonym circa 2015, before later changes to Doug Bell/Geoff Chaser",
+      "confidence": "high"
+    },
+    {
+      "name": "Harry Lime",
+      "realName": "Sam Morril",
+      "note": "Classic suspicious name - no real credits, widely called out as fake. Former Sam Morril alias before Jeff Bailey",
+      "confidence": "high"
+    },
+    {
+      "name": "Cameron Green",
+      "realName": "Unknown",
+      "note": "Flagged as placeholder in forums - people asking 'who is this?'",
+      "confidence": "high"
+    },
+    {
+      "name": "Eliot Dunkin",
+      "realName": "Louis CK",
+      "note": "Recent (2025), speculated for Louis CK during NYC theater runs same day",
+      "confidence": "high"
+    },
+    {
+      "name": "Eliot Duncan",
+      "realName": "Louis CK",
+      "note": "Variation of Eliot Dunkin - same suspected identity",
+      "confidence": "high"
+    },
+    {
+      "name": "Jimmy Jammer",
+      "realName": "Louis CK",
+      "note": "Tied to Louis CK in earlier comebacks (pre-2025)",
+      "confidence": "high"
+    },
+    {
+      "name": "Hiro Messina",
+      "realName": "Unknown",
+      "note": "Rare/odd one from 2023 threads - no clear consensus, definitely flagged as fake",
+      "confidence": "medium"
+    },
+    {
+      "name": "Rock Scully",
+      "realName": "Unknown",
+      "note": "Big question mark in late 2024 - debated but no consensus",
+      "confidence": "medium"
+    },
+    {
+      "name": "Paul Morgan",
+      "realName": "Ray Romano (debated)",
+      "note": "Still debated in 2024 - possibly Ray Romano but not confirmed",
+      "confidence": "medium"
+    }
+  ],
+  "patterns": [
+    "Doug Bell",
+    "Jeff Bailey",
+    "Harry Lime",
+    "Nicolas Corda",
+    "Nicholas Corda",
+    "Paul Morgan",
+    "Herbert Green",
+    "Hrundi Bakshi",
+    "Terry Todd",
+    "Jeff Lamp",
+    "Brian Landers",
+    "John Lamp",
+    "Cameron Shi",
+    "Bobby St. Petersburg",
+    "Geoff Chaser",
+    "Mike Lavin",
+    "Alfonso Brickman",
+    "Cameron Green",
+    "Eliot Dunkin",
+    "Eliot Duncan",
+    "Jimmy Jammer",
+    "Hiro Messina",
+    "Rock Scully"
+  ],
+  "workInProgressShows": {
+    "note": "Work in Progress shows sometimes hide: Hasan Minhaj, Ronny Chieng, Trevor Noah, and other big names testing material",
+    "likelyPerformers": [
+      "Hasan Minhaj",
+      "Ronny Chieng",
+      "Trevor Noah"
+    ]
+  },
+  "notes": {
+    "purpose": "Established comedians use pseudonyms to workshop material without fan pressure, bypass radius clauses, and maintain the Comedy Cellar's 'surprise drop-in' mystique.",
+    "spotting": "Look for generic names without headshots, vague bios mentioning 'Netflix/HBO' without specifics, and late-night slots (11:30 PM - 12:30 AM)."
+  },
+  "lastUpdated": "2025-12-31"
+}

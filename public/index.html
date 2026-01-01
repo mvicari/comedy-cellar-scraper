@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json?v=1.0.5" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="mask-icon" href="safari-pinned-tab.svg" color="#bd93f9" />
-    <link rel="stylesheet" href="styles.css?v=1.0.5" />
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body class="minimal">
     <script>
@@ -30,11 +30,26 @@
         <h1>Comedy Cellar NYC</h1>
         <div class="header-controls" aria-label="Filters">
           <div class="row">
-            <select id="filter-date" aria-label="Date">
-              <option value="">All dates</option>
-            </select>
+            <div class="date-filter-wrapper">
+              <select id="filter-date" aria-label="Date">
+                <option value="">All dates</option>
+              </select>
+              <button id="calendar-toggle" type="button" aria-label="Open calendar" title="Open calendar">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                  <line x1="2" y1="6" x2="14" y2="6" stroke="currentColor" stroke-width="1.5"/>
+                  <line x1="5" y1="1" x2="5" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  <line x1="11" y1="1" x2="11" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
             <select id="filter-location" aria-label="Location">
               <option value="all">All locations</option>
+            </select>
+            <select id="filter-data-source" aria-label="Show source">
+              <option value="all" selected>All Shows</option>
+              <option value="confirmed">Confirmed Lineup</option>
+              <option value="available">No Lineup Available</option>
             </select>
           </div>
           <div class="row search-toggle-row">
@@ -44,6 +59,19 @@
               <label for="filter-performers" class="toggle-label">Performers confirmed</label>
             </div>
           </div>
+        </div>
+
+        <!-- Calendar backdrop -->
+        <div id="calendar-backdrop" class="calendar-backdrop hidden"></div>
+
+        <!-- Calendar popup -->
+        <div id="calendar-popup" class="calendar-popup hidden" role="dialog" aria-label="Calendar">
+          <div class="calendar-header">
+            <button id="calendar-prev-month" type="button" aria-label="Previous month">‹</button>
+            <div id="calendar-month-year" class="calendar-month-year"></div>
+            <button id="calendar-next-month" type="button" aria-label="Next month">›</button>
+          </div>
+          <div id="calendar-grid" class="calendar-grid"></div>
         </div>
       </div>
     </header>
@@ -59,8 +87,8 @@
         ☕ Buy me a coffee
       </a>
     </footer>
-    <script src="js/utils/AutoComplete.js?v=1.0.3"></script>
-    <script src="js/app-minimal.js?v=1.1.0"></script>
+    <script src="AutoComplete.js"></script>
+    <script src="script.js"></script>
   </body>
   </html>
 
