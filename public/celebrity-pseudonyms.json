@@ -137,6 +137,12 @@
       "realName": "Ray Romano (debated)",
       "note": "Still debated in 2024 - possibly Ray Romano but not confirmed",
       "confidence": "medium"
+    },
+    {
+      "name": "Yash Raj",
+      "realName": "Nimesh Patel (suspected)",
+      "note": "Possible pseudonym - needs confirmation",
+      "confidence": "medium"
     }
   ],
   "patterns": [
@@ -162,7 +168,8 @@
     "Eliot Duncan",
     "Jimmy Jammer",
     "Hiro Messina",
-    "Rock Scully"
+    "Rock Scully",
+    "Yash Raj"
   ],
   "workInProgressShows": {
     "note": "Work in Progress shows sometimes hide: Hasan Minhaj, Ronny Chieng, Trevor Noah, and other big names testing material",
@@ -176,5 +183,5 @@
     "purpose": "Established comedians use pseudonyms to workshop material without fan pressure, bypass radius clauses, and maintain the Comedy Cellar's 'surprise drop-in' mystique.",
     "spotting": "Look for generic names without headshots, vague bios mentioning 'Netflix/HBO' without specifics, and late-night slots (11:30 PM - 12:30 AM)."
   },
-  "lastUpdated": "2025-12-31"
+  "lastUpdated": "2026-01-01"
 }
