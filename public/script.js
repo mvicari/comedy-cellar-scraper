@@ -419,7 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!c) return '';
           const name = typeof c === 'string' ? c : (c.name || 'Unknown');
           const bio = typeof c === 'string' ? '' : (c.bio || '');
-          const website = typeof c === 'string' ? '' : (c.website || '');
+          let website = typeof c === 'string' ? '' : (c.website || '');
           const isPseudo = isPseudonym(name);
           const pseudonymDetails = isPseudo ? getPseudonymDetails(name) : null;
 
@@ -440,6 +440,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
           // If comedian has a website, make the badge clickable
           if (website) {
+            // Ensure URL has a protocol; if it starts with www or is missing protocol, prepend https://
+            if (!website.match(/^https?:\/\//)) {
+              website = 'https://' + website;
+            }
             return `<a href="${website}" target="_blank" rel="noopener noreferrer" class="comedian${pseudoClass}" ${tooltipAttr}>${name}</a>`;
           }
 
