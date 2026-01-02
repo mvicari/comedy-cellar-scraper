@@ -2390,7 +2390,9 @@ button:focus {
 }
 .minimal a { color: var(--accent); text-decoration: none; }
 .minimal a:hover { text-decoration: underline; }
-.minimal header { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 8px; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+.minimal header { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: calc(env(safe-area-inset-top, 0px) + 8px) env(safe-area-inset-right, 0px) 8px env(safe-area-inset-left, 0px); border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+/* Extend header background into notch/status bar area */
+.minimal header::before { content: ''; position: absolute; top: calc(-1 * env(safe-area-inset-top, 0px)); left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: -1; }
 .header-inner { max-width: 960px; margin: 0 auto; padding: 0 10px; }
 .minimal h1 { margin: 0 0 8px 0; font-size: clamp(24px, 3.8vw, 36px); letter-spacing: -0.2px; line-height: 1.1; text-align: center; }
 .minimal main { padding-top: 180px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 88px); }
@@ -2614,6 +2616,8 @@ button:focus {
     gap: 12px;
     box-shadow: 0 -1px 0 rgba(0,0,0,.02);
 }
+/* Extend footer background into home indicator area */
+.minimal .footer::after { content: ''; position: absolute; bottom: calc(-1 * env(safe-area-inset-bottom, 0px)); left: 0; right: 0; height: env(safe-area-inset-bottom, 0px); background: var(--bg); z-index: -1; }
 .minimal .footer a { color: #0b62ff; text-decoration: none; font-weight: 600; }
 .minimal .footer a:hover { text-decoration: underline; }
 /* Do not underline the Buy Me a Coffee button on hover */
@@ -2642,15 +2646,18 @@ button:focus {
 
 /* Responsive: compact mobile layout */
 @media (max-width: 640px) {
-.minimal header { padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px; position: fixed; }
-  .header-inner { padding: 0 max(env(safe-area-inset-left, 12px), 12px) 0 max(env(safe-area-inset-right, 12px), 12px); display: grid; gap: 6px; }
+.minimal header { padding: calc(env(safe-area-inset-top, 0px) + 6px) env(safe-area-inset-right, 0px) 6px env(safe-area-inset-left, 0px); position: fixed; }
+  .header-inner { padding: 0 12px; display: grid; gap: 6px; }
   .minimal h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
-  .minimal main { padding-top: 150px; }
+  .minimal main { padding-top: 220px; }
   .header-controls { gap: 6px; }
-  .header-controls .row { grid-template-columns: 1fr; gap: 6px; }
+  /* Stack ALL controls vertically on mobile - each gets full width to prevent text truncation */
+  .header-controls .row { display: flex; flex-direction: column; gap: 6px; }
+  .header-controls .row > * { width: 100%; }
   .date-filter-wrapper { width: 100%; }
-  .header-controls input, .header-controls select { padding: 10px 32px 10px 12px; border-radius: 8px; font-size: 16px; height: auto; line-height: 1.4; background-position: right 12px center; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
-  .date-filter-wrapper select { padding: 10px 28px 10px 12px !important; font-size: 16px; height: auto; line-height: 1.4; background-position: right 8px center !important; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  /* Increased padding and explicit min-height to prevent vertical text clipping on iOS Safari */
+  .header-controls input, .header-controls select { padding: 12px 32px 12px 12px; border-radius: 8px; font-size: 16px; min-height: 44px; height: auto; line-height: 1.2; background-position: right 12px center; width: 100%; min-width: 0; box-sizing: border-box; -webkit-appearance: none; }
+  .date-filter-wrapper select { padding: 12px 28px 12px 12px !important; font-size: 16px; min-height: 44px; height: auto; line-height: 1.2; background-position: right 8px center !important; -webkit-appearance: none; }
   #calendar-toggle { padding: 0 10px; }
   .calendar-popup {
     min-width: calc(100vw - 32px);
