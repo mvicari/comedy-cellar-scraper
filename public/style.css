@@ -2390,10 +2390,10 @@ button:focus {
 }
 .minimal a { color: var(--accent); text-decoration: none; }
 .minimal a:hover { text-decoration: underline; }
-.minimal header { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 8px 0; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+.minimal header { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 8px; border-bottom: 1px solid var(--border); background: var(--bg); box-shadow: 0 2px 4px rgba(0,0,0,.1); }
 .header-inner { max-width: 960px; margin: 0 auto; padding: 0 10px; }
 .minimal h1 { margin: 0 0 8px 0; font-size: clamp(24px, 3.8vw, 36px); letter-spacing: -0.2px; line-height: 1.1; text-align: center; }
-.minimal main { padding-bottom: 88px; }
+.minimal main { padding-top: 180px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 88px); }
 /* Controls always stack below title for simplicity */
 .header-controls { display: grid; gap: 8px; grid-template-columns: 1fr; }
 .header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
@@ -2600,13 +2600,14 @@ button:focus {
 .footer { padding: 16px; border-top: 1px solid var(--border); color: var(--muted); background: var(--bg); }
 
 /* Minimal footer overrides for readability */
-.minimal .footer { 
+.minimal .footer {
     position: fixed;
     left: 0; right: 0; bottom: 0;
     z-index: 40;
     background: var(--bg);
     color: var(--fg);
     border-top: 1px solid var(--border);
+    padding: 12px max(env(safe-area-inset-right, 16px), 16px) calc(env(safe-area-inset-bottom, 0px) + 12px) max(env(safe-area-inset-left, 16px), 16px);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2642,13 +2643,14 @@ button:focus {
 /* Responsive: compact mobile layout */
 @media (max-width: 640px) {
 .minimal header { padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px; position: fixed; }
-  .header-inner { padding: 0 12px; display: grid; gap: 6px; }
+  .header-inner { padding: 0 max(env(safe-area-inset-left, 12px), 12px) 0 max(env(safe-area-inset-right, 12px), 12px); display: grid; gap: 6px; }
   .minimal h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .minimal main { padding-top: 150px; }
   .header-controls { gap: 6px; }
   .header-controls .row { grid-template-columns: 1fr; gap: 6px; }
   .date-filter-wrapper { width: 100%; }
-  .header-controls input, .header-controls select { padding: 10px 32px 10px 12px; border-radius: 8px; font-size: 14px; height: auto; line-height: 1.4; background-position: right 12px center; }
-  .date-filter-wrapper select { padding: 10px 28px 10px 12px !important; font-size: 14px; height: auto; line-height: 1.4; background-position: right 8px center !important; }
+  .header-controls input, .header-controls select { padding: 10px 32px 10px 12px; border-radius: 8px; font-size: 16px; height: auto; line-height: 1.4; background-position: right 12px center; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .date-filter-wrapper select { padding: 10px 28px 10px 12px !important; font-size: 16px; height: auto; line-height: 1.4; background-position: right 8px center !important; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
   #calendar-toggle { padding: 0 10px; }
   .calendar-popup {
     min-width: calc(100vw - 32px);
@@ -2656,7 +2658,7 @@ button:focus {
     padding: 12px;
   }
 
-  .list { padding: 0 12px 72px; }
+  .list { padding: 0 max(env(safe-area-inset-left, 12px), 12px) 72px max(env(safe-area-inset-right, 12px), 12px); }
   .show { grid-template-columns: max-content 1fr; gap: 10px; padding: 12px 0; align-items: start; }
   .show-time { padding: 4px 8px; border-radius: 12px; }
   .show-time .t { font-size: 13px; }
@@ -2673,7 +2675,7 @@ button:focus {
 
   .tooltip { max-width: 90vw; font-size: 12px; }
 
-  .minimal .footer { padding: 10px 12px; }
+  .minimal .footer { padding: 10px max(env(safe-area-inset-right, 12px), 12px) calc(env(safe-area-inset-bottom, 0px) + 10px) max(env(safe-area-inset-left, 12px), 12px); }
   .bmc-btn { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
 }
 .show-comedians { display: flex; flex-wrap: wrap; gap: 6px 8px; }
