@@ -10,15 +10,16 @@ const venueKey = (s) => String(s || '')
  */
 const friendlyVenueLabel = (key, fallback = '') => {
     const map = {
-        // MacDougal Street aliases
-        macdougal: 'MacDougal Street',
-        macdougalst: 'MacDougal Street',
-        macdougalstreet: 'MacDougal Street',
-        comedycellar: 'MacDougal Street',
-        thecomedycellar: 'MacDougal Street',
-        cellarmacdougal: 'MacDougal Street',
-        ccmacdougal: 'MacDougal Street',
-        comedycellarmacdougal: 'MacDougal Street',
+        // MacDougal Street aliases - use proper venue name
+        macdougal: 'Comedy Cellar (MacDougal St)',
+        macdougalst: 'Comedy Cellar (MacDougal St)',
+        macdougalstreet: 'Comedy Cellar (MacDougal St)',
+        comedycellar: 'Comedy Cellar (MacDougal St)',
+        thecomedycellar: 'Comedy Cellar (MacDougal St)',
+        cellarmacdougal: 'Comedy Cellar (MacDougal St)',
+        ccmacdougal: 'Comedy Cellar (MacDougal St)',
+        comedycellarmacdougal: 'Comedy Cellar (MacDougal St)',
+        comedycellarmacdougalst: 'Comedy Cellar (MacDougal St)',
 
         // Village Underground aliases
         villageunderground: 'Village Underground',

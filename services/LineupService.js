@@ -2,6 +2,10 @@ const ComprehensiveComedyCellarScraper = require('../comprehensive-scraper');
 const ComedyCellarAPIClient = require('../lib/ComedyCellarAPIClient');
 const logger = require('../utils/logger').child('LineupService');
 const config = require('../config/default');
+const fs = require('fs').promises;
+const path = require('path');
+
+const CACHE_FILE = path.join(process.cwd(), 'data', 'lineup-cache.json');
 
 class LineupService {
     constructor(cacheService) {
@@ -20,8 +24,50 @@ class LineupService {
                 inconsistencies: []
             }
         };
+
+        this.refreshPromise = null;
+        this.loadStateFromFile().catch(err => logger.warn('Failed to load initial state:', err.message));
         
         this.ENABLE_API_ENRICH = process.env.API_ENRICH !== 'false';
+    }
+
+    async loadStateFromFile() {
+        try {
+            const data = await fs.readFile(CACHE_FILE, 'utf8');
+            const parsed = JSON.parse(data);
+            
+            // Rehydrate Map
+            if (parsed.pricingData && parsed.pricingData.sources) {
+                parsed.pricingData.sources = new Map(parsed.pricingData.sources);
+            }
+            
+            this.state = parsed;
+            logger.info('Loaded lineup state from file');
+        } catch (error) {
+            if (error.code !== 'ENOENT') {
+                logger.error('Error loading state from file:', error);
+            }
+        }
+    }
+
+    async saveStateToFile() {
+        try {
+            // Serialize Map
+            const stateToSave = {
+                ...this.state,
+                pricingData: {
+                    ...this.state.pricingData,
+                    sources: Array.from(this.state.pricingData.sources.entries())
+                }
+            };
+            
+            // Ensure directory exists
+            await fs.mkdir(path.dirname(CACHE_FILE), { recursive: true });
+            await fs.writeFile(CACHE_FILE, JSON.stringify(stateToSave, null, 2));
+            logger.debug('Saved lineup state to file');
+        } catch (error) {
+            logger.error('Error saving state to file:', error);
+        }
     }
 
     /**
@@ -87,38 +133,50 @@ class LineupService {
      * Refresh the lineup data
      */
     async refreshLineup() {
-        logger.info('Refreshing lineup data...');
-        try {
-            // Clear stale pricing data
-            this.clearStalePricingData();
-
-            // Scrape web data (which internally prioritizes API data if ENABLE_API_ENRICH is true or default scraper behavior)
-            const webData = await this.scrapeLineupData();
-
-            // Use the comprehensive data directly, as it already prioritizes API and enriches with HTML details
-            // This avoids redundant API calls and ensures consistency with the scraper's logic
-            let finalData = webData;
-
-            // Track pricing data from the comprehensive result
-            if (finalData && finalData.shows) {
-                finalData.shows.forEach(show => {
-                    if (show.cover) {
-                        this.trackPricingData(show, show.dataSource || 'unknown');
-                    }
-                });
-            }
-
-            if (finalData) {
-                this.state.data = finalData;
-                this.state.lastUpdated = new Date().toISOString();
-                logger.info('Lineup refreshed successfully');
-                return finalData;
-            }
-        } catch (error) {
-            logger.error('Error refreshing lineup:', error);
-            throw error;
+        if (this.refreshPromise) {
+            logger.info('Refresh already in progress, waiting for it to complete...');
+            return this.refreshPromise;
         }
-        return null;
+
+        this.refreshPromise = (async () => {
+            logger.info('Refreshing lineup data...');
+            try {
+                // Clear stale pricing data
+                this.clearStalePricingData();
+
+                // Scrape web data (which internally prioritizes API data if ENABLE_API_ENRICH is true or default scraper behavior)
+                const webData = await this.scrapeLineupData();
+
+                // Use the comprehensive data directly, as it already prioritizes API and enriches with HTML details
+                // This avoids redundant API calls and ensures consistency with the scraper's logic
+                let finalData = webData;
+
+                // Track pricing data from the comprehensive result
+                if (finalData && finalData.shows) {
+                    finalData.shows.forEach(show => {
+                        if (show.cover) {
+                            this.trackPricingData(show, show.dataSource || 'unknown');
+                        }
+                    });
+                }
+
+                if (finalData) {
+                    this.state.data = finalData;
+                    this.state.lastUpdated = new Date().toISOString();
+                    await this.saveStateToFile();
+                    logger.info('Lineup refreshed successfully');
+                    return finalData;
+                }
+            } catch (error) {
+                logger.error('Error refreshing lineup:', error);
+                throw error;
+            } finally {
+                this.refreshPromise = null;
+            }
+            return null;
+        })();
+
+        return this.refreshPromise;
     }
 
     async scrapeLineupData() {

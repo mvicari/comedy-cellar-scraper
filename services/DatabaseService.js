@@ -11,8 +11,8 @@ const {
 const { eq, and, gte, lte, like, desc, asc, sql } = require('drizzle-orm')
 
 class DatabaseService {
-  constructor() {
-    this.db = db
+  constructor(databaseInstance) {
+    this.db = databaseInstance || db
   }
 
   // Show operations
@@ -49,12 +49,37 @@ class DatabaseService {
 
   async saveShows(showsData) {
     try {
-      const results = []
-      for (const showData of showsData) {
-        const result = await this.saveShow(showData)
-        results.push(result)
-      }
-      return results
+      // Prepare all data first
+      const showsToInsert = showsData.map(showData => {
+        const id = showData.id || this.generateShowId(showData)
+        return {
+          ...showData,
+          id,
+          lastUpdated: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        }
+      })
+
+      // Use transaction for better performance (one commit vs many)
+      return this.db.transaction((tx) => {
+        const results = []
+        for (const show of showsToInsert) {
+          const result = tx
+            .insert(shows)
+            .values(show)
+            .onConflictDoUpdate({
+              target: shows.id,
+              set: {
+                ...show,
+                updatedAt: new Date().toISOString()
+              }
+            })
+            .returning()
+          
+          results.push(result[0])
+        }
+        return results
+      })
     } catch (error) {
       console.error('Error saving shows:', error)
       throw error

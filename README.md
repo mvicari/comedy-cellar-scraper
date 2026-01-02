@@ -57,11 +57,13 @@ This viewer puts all that information at your fingertips in a clean, fast interf
 - **Progressive Web App** - Install on iOS/Android home screen
 
 ### 🔧 Technical Features
-- **Static JSON fallback** for GitHub Pages deployment (no backend required)
+- **Vanilla JavaScript** - No frontend frameworks or build tools required; minimal dependencies
 - **Express backend** for live data serving and API endpoints
 - **SQLite database** with Drizzle ORM for data persistence
 - **Web scraper** with smart detection of show titles, special events, and pricing
-- **Intelligent caching** with warm-up and expiration
+- **Static JSON fallback** for GitHub Pages deployment (no backend required)
+- **Intelligent caching** with warm-up, expiration, and disk persistence
+- **Request deduplication** - Prevents concurrent scraping redundancy
 - **Rate limiting** to protect the API
 - **WebSocket support** for future real-time updates
 - **Comprehensive error handling** and graceful degradation
@@ -140,6 +142,14 @@ This viewer puts all that information at your fingertips in a clean, fast interf
    - Offline-first strategy for core assets
    - Network-first for API calls with fallback
    - Enables PWA installation
+
+#### Performance Optimizations
+
+- **No build step** - Vanilla JavaScript served directly (no Webpack, Vite, or TypeScript compilation)
+- **Request deduplication** - Concurrent scraping requests are locked; duplicate requests return the same promise instead of scraping twice
+- **Bulk database inserts** - Shows are inserted via atomic transactions instead of sequential queries (400+ calls → 1 transaction)
+- **Data persistence** - Lineup cache persists to disk and auto-loads on server restart for instant availability
+- **Smart caching** - 15-minute TTL on API responses with intelligent cache warm-up on startup
 
 #### Key Files
 
@@ -296,7 +306,7 @@ The scraper will run on startup and scheduled intervals, keeping data fresh auto
 
 ## Celebrity Pseudonyms
 
-One of the coolest features is automatic detection of celebrity drop-ins. Comedy Cellar performers often use fake names to avoid drawing crowds. We track 23+ known pseudonyms:
+One of the coolest features is automatic detection of celebrity drop-ins. Comedy Cellar performers often use fake names to avoid drawing crowds. We track 24+ known pseudonyms:
 
 | Pseudonym | Real Identity | Notes |
 |-----------|--------------|-------|

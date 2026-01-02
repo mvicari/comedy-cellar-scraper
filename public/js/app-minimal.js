@@ -362,6 +362,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const mintBadge = show.mint ? '<span class="badge mint" title="Streaming on Mint Comedy">Mint</span>' : '';
         const almostBadge = show.almostSoldOut ? '<span class="badge almost" title="This show is almost sold out">Almost sold out</span>' : '';
+        // New Year's Eve badge for Dec 31 shows
+        const isNYE = ds.endsWith('-12-31');
+        const nyeBadge = isNYE ? '<span class="badge nye" title="New Year\'s Eve Show">New Year\'s Eve</span>' : '';
         const holidayBadge = show.isHolidayShow ? '<span class="badge holiday" title="Holiday themed show">Holiday Show</span>' : '';
         const eventTitle = detectShowTitle(show);
         const seriesName = detectSeriesName(show);
@@ -372,7 +375,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!c) return '';
           const name = typeof c === 'string' ? c : (c.name || 'Unknown');
           const bio = typeof c === 'string' ? '' : (c.bio || '');
-          const safeBio = String(bio).replace(/"/g, '&quot;');
+          const safeBio = String(bio).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           return `<span class="comedian" ${bio ? `data-bio="${safeBio}" aria-label="${safeBio}"` : ''}>${name}</span>`;
         }).filter(Boolean).join(' ');
 
@@ -393,7 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
         li.innerHTML = `
           <div class="show-time"><div class="t">${show.time || ''}</div>${dateLabel ? `<div class="d">${dateLabel}</div>` : ''}</div>
           <div class="show-main">
-            <div class="show-venue">${displayVenue} ${sold} ${mintBadge} ${holidayBadge} ${almostBadge}</div>
+            <div class="show-venue">${displayVenue} ${sold} ${mintBadge} ${holidayBadge} ${almostBadge} ${nyeBadge}</div>
             ${eventTitle ? `<div class="show-title">${eventTitle}</div>` : ''}
             ${seriesName ? `<div class="show-series">${seriesName}</div>` : ''}
             ${rawNote ? `<div class="${noteClass}">${rawNote}</div>` : ''}

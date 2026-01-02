@@ -402,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const mintBadge = show.mint ? '<span class="badge mint" title="Streaming on Mint Comedy">Mint</span>' : '';
         const almostBadge = show.almostSoldOut ? '<span class="badge almost" title="This show is almost sold out">Almost sold out</span>' : '';
         // New Year's Eve badge for Dec 31 shows
-        const isNYE = (show.displayDate === '2025-12-31' || show.date === '2025-12-31');
+        const isNYE = ds.endsWith('-12-31');
         const nyeBadge = isNYE ? '<span class="badge nye" title="New Year\'s Eve Show">New Year\'s Eve</span>' : '';
         // Holiday show badge - use isHoliday flag from API (detected from description field)
         const isHoliday = show.isHoliday === true;
@@ -433,7 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tooltipText = bio;
           }
 
-          const safeTooltip = String(tooltipText).replace(/"/g, '&quot;');
+          const safeTooltip = String(tooltipText).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           const pseudoClass = isPseudo ? ' celebrity-pseudonym' : '';
           const tooltipAttr = tooltipText ? `data-bio="${safeTooltip}" aria-label="${safeTooltip}"` : '';
 
