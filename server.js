@@ -83,7 +83,7 @@ app.use(helmet({
             scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
             imgSrc: ["'self'", 'data:', 'https:'],
             connectSrc: ["'self'", 'ws:', 'wss:'],
-            fontSrc: ["'self'", 'https://cdnjs.cloudflare.com']
+            fontSrc: ["'self'", 'https://cdnjs.cloudflare.com', 'https://r2cdn.perplexity.ai']
         }
     }
 }));
