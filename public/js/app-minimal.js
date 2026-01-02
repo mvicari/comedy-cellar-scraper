@@ -375,8 +375,16 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!c) return '';
           const name = typeof c === 'string' ? c : (c.name || 'Unknown');
           const bio = typeof c === 'string' ? '' : (c.bio || '');
+          const website = typeof c === 'string' ? '' : (c.website || '');
           const safeBio = String(bio).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-          return `<span class="comedian" ${bio ? `data-bio="${safeBio}" aria-label="${safeBio}"` : ''}>${name}</span>`;
+          const bioAttr = bio ? `data-bio="${safeBio}" aria-label="${safeBio}"` : '';
+
+          // If comedian has a website, make the badge clickable
+          if (website) {
+            return `<a href="${website}" target="_blank" rel="noopener noreferrer" class="comedian" ${bioAttr}>${name}</a>`;
+          }
+
+          return `<span class="comedian" ${bioAttr}>${name}</span>`;
         }).filter(Boolean).join(' ');
 
         const dateLabel = (() => {

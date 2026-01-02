@@ -419,6 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!c) return '';
           const name = typeof c === 'string' ? c : (c.name || 'Unknown');
           const bio = typeof c === 'string' ? '' : (c.bio || '');
+          const website = typeof c === 'string' ? '' : (c.website || '');
           const isPseudo = isPseudonym(name);
           const pseudonymDetails = isPseudo ? getPseudonymDetails(name) : null;
 
@@ -436,6 +437,11 @@ document.addEventListener('DOMContentLoaded', () => {
           const safeTooltip = String(tooltipText).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           const pseudoClass = isPseudo ? ' celebrity-pseudonym' : '';
           const tooltipAttr = tooltipText ? `data-bio="${safeTooltip}" aria-label="${safeTooltip}"` : '';
+
+          // If comedian has a website, make the badge clickable
+          if (website) {
+            return `<a href="${website}" target="_blank" rel="noopener noreferrer" class="comedian${pseudoClass}" ${tooltipAttr}>${name}</a>`;
+          }
 
           return `<span class="comedian${pseudoClass}" ${tooltipAttr}>${name}</span>`;
         }).filter(Boolean).join(' ');

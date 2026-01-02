@@ -66,6 +66,15 @@ function extractStructuredBio($, $content, comedianName) {
             }
         }
     }
+
+    // Also check for website in separate .website element (Comedy Cellar's structure)
+    if (!bioData.website) {
+        const $websiteElement = $content.find('.website, p.website');
+        if ($websiteElement.length > 0) {
+            bioData.website = extractWebsite($websiteElement);
+        }
+    }
+
     return bioData;
 }
 

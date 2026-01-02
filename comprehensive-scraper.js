@@ -290,12 +290,19 @@ class ComprehensiveComedyCellarScraper {
                     if (!Array.isArray(match.comedians) || !match.comedians.length || (htmlShow.comedians && htmlShow.comedians.length > match.comedians.length)) {
                         match.comedians = htmlShow.comedians || [];
                     } else if (Array.isArray(match.comedians) && Array.isArray(htmlShow.comedians) && match.comedians.length === htmlShow.comedians.length) {
-                        // Same number of comedians - merge bio data from HTML into API comedians
-                        // This handles cases where API has comedians but missing bios
+                        // Same number of comedians - merge bio and website data from HTML into API comedians
+                        // This handles cases where API has comedians but missing bios or websites
                         match.comedians = match.comedians.map((apiComedian, idx) => {
                             const htmlComedian = htmlShow.comedians[idx];
-                            if (!apiComedian.bio && htmlComedian && htmlComedian.bio) {
-                                return { ...apiComedian, bio: htmlComedian.bio };
+                            if (htmlComedian) {
+                                const merged = { ...apiComedian };
+                                if (!merged.bio && htmlComedian.bio) {
+                                    merged.bio = htmlComedian.bio;
+                                }
+                                if (!merged.website && htmlComedian.website) {
+                                    merged.website = htmlComedian.website;
+                                }
+                                return merged;
                             }
                             return apiComedian;
                         });
