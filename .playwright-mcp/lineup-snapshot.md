@@ -1,0 +1,1217 @@
+### Page state
+- Page URL: http://localhost:3000/
+- Page Title: Comedy Cellar NYC - Lineup
+- Page Snapshot:
+```yaml
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - generic [ref=e3]:
+      - heading "Comedy Cellar NYC" [level=1] [ref=e4]
+      - generic "Filters" [ref=e5]:
+        - generic [ref=e6]:
+          - combobox "Date" [ref=e7]:
+            - option "All dates" [selected]
+            - option "Tue 12/30"
+            - option "Wed 12/31"
+            - option "Thu 1/1"
+            - option "Sun 1/4"
+            - option "Mon 1/5"
+            - option "Tue 1/6"
+            - option "Wed 1/7"
+            - option "Sun 1/11"
+            - option "Mon 1/12"
+            - option "Tue 1/13"
+            - option "Wed 1/14"
+            - option "Sun 1/18"
+            - option "Mon 1/19"
+            - option "Tue 1/20"
+            - option "Wed 1/21"
+            - option "Sun 1/25"
+            - option "Mon 1/26"
+            - option "Tue 1/27"
+            - option "Wed 1/28"
+          - combobox "Location" [ref=e8]:
+            - option "All locations" [selected]
+            - option "Comedy Cellar (MacDougal St)"
+            - option "Fat Black Pussy Cat"
+            - option "Village Underground"
+        - searchbox "Search" [ref=e9]
+  - main [ref=e10]:
+    - list [ref=e11]:
+      - listitem [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e14]: Tue
+          - generic [ref=e15]: Dec 30
+      - listitem [ref=e16]:
+        - generic [ref=e17]:
+          - generic [ref=e18]: 6:00 pm
+          - generic [ref=e19]: Tue 12/30
+        - generic [ref=e20]:
+          - generic [ref=e21]: Village Underground
+          - generic [ref=e22]:
+            - generic "HOST OF THE DBS PODCAST, THE CHICON SHOW. MTV, COMEDY CENTRAL, BET" [ref=e23]: Sergio Chicon
+            - generic "FROM \"NIGHTLY SHOW WITH LARRY WILMORE\", BAD BOYS OF COMEDY, DEF COMEDY JAM, AND SHOWTIME AT THE APOLLO" [ref=e24]: Mike Yard
+            - generic "FROM HBO" [ref=e25]: Geoff Chaser
+            - generic "SPECIAL ON NETFLIX, FROM THE TONIGHT SHOW, FROM THE MOVIE \"TRAINWRECK\", GUEST CO-HOST \"THE VIEW\", COMEDY CENTRAL HALF HOUR SPECIAL" [ref=e26]: Rachel Feinstein
+            - generic "BLUE WHALE COMEDY FESTIVAL, THE KNITTING FACTORY" [ref=e27]: Ethan Simmons-Patterson
+            - generic "FROM HBO" [ref=e28]: Jeff Bailey
+        - generic [ref=e30]:
+          - generic "Cover price" [ref=e31]: $25
+          - link "Reserve" [ref=e32] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767135600
+      - listitem [ref=e33]:
+        - generic [ref=e34]:
+          - generic [ref=e35]: 6:45 pm
+          - generic [ref=e36]: Tue 12/30
+        - generic [ref=e37]:
+          - generic [ref=e38]: Comedy Cellar (MacDougal St)
+          - generic [ref=e39]:
+            - generic "WINNER OF STAND UP NBC" [ref=e40]: Jon Laster
+            - generic "TIMEOUT 2025 COMIC TO WATCH, WINNER NY'S FUNNIEST 2024, AMAZON PRIME, SF SKETCHFEST 2023, NY COMEDY FESTIVAL COMICS TO WATCH, PHILLY'S PHUNNIEST" [ref=e41]: Jamie Wolf
+            - generic "FROM HBO" [ref=e42]: Geoff Chaser
+            - generic "BLUE WHALE COMEDY FESTIVAL, THE KNITTING FACTORY" [ref=e43]: Ethan Simmons-Patterson
+            - generic "SPECIAL ON NETFLIX, FROM THE TONIGHT SHOW, FROM THE MOVIE \"TRAINWRECK\", GUEST CO-HOST \"THE VIEW\", COMEDY CENTRAL HALF HOUR SPECIAL" [ref=e44]: Rachel Feinstein
+            - generic "FROM HBO" [ref=e45]: Jeff Bailey
+        - generic [ref=e47]:
+          - generic "Cover price" [ref=e48]: $25
+          - link "Reserve" [ref=e49] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767138300
+      - listitem [ref=e50]:
+        - generic [ref=e51]:
+          - generic [ref=e52]: 7:01 pm
+          - generic [ref=e53]: Tue 12/30
+        - generic [ref=e54]:
+          - generic [ref=e55]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e56]:
+            - generic "FROM THE TONIGHT SHOW STARRINGJIMMY FALLON, NETFLIX, COMEDY CENTRAL, IFC" [ref=e57]: Eric Neumann
+            - generic "FROM HBO'S \"CRASHING\", FROM THE TONIGHT SHOW, \"LAST COMIC STANDING\", JIMMY KIMMEL LIVE, THE LETTERMAN SHOW" [ref=e58]: Dan Naturman
+            - generic "NETFLIX, VH1, DON'T TELL COMEDY" [ref=e59]: Eva Evans
+            - generic "TIMEOUT 2025 COMIC TO WATCH, WINNER NY'S FUNNIEST 2024, AMAZON PRIME, SF SKETCHFEST 2023, NY COMEDY FESTIVAL COMICS TO WATCH, PHILLY'S PHUNNIEST" [ref=e60]: Jamie Wolf
+            - generic "FROM HBO'S \"CRASHING\", THE \"DAVE CHAPPELLE SHOW\", \"TOUGH CROWD\", \"FOR LOVE OF THE GAME\", AND \"THE DAVID LETTERMAN SHOW\"" [ref=e61]: Greer Barnes
+            - generic "FROM \"THE TONIGHT SHOW WITH JIMMY FALLON\",\"THE DAVID LETTERMAN SHOW\", AS SEEN ON ASPEN AND MONTREAL COMEDY FESTIVALS" [ref=e62]: Lenny Marcus
+        - link "Reserve" [ref=e65] [cursor=pointer]:
+          - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767139260
+      - listitem [ref=e66]:
+        - generic [ref=e67]:
+          - generic [ref=e68]: 7:30 pm
+          - generic [ref=e69]: Tue 12/30
+        - generic [ref=e70]:
+          - generic [ref=e71]: Fat Black Pussy Cat
+          - generic [ref=e72]:
+            - 'generic "HBO:THAT DAMN MICHAEL CHE SHOW, NPR: WAIT WAIT...DON''T TELL ME" [ref=e73]': Petey DeAbreu
+            - 'generic "\"ORANGE IS THE NEW BLACK\", RED DEAD REDEMTION, \"COMEDY CENTRAL\" WU TANG:AN AMERICAN SAGA, ALBUM \"FORCE OF NATURE, MULTIPLE TOURS OF US BASES IN EUROPE & AFGANISTAN, NATIONAL COMMERCIALS: VERIZON, BUDW..." [ref=e74]': Jason Salmon
+            - generic "BLUE WHALE COMEDY FESTIVAL, THE KNITTING FACTORY" [ref=e75]: Ethan Simmons-Patterson
+            - generic "FROM SNL, THAT DAMN MICHAEL CHE, PAUSE WITH SAM JAY, COMEDY CENTRAL" [ref=e76]: Alex English
+            - generic "SPECIAL ON NETFLIX, FROM THE TONIGHT SHOW, FROM THE MOVIE \"TRAINWRECK\", GUEST CO-HOST \"THE VIEW\", COMEDY CENTRAL HALF HOUR SPECIAL" [ref=e77]: Rachel Feinstein
+            - generic "FROM HBO" [ref=e78]: Jeff Bailey
+        - generic [ref=e80]:
+          - generic "Cover price" [ref=e81]: $25
+          - link "Reserve" [ref=e82] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767141000
+      - listitem [ref=e83]:
+        - generic [ref=e84]:
+          - generic [ref=e85]: 8:00 pm
+          - generic [ref=e86]: Tue 12/30
+        - generic [ref=e87]:
+          - generic [ref=e88]: Village Underground
+          - generic [ref=e89]:
+            - generic "KEVIN HARTS LOL NETWORK, AMAZON PRIME VIDEO" [ref=e90]: Richie Redding
+            - generic "TIMEOUT 2025 COMIC TO WATCH, WINNER NY'S FUNNIEST 2024, AMAZON PRIME, SF SKETCHFEST 2023, NY COMEDY FESTIVAL COMICS TO WATCH, PHILLY'S PHUNNIEST" [ref=e91]: Jamie Wolf
+            - generic "\"DIFFRENT STROKES\" COMEDY SPECIAL ON NETFLIX , FROM HBO'S \"CRASHING\", FROM THE MOVIE \"TRAINWRECK\", HOUR COMEDY SPECIAL ON COMEDY CENTRAL, FROM CONAN O'BRIEN SHOW, TBS'S \"ARE WE THERE YET\", WANDA SYKES..." [ref=e92]: Keith Robinson
+            - generic "From The Howard Stern Show, Chelsea Lately, The Adam Carolla Show, and The Joe Rogan Experience" [ref=e93]: Greg Fitzsimmons
+            - generic "FROM HBO'S \"CRASHING\", THE \"DAVE CHAPPELLE SHOW\", \"TOUGH CROWD\", \"FOR LOVE OF THE GAME\", AND \"THE DAVID LETTERMAN SHOW\"" [ref=e94]: Greer Barnes
+            - generic "BLUE WHALE COMEDY FESTIVAL, THE KNITTING FACTORY" [ref=e95]: Ethan Simmons-Patterson
+        - generic [ref=e97]:
+          - generic "Cover price" [ref=e98]: $25
+          - link "Reserve" [ref=e99] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767142800
+      - listitem [ref=e100]:
+        - generic [ref=e101]:
+          - generic [ref=e102]: 8:45 pm
+          - generic [ref=e103]: Tue 12/30
+        - generic [ref=e104]:
+          - generic [ref=e105]: Comedy Cellar (MacDougal St)
+          - generic [ref=e106]:
+            - generic "WINNER OF STAND UP NBC" [ref=e107]: Jon Laster
+            - generic "FROM HBO'S \"CRASHING\", FROM THE TONIGHT SHOW, \"LAST COMIC STANDING\", JIMMY KIMMEL LIVE, THE LETTERMAN SHOW" [ref=e108]: Dan Naturman
+            - generic "\"DIFFRENT STROKES\" COMEDY SPECIAL ON NETFLIX , FROM HBO'S \"CRASHING\", FROM THE MOVIE \"TRAINWRECK\", HOUR COMEDY SPECIAL ON COMEDY CENTRAL, FROM CONAN O'BRIEN SHOW, TBS'S \"ARE WE THERE YET\", WANDA SYKES..." [ref=e109]: Keith Robinson
+            - generic "FROM THE TONIGHT SHOW, COMEDY CENTRAL" [ref=e110]: Peter Revello
+            - generic "FROM HBO" [ref=e111]: Yush Raj
+            - generic "BLUE WHALE COMEDY FESTIVAL, THE KNITTING FACTORY" [ref=e112]: Ethan Simmons-Patterson
+        - generic [ref=e114]:
+          - generic "Cover price" [ref=e115]: $25
+          - link "Reserve" [ref=e116] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767145500
+      - listitem [ref=e117]:
+        - generic [ref=e118]:
+          - generic [ref=e119]: 9:00 pm
+          - generic [ref=e120]: Tue 12/30
+        - generic [ref=e121]:
+          - generic [ref=e122]: Fat Black Pussy Cat
+          - generic [ref=e123]:
+            - generic "SHOWTIME, HBO, SHORT CUTS FILM FESTIVAL" [ref=e124]: Wil Sylvince
+            - generic "COMEDY CENTRAL, NETFLIX IS A JOKE, AMAZON PRIME MOONTOWER COMEDY FESTIVAL" [ref=e125]: Lucas Zelnick
+            - generic "APPEARANCES ON \"THE LATE SHOW WITH DAVID LETTERMAN\", \"LATE SHOW WITH STEPHEN COLBERT\", COMEDY CENTRAL PRESENTS \"THE HALF HOUR COMEDY SPECIAL\"" [ref=e126]: Nick Griffin
+            - generic "FROM RAY DONOVAN ON SHOWTIME, PODCAST \"THE SHOW\"' SIRIUS XM" [ref=e127]: Lev Fer
+            - generic "FROM \"THE TONIGHT SHOW WITH JIMMY FALLON\",\"THE DAVID LETTERMAN SHOW\", AS SEEN ON ASPEN AND MONTREAL COMEDY FESTIVALS" [ref=e128]: Lenny Marcus
+            - generic "WRITER ON SNL, COMEDY CENTRAL, HBO, JUST FOR LAUGHS" [ref=e129]: Maddie Wiener
+        - generic [ref=e131]:
+          - generic "Cover price" [ref=e132]: $25
+          - link "Reserve" [ref=e133] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767146400
+      - listitem [ref=e134]:
+        - generic [ref=e135]:
+          - generic [ref=e136]: 9:30 pm
+          - generic [ref=e137]: Tue 12/30
+        - generic [ref=e138]:
+          - generic [ref=e139]: Fat Black Pussy Cat
+          - generic [ref=e140]:
+            - generic "SIRIUS/XM, SNY" [ref=e141]: Kevin Dombrowski
+            - generic "WRITER ON SNL, COMEDY CENTRAL, HBO, JUST FOR LAUGHS" [ref=e142]: Maddie Wiener
+            - generic "FROM HBO'S \"CRASHING\", THE \"DAVE CHAPPELLE SHOW\", \"TOUGH CROWD\", \"FOR LOVE OF THE GAME\", AND \"THE DAVID LETTERMAN SHOW\"" [ref=e143]: Greer Barnes
+            - generic "COMEDY CENTRAL, NETFLIX IS A JOKE, AMAZON PRIME MOONTOWER COMEDY FESTIVAL" [ref=e144]: Lucas Zelnick
+            - generic "From The Late Show with Stephen Colbert, MTV, Vh1, host of The Check Spot on SiriusXM" [ref=e145]: Emma Willmann
+            - generic "FROM THE TONIGHT SHOW, COMEDY CENTRAL" [ref=e146]: Peter Revello
+        - generic [ref=e148]:
+          - generic "Cover price" [ref=e149]: $25
+          - link "Reserve" [ref=e150] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767148200
+      - listitem [ref=e151]:
+        - generic [ref=e152]:
+          - generic [ref=e153]: 10:00 pm
+          - generic [ref=e154]: Tue 12/30
+        - generic [ref=e155]:
+          - generic [ref=e156]: Village Underground
+          - generic [ref=e157]:
+            - generic "BET COMIC VIEW, COMEDY CENTRAL ARABIA COMEDY AL WAGIF" [ref=e158]: Simeon Goodson
+            - generic "FROM SNL, THAT DAMN MICHAEL CHE, PAUSE WITH SAM JAY, COMEDY CENTRAL" [ref=e159]: Alex English
+            - generic "Comedy Central, Timeout NY Comic to Watch, NBC" [ref=e160]: Alex Kumin
+            - generic "FROM HBO" [ref=e161]: Yush Raj
+            - generic "FROM \"THE TONIGHT SHOW WITH JIMMY FALLON\",\"THE DAVID LETTERMAN SHOW\", AS SEEN ON ASPEN AND MONTREAL COMEDY FESTIVALS" [ref=e162]: Lenny Marcus
+            - generic "FROM THE TONIGHT SHOW, COMEDY CENTRAL" [ref=e163]: Peter Revello
+        - generic [ref=e165]:
+          - generic "Cover price" [ref=e166]: $25
+          - link "Reserve" [ref=e167] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767150000
+      - listitem [ref=e168]:
+        - generic [ref=e169]:
+          - generic [ref=e170]: 10:45 pm
+          - generic [ref=e171]: Tue 12/30
+        - generic [ref=e172]:
+          - generic [ref=e173]: Comedy Cellar (MacDougal St)
+          - generic [ref=e174]:
+            - generic "WINNER OF STAND UP NBC" [ref=e175]: Jon Laster
+            - generic "WRITER ON SNL, COMEDY CENTRAL, HBO, JUST FOR LAUGHS" [ref=e176]: Maddie Wiener
+            - generic "COMEDY CENTRAL, NETFLIX IS A JOKE, AMAZON PRIME MOONTOWER COMEDY FESTIVAL" [ref=e177]: Lucas Zelnick
+            - generic "Comedy Central, Timeout NY Comic to Watch, NBC" [ref=e178]: Alex Kumin
+            - generic "FROM \"THE TONIGHT SHOW WITH JIMMY FALLON\",\"THE DAVID LETTERMAN SHOW\", AS SEEN ON ASPEN AND MONTREAL COMEDY FESTIVALS" [ref=e179]: Lenny Marcus
+            - generic "FROM THE TONIGHT SHOW, COMEDY CENTRAL" [ref=e180]: Peter Revello
+        - generic [ref=e182]:
+          - generic "Cover price" [ref=e183]: $25
+          - link "Reserve" [ref=e184] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767152700
+      - listitem [ref=e185]:
+        - generic [ref=e186]:
+          - generic [ref=e187]: 11:00 pm
+          - generic [ref=e188]: Tue 12/30
+        - generic [ref=e189]:
+          - generic [ref=e190]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e191]:
+            - 'generic "HBO:THAT DAMN MICHAEL CHE SHOW, NPR: WAIT WAIT...DON''T TELL ME" [ref=e192]': Petey DeAbreu
+            - generic "ROCNATION, HOT 97 MORNING SHOW, CHAPPELLE SHOW, VH-1, MTV" [ref=e193]: Cipha Sounds
+            - generic "From The Late Show with Stephen Colbert, MTV, Vh1, host of The Check Spot on SiriusXM" [ref=e194]: Emma Willmann
+            - generic "WINNER NEW YORKS'S FUNNIEST FOR 2022 AT THE NEW YORK COMEDY FESTIVAL, FROM SETH MYERS SHOW, BBC \"RUSSELL HOWARD'S GOOD NEWS\", BEST NEWCOMER EDINBURGH FRINGE FESTIVAL" [ref=e195]: Daniel Simonsen
+            - generic "BET'S 50 CENTRAL, NBC, BUZZFEED" [ref=e196]: Usama Siddiquee
+            - generic "Canadian Crammy Nominated Artist for his one man show \"DOWN WITH TECH\". The Tonight Show, Variety's 'Ten Comics To Watch List' 2024 and comedy specials 'Money Never Wakes' (Best YouTube Comedy Special..." [ref=e197]: Nathan Macintosh
+        - generic [ref=e199]:
+          - generic "Cover price" [ref=e200]: $25
+          - link "Reserve" [ref=e201] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767153600
+      - listitem [ref=e202]:
+        - generic [ref=e203]:
+          - generic [ref=e204]: 11:30 pm
+          - generic [ref=e205]: Tue 12/30
+        - generic [ref=e206]:
+          - generic [ref=e207]: Fat Black Pussy Cat
+          - generic [ref=e208]:
+            - generic "SIRIUS/XM, SNY" [ref=e209]: Kevin Dombrowski
+            - generic "JUST FOR LAUGHS NEW FACES, FROM \"INSIDE AMY SHUMER\", FLATBUSH MISDEMEANORS, UP EARLY TONIGHT, COMEDY CENTRAL" [ref=e210]: Aminah Imani
+            - generic "JFL new faces" [ref=e211]: Brendan Sagalow
+            - generic "DON'T TELL COMEDY, SIRIUSXM" [ref=e212]: Ontonio Kareem
+            - generic "WINNER NEW YORKS'S FUNNIEST FOR 2022 AT THE NEW YORK COMEDY FESTIVAL, FROM SETH MYERS SHOW, BBC \"RUSSELL HOWARD'S GOOD NEWS\", BEST NEWCOMER EDINBURGH FRINGE FESTIVAL" [ref=e213]: Daniel Simonsen
+            - generic "THE LATE LATE SHOW, THE LATE SHOW WITH STEPHEN COLBERT, NBC'S NEW YORK'S FUNNIES" [ref=e214]: Caitlin Peluffo
+        - generic [ref=e216]:
+          - generic "Cover price" [ref=e217]: $25
+          - link "Reserve" [ref=e218] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767155400
+      - listitem [ref=e219]:
+        - generic [ref=e220]:
+          - generic [ref=e221]: 11:55 pm
+          - generic [ref=e222]: Tue 12/30
+        - generic [ref=e223]:
+          - generic [ref=e224]: Village Underground
+          - generic [ref=e225]:
+            - generic "BET COMIC VIEW, COMEDY CENTRAL ARABIA COMEDY AL WAGIF" [ref=e226]: Simeon Goodson
+            - generic "ROCNATION, HOT 97 MORNING SHOW, CHAPPELLE SHOW, VH-1, MTV" [ref=e227]: Cipha Sounds
+            - generic "From The Late Show with Stephen Colbert, MTV, Vh1, host of The Check Spot on SiriusXM" [ref=e228]: Emma Willmann
+            - generic "SIRIUS XM, HELIUM COMEDY RECORDS" [ref=e229]: Shaun Murphy
+            - generic "JFL new faces" [ref=e230]: Brendan Sagalow
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF \"DAVES OLD PORN\" ON SHOWTIME, COMEDY CENTRAL'S \"INSOMNIAC WITH \", THE DAVID LETTERMAN,T HE TONIGHT SHOW, IFC'S \"Z ROCK\", \"TOUGH CROWD\"" [ref=e231]: Dave Attell
+        - generic [ref=e233]:
+          - generic "Cover price" [ref=e234]: $25
+          - link "Reserve" [ref=e235] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767156900
+      - listitem [ref=e236]:
+        - generic [ref=e237]:
+          - generic [ref=e238]: 12:30 am
+          - generic [ref=e239]: Tue 12/30
+        - generic [ref=e240]:
+          - generic [ref=e241]: Comedy Cellar (MacDougal St)
+          - generic [ref=e242]:
+            - generic "KEVIN HART'S\"COMEDY IN COLOR, MADISON SQUARE GARDEN NETWORK'S \"PEOPLE TALKIN SPORTS\"" [ref=e243]: James Mattern
+            - generic "HBO SPECIAL ROMANTIC COMEDY, Comedy Central Half-hour, The Tonight show" [ref=e244]: Ian Lara
+            - generic "BET'S 50 CENTRAL, NBC, BUZZFEED" [ref=e245]: Usama Siddiquee
+            - generic "Canadian Crammy Nominated Artist for his one man show \"DOWN WITH TECH\". The Tonight Show, Variety's 'Ten Comics To Watch List' 2024 and comedy specials 'Money Never Wakes' (Best YouTube Comedy Special..." [ref=e246]: Nathan Macintosh
+            - generic "THE LATE LATE SHOW, THE LATE SHOW WITH STEPHEN COLBERT, NBC'S NEW YORK'S FUNNIES" [ref=e247]: Caitlin Peluffo
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF \"DAVES OLD PORN\" ON SHOWTIME, COMEDY CENTRAL'S \"INSOMNIAC WITH \", THE DAVID LETTERMAN,T HE TONIGHT SHOW, IFC'S \"Z ROCK\", \"TOUGH CROWD\"" [ref=e248]: Dave Attell
+        - generic [ref=e250]:
+          - generic "Cover price" [ref=e251]: $25
+          - link "Reserve" [ref=e252] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767072600
+      - listitem [ref=e253]:
+        - generic [ref=e254]:
+          - generic [ref=e255]: Wed
+          - generic [ref=e256]: Dec 31
+      - listitem [ref=e257]:
+        - generic [ref=e258]:
+          - generic [ref=e259]: 8:00 pm
+          - generic [ref=e260]: Wed 12/31
+        - generic [ref=e261]:
+          - generic [ref=e262]:
+            - text: Comedy Cellar (MacDougal St)
+            - generic "Sold out" [ref=e263]
+            - generic "New Year's Eve Show" [ref=e264]: New Year's Eve
+          - generic [ref=e265]: There is a $40.00 cover charge + $15.00 service bonus for your server. 2 item food or drink minimum per person. Line-up subject to change (cancellations are a rare occurrence) however the quality always remains the same. All of our shows are 21+ and we require valid physical identification for entry.
+          - generic [ref=e266]:
+            - generic "WINNER OF STAND UP NBC" [ref=e267]: Jon Laster
+            - generic "FROM HBO'S \"CRASHING\", FROM THE TONIGHT SHOW, \"LAST COMIC STANDING\", JIMMY KIMMEL LIVE, THE LETTERMAN SHOW" [ref=e268]: Dan Naturman
+            - generic "From The Late Show with Stephen Colbert, MTV, Vh1, host of The Check Spot on SiriusXM" [ref=e269]: Emma Willmann
+            - generic "LATE NIGHT WITH JIMMY FALLON, CONAN, COMEDY CENTRAL PRESENTS, ROAST BATTLE" [ref=e270]: Andy Haynes
+            - 'generic "WRITER FOR SATURDAY NIGHT LIVE UPDATE, COMEDY CENTRAL SPECIAL: \"WHISKEY FISTS\", \"LIFE &BETH\" ON HULU, \"THAT DAMN MICHAEL CHE\", ON HBO" [ref=e271]': Rosebud Baker
+            - generic "FROM LATE NIGHT WITH SETH MEYERS, 'fisk\"" [ref=e272]: Aaron Chen
+            - generic "FROM THE TONIGHT SHOW, COMEDY CENTRAL" [ref=e273]: Peter Revello
+        - generic [ref=e274]:
+          - generic [ref=e275]:
+            - generic "Cover price" [ref=e276]: $55
+            - link "Reserve" [ref=e277] [cursor=pointer]:
+              - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767229200
+          - link "Website" [ref=e279] [cursor=pointer]:
+            - /url: https://shop.comedycellar.com/product/8pm-macdougal-street-show/
+      - listitem [ref=e280]:
+        - generic [ref=e281]:
+          - generic [ref=e282]: 8:01 pm
+          - generic [ref=e283]: Wed 12/31
+        - generic [ref=e284]:
+          - generic [ref=e285]:
+            - text: Village Underground
+            - generic "Sold out" [ref=e286]
+            - generic "New Year's Eve Show" [ref=e287]: New Year's Eve
+          - generic [ref=e288]: There is a $40.00 cover charge + $15.00 service bonus for your server. 2 item food or drink minimum per person. Line-up subject to change (cancellations are a rare occurrence) however the quality always remains the same. All of our shows are 21+ and we require valid physical identification for entry.
+          - generic [ref=e289]:
+            - generic "STAR OF \"LATE NET WITH \", GONG SHOW LIVE\", Fox 'Red Eye', Nat Geo 'Star Talk" [ref=e290]: Ray Ellin
+            - generic "SPECIAL ON NETFLIX, FROM THE TONIGHT SHOW, FROM THE MOVIE \"TRAINWRECK\", GUEST CO-HOST \"THE VIEW\", COMEDY CENTRAL HALF HOUR SPECIAL" [ref=e291]: Rachel Feinstein
+            - generic "FROM \"THE TONIGHT SHOW WITH JIMMY FALLON\",\"THE DAVID LETTERMAN SHOW\", AS SEEN ON ASPEN AND MONTREAL COMEDY FESTIVALS" [ref=e292]: Lenny Marcus
+            - generic "FROM FOX'S \"ANIMAL CONTROL\", THE TONIGHT SHOW, COMEDY CENTRAL" [ref=e293]: Michael Rowland
+            - generic "\"DIFFRENT STROKES\" COMEDY SPECIAL ON NETFLIX , FROM HBO'S \"CRASHING\", FROM THE MOVIE \"TRAINWRECK\", HOUR COMEDY SPECIAL ON COMEDY CENTRAL, FROM CONAN O'BRIEN SHOW, TBS'S \"ARE WE THERE YET\", WANDA SYKES..." [ref=e294]: Keith Robinson
+            - generic "FROM CONAN, FINALIST ON AMERICA GOT TALENT" [ref=e295]: Gary Vider
+            - generic "FROM THE TONIGHT SHOW, SIRIUS XM, JUST FOR LAUGHS, WINNER OF BOSTON AND SEATTLE COMEDY FESTIVALS" [ref=e296]: Drew Dunn
+        - generic [ref=e297]:
+          - generic [ref=e298]:
+            - generic "Cover price" [ref=e299]: $55
+            - link "Reserve" [ref=e300] [cursor=pointer]:
+              - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767229260
+          - link "Website" [ref=e302] [cursor=pointer]:
+            - /url: https://shop.comedycellar.com/product/8pm-macdougal-street-show/
+      - listitem [ref=e303]:
+        - generic [ref=e304]:
+          - generic [ref=e305]: 8:30 pm
+          - generic [ref=e306]: Wed 12/31
+        - generic [ref=e307]:
+          - generic [ref=e308]:
+            - text: Fat Black Pussy Cat
+            - generic "Sold out" [ref=e309]
+            - generic "New Year's Eve Show" [ref=e310]: New Year's Eve
+          - generic [ref=e311]: There is a $40.00 cover charge + $15.00 service bonus for your server. 2 item food or drink minimum per person. Line-up subject to change (cancellations are a rare occurrence) however the quality always remains the same. All of our shows are 21+ and we require valid physical identification for entry.
+          - generic [ref=e312]:
+            - generic "From HQ trivia, Two Broke Girls, That Damn Michael Che on HBO Max" [ref=e313]: Matt Richards
+            - generic "DON'T TELL COMEDY, SIRIUSXM" [ref=e314]: Ontonio Kareem
+            - generic "NETFLIX SPECIAL \"SPICY HONEY\", \"THE WRESTLER\", \"FLIGHT OF THE CONCHORDS\", \"THE LETTERMAN SHOW\", \"THE CONAN O'BRIEN SHOW\", AND COMEDY CENTRAL PRESENTS" [ref=e315]: Todd Barry
+            - generic "\"WRITERS GUILD AWARD WINNER\", \"The Tonight Show\", Comedy Central Presents, Showtime's \"Nasty Show\", \"Grown and sexy\" on VH1, \"The Degenerates\" on Netflix, LaffMobb/Laff Tracks on TrueTV, Roast Battle ..." [ref=e316]: Yamaneika Saunders
+            - generic "Canadian Crammy Nominated Artist for his one man show \"DOWN WITH TECH\". The Tonight Show, Variety's 'Ten Comics To Watch List' 2024 and comedy specials 'Money Never Wakes' (Best YouTube Comedy Special..." [ref=e317]: Nathan Macintosh
+            - generic "WRITER ON SNL, COMEDY CENTRAL, HBO, JUST FOR LAUGHS" [ref=e318]: Maddie Wiener
+            - generic "FROM COMEDY CENTRAL, CONAN, NETFLIX'S MASTER OF NONE" [ref=e319]: Leonard Ouzts
+            - generic "TIMEOUT 2025 COMIC TO WATCH, WINNER NY'S FUNNIEST 2024, AMAZON PRIME, SF SKETCHFEST 2023, NY COMEDY FESTIVAL COMICS TO WATCH, PHILLY'S PHUNNIEST" [ref=e320]: Jamie Wolf
+        - generic [ref=e321]:
+          - generic [ref=e322]:
+            - generic "Cover price" [ref=e323]: $55
+            - link "Reserve" [ref=e324] [cursor=pointer]:
+              - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767231000
+          - link "Website" [ref=e326] [cursor=pointer]:
+            - /url: https://shop.comedycellar.com/product/830pm-fbpc-show-bar/
+      - listitem [ref=e327]:
+        - generic [ref=e328]:
+          - generic [ref=e329]: 8:31 pm
+          - generic [ref=e330]: Wed 12/31
+        - generic [ref=e331]:
+          - generic [ref=e332]:
+            - text: Fat Black Pussy Cat (Lounge)
+            - generic "Sold out" [ref=e333]
+            - generic "New Year's Eve Show" [ref=e334]: New Year's Eve
+          - generic [ref=e335]: There is a $40.00 cover charge + $15.00 service bonus for your server. 2 item food or drink minimum per person. Line-up subject to change (cancellations are a rare occurrence) however the quality always remains the same. All of our shows are 21+ and we require valid physical identification for entry.
+          - generic [ref=e336]:
+            - generic "FROM THE TONIGHT SHOW STARRINGJIMMY FALLON, NETFLIX, COMEDY CENTRAL, IFC" [ref=e337]: Eric Neumann
+            - 'generic "FROM THE TONIGHT SHOW, COMEDY SPECIAL \"A NIGHT AT THE COMEDY CELLAR\", DEBUT ALBUM \"RAGE AGAINST THE ROUTINE\" PREMIERED AT #1 ON ITUNES COMEDY CHARTS AND #6 ON BILLBOARD CHARTS" [ref=e338]': Mike Feeney
+            - generic "JUST FOR LAUGHS NEW FACES, FROM \"INSIDE AMY SHUMER\", FLATBUSH MISDEMEANORS, UP EARLY TONIGHT, COMEDY CENTRAL" [ref=e339]: Aminah Imani
+            - generic "WARM UP COMIC FOR \"THE VIEW\", SIRIUS XM, AXS-TV, \"SHERRI\"" [ref=e340]: Regina DeCicco
+            - generic "TONIGHT SHOWS, JFL, BET, NBC" [ref=e341]: Jourdain Fisher
+            - generic "FROM \"MAD MEN\", \"THE OFFICE\", \"BILLIONS\", \"LOUIE\", \"CURB YOUR ENTHUSIASM\", \"CRASHING\", THE DAVID LETTERMAN SHOW" [ref=e342]: Allan Havey
+        - generic [ref=e343]:
+          - generic [ref=e344]:
+            - generic "Cover price" [ref=e345]: $55
+            - link "Reserve" [ref=e346] [cursor=pointer]:
+              - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767231060
+          - link "Website" [ref=e348] [cursor=pointer]:
+            - /url: https://shop.comedycellar.com/product/830pm-fbpc-show-lounge/
+      - listitem [ref=e349]:
+        - generic [ref=e350]:
+          - generic [ref=e351]: 10:00 pm
+          - generic [ref=e352]: Wed 12/31
+        - generic [ref=e353]:
+          - generic [ref=e354]:
+            - text: Comedy Cellar (MacDougal St)
+            - generic "Sold out" [ref=e355]
+            - generic "New Year's Eve Show" [ref=e356]: New Year's Eve
+          - generic [ref=e357]: Champagne Toast
+          - generic [ref=e358]: There is a $80.00 cover charge + $15.00 service bonus for your server and a 2 item food or drink minimum per person. Line-up subject to change (cancellations are a rare occurrence) however the quality always remains the same. All of our shows are 21+ and we require valid physical identification for entry. We will be ringing in 2025 in the course of this show! Champagne Toast at Midnight!
+          - generic [ref=e359]:
+            - generic "WINNER OF STAND UP NBC" [ref=e360]: Jon Laster
+            - generic "TONIGHT SHOWS, JFL, BET, NBC" [ref=e361]: Jourdain Fisher
+            - generic "Comedy Central, Timeout NY Comic to Watch, NBC" [ref=e362]: Alex Kumin
+            - generic "FROM THE \"LATE SHOW WITH DAVID LETTERMAN\", HBO'S \"LUCKY LOUIE\", THE \"OPIE & ANTHONY\" RADIO SHOW, AND COMEDY CENTRAL'S \"TOUGH CROWD\"" [ref=e363]: Jim Norton
+            - generic "\"DIFFRENT STROKES\" COMEDY SPECIAL ON NETFLIX , FROM HBO'S \"CRASHING\", FROM THE MOVIE \"TRAINWRECK\", HOUR COMEDY SPECIAL ON COMEDY CENTRAL, FROM CONAN O'BRIEN SHOW, TBS'S \"ARE WE THERE YET\", WANDA SYKES..." [ref=e364]: Keith Robinson
+            - generic "FROM THE TONIGHT SHOW, SIRIUS XM, JUST FOR LAUGHS, WINNER OF BOSTON AND SEATTLE COMEDY FESTIVALS" [ref=e365]: Drew Dunn
+            - generic "THE LATE LATE SHOW, THE LATE SHOW WITH STEPHEN COLBERT, NBC'S NEW YORK'S FUNNIES" [ref=e366]: Caitlin Peluffo
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF \"DAVES OLD PORN\" ON SHOWTIME, COMEDY CENTRAL'S \"INSOMNIAC WITH \", THE DAVID LETTERMAN,T HE TONIGHT SHOW, IFC'S \"Z ROCK\", \"TOUGH CROWD\"" [ref=e367]: Dave Attell
+            - generic "FROM \"MRS MAISEL\", FROM HBOs \"DIVORCE\", INSIDE AMY SCHUMER, THE MOVIE \"THE POST\"" [ref=e368]: Rick Crom
+        - generic [ref=e369]:
+          - generic [ref=e370]:
+            - generic "Cover price" [ref=e371]: $95
+            - link "Reserve" [ref=e372] [cursor=pointer]:
+              - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767236400
+          - link "Website" [ref=e374] [cursor=pointer]:
+            - /url: https://shop.comedycellar.com/product/10pm-macdougal-street-show/
+      - listitem [ref=e375]:
+        - generic [ref=e376]:
+          - generic [ref=e377]: 10:01 pm
+          - generic [ref=e378]: Wed 12/31
+        - generic [ref=e379]:
+          - generic [ref=e380]:
+            - text: Village Underground
+            - generic "Sold out" [ref=e381]
+            - generic "New Year's Eve Show" [ref=e382]: New Year's Eve
+          - generic [ref=e383]: Champagne Toast
+          - generic [ref=e384]: There is a $80.00 cover charge + $15.00 service bonus for your server and a 2 item food or drink minimum per person. Line-up subject to change (cancellations are a rare occurrence) however the quality always remains the same. All of our shows are 21+ and we require valid physical identification for entry. We will be ringing in 2025 in the course of this show! Champagne Toast at Midnight!
+          - generic [ref=e385]:
+            - generic "FROM THE \"LOUIE CK SHOW\" ON FOX, HBO'S \"BAD BOYS OF COMEDY\", AND COMEDY CENTRAL'S \"TOUGH CROWD\"" [ref=e386]: Ardie Fuqua
+            - generic "LATE NIGHT WITH JIMMY FALLON, CONAN, COMEDY CENTRAL PRESENTS, ROAST BATTLE" [ref=e387]: Andy Haynes
+            - generic "FROM SNL, THAT DAMN MICHAEL CHE, PAUSE WITH SAM JAY, COMEDY CENTRAL" [ref=e388]: Alex English
+            - generic "FROM LATE NIGHT WITH SETH MEYERS, 'fisk\"" [ref=e389]: Aaron Chen
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF \"DAVES OLD PORN\" ON SHOWTIME, COMEDY CENTRAL'S \"INSOMNIAC WITH \", THE DAVID LETTERMAN,T HE TONIGHT SHOW, IFC'S \"Z ROCK\", \"TOUGH CROWD\"" [ref=e390]: Dave Attell
+            - generic "FROM THE TONIGHT SHOW, COMEDY CENTRAL" [ref=e391]: Peter Revello
+            - 'generic "WRITER FOR SATURDAY NIGHT LIVE UPDATE, COMEDY CENTRAL SPECIAL: \"WHISKEY FISTS\", \"LIFE &BETH\" ON HULU, \"THAT DAMN MICHAEL CHE\", ON HBO" [ref=e392]': Rosebud Baker
+        - generic [ref=e393]:
+          - generic [ref=e394]:
+            - generic "Cover price" [ref=e395]: $95
+            - link "Reserve" [ref=e396] [cursor=pointer]:
+              - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767236460
+          - link "Website" [ref=e398] [cursor=pointer]:
+            - /url: https://shop.comedycellar.com/product/10vu/
+      - listitem [ref=e399]:
+        - generic [ref=e400]:
+          - generic [ref=e401]: 10:30 pm
+          - generic [ref=e402]: Wed 12/31
+        - generic [ref=e403]:
+          - generic [ref=e404]:
+            - text: Fat Black Pussy Cat
+            - generic "Sold out" [ref=e405]
+            - generic "New Year's Eve Show" [ref=e406]: New Year's Eve
+          - generic [ref=e407]: Champagne Toast
+          - generic [ref=e408]: There is a $80.00 cover charge + $15.00 service bonus for your server and a 2 item food or drink minimum per person. Line-up subject to change (cancellations are a rare occurrence) however the quality always remains the same. All of our shows are 21+ and we require valid physical identification for entry. We will be ringing in 2025 in the course of this show! Champagne Toast at Midnight!
+          - generic [ref=e409]:
+            - generic "FROM \"NIGHTLY SHOW WITH LARRY WILMORE\", BAD BOYS OF COMEDY, DEF COMEDY JAM, AND SHOWTIME AT THE APOLLO" [ref=e410]: Mike Yard
+            - generic "DON'T TELL COMEDY, SIRIUSXM" [ref=e411]: Ontonio Kareem
+            - generic "From The Late Show with Stephen Colbert, MTV, Vh1, host of The Check Spot on SiriusXM" [ref=e412]: Emma Willmann
+            - generic "FROM \"MAD MEN\", \"THE OFFICE\", \"BILLIONS\", \"LOUIE\", \"CURB YOUR ENTHUSIASM\", \"CRASHING\", THE DAVID LETTERMAN SHOW" [ref=e413]: Allan Havey
+            - generic "WARM UP COMIC FOR \"THE VIEW\", SIRIUS XM, AXS-TV, \"SHERRI\"" [ref=e414]: Regina DeCicco
+            - generic "JUST FOR LAUGHS NEW FACES, FROM \"INSIDE AMY SHUMER\", FLATBUSH MISDEMEANORS, UP EARLY TONIGHT, COMEDY CENTRAL" [ref=e415]: Aminah Imani
+            - generic "From HQ trivia, Two Broke Girls, That Damn Michael Che on HBO Max" [ref=e416]: Matt Richards
+        - generic [ref=e417]:
+          - generic [ref=e418]:
+            - generic "Cover price" [ref=e419]: $95
+            - link "Reserve" [ref=e420] [cursor=pointer]:
+              - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767238200
+          - link "Website" [ref=e422] [cursor=pointer]:
+            - /url: https://shop.comedycellar.com/product/10vu/
+      - listitem [ref=e423]:
+        - generic [ref=e424]:
+          - generic [ref=e425]: 10:31 pm
+          - generic [ref=e426]: Wed 12/31
+        - generic [ref=e427]:
+          - generic [ref=e428]:
+            - text: Fat Black Pussy Cat (Lounge)
+            - generic "Sold out" [ref=e429]
+            - generic "New Year's Eve Show" [ref=e430]: New Year's Eve
+          - generic [ref=e431]: Champagne Toast
+          - generic [ref=e432]: There is a $80.00 cover charge + $15.00 service bonus for your server and a 2 item food or drink minimum per person. Line-up subject to change (cancellations are a rare occurrence) however the quality always remains the same. All of our shows are 21+ and we require valid physical identification for entry. We will be ringing in 2025 in the course of this show! Champagne Toast at Midnight!
+          - generic [ref=e433]:
+            - generic "SHOWTIME, HBO, SHORT CUTS FILM FESTIVAL" [ref=e434]: Wil Sylvince
+            - generic "TIMEOUT 2025 COMIC TO WATCH, WINNER NY'S FUNNIEST 2024, AMAZON PRIME, SF SKETCHFEST 2023, NY COMEDY FESTIVAL COMICS TO WATCH, PHILLY'S PHUNNIEST" [ref=e435]: Jamie Wolf
+            - generic "SPECIAL ON NETFLIX, FROM THE TONIGHT SHOW, FROM THE MOVIE \"TRAINWRECK\", GUEST CO-HOST \"THE VIEW\", COMEDY CENTRAL HALF HOUR SPECIAL" [ref=e436]: Rachel Feinstein
+            - generic "FROM HBO'S \"CRASHING\", FROM THE TONIGHT SHOW, \"LAST COMIC STANDING\", JIMMY KIMMEL LIVE, THE LETTERMAN SHOW" [ref=e437]: Dan Naturman
+            - generic "FROM LATE NIGHT WITH SETH MEYERS, 'fisk\"" [ref=e438]: Aaron Chen
+            - generic "WRITER ON SNL, COMEDY CENTRAL, HBO, JUST FOR LAUGHS" [ref=e439]: Maddie Wiener
+            - generic "FROM THE TONIGHT SHOW, SIRIUS XM, JUST FOR LAUGHS, WINNER OF BOSTON AND SEATTLE COMEDY FESTIVALS" [ref=e440]: Drew Dunn
+            - generic "\"WRITERS GUILD AWARD WINNER\", \"The Tonight Show\", Comedy Central Presents, Showtime's \"Nasty Show\", \"Grown and sexy\" on VH1, \"The Degenerates\" on Netflix, LaffMobb/Laff Tracks on TrueTV, Roast Battle ..." [ref=e441]: Yamaneika Saunders
+        - generic [ref=e442]:
+          - generic [ref=e443]:
+            - generic "Cover price" [ref=e444]: $95
+            - link "Reserve" [ref=e445] [cursor=pointer]:
+              - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767238260
+          - link "Website" [ref=e447] [cursor=pointer]:
+            - /url: https://shop.comedycellar.com/product/1030pm-fbpc-show-lounge/
+      - listitem [ref=e448]:
+        - generic [ref=e449]:
+          - generic [ref=e450]: Thu
+          - generic [ref=e451]: Jan 1
+      - listitem [ref=e452]:
+        - generic [ref=e453]:
+          - generic [ref=e454]: 6:00 pm
+          - generic [ref=e455]: Thu 1/1
+        - generic [ref=e456]:
+          - generic [ref=e457]:
+            - text: Village Underground
+            - generic "Holiday Show" [ref=e458]
+          - generic [ref=e459]:
+            - generic "\"NY COMEDY FESTIVAL COMICS TO WATCH\"" [ref=e460]: Gray West
+            - generic "FROM \"NIGHTLY SHOW WITH LARRY WILMORE\", BAD BOYS OF COMEDY, DEF COMEDY JAM, AND SHOWTIME AT THE APOLLO" [ref=e461]: Mike Yard
+            - generic "FROM HBO" [ref=e462]: Geoff Chaser
+            - generic "WRITER ON SNL, COMEDY CENTRAL, HBO, JUST FOR LAUGHS" [ref=e463]: Maddie Wiener
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF ONE MAN SHOWS:\"RED STATE BLUE STATE\", \"UNCONSTITUTIONAL\", \"LONG STORY SHORT\" ON BROADWAY AND HBO, STAR OF COMEDY CENTRAL'S \"TOUGH CROWD\", SATURDAY NIGHT LIVE, NBC'..." [ref=e464]: Colin Quinn
+            - generic "FROM LATE NIGHT WITH SETH MEYERS, 'fisk\"" [ref=e465]: Aaron Chen
+        - generic [ref=e467]:
+          - generic "Cover price" [ref=e468]: $25
+          - link "Reserve" [ref=e469] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767308400
+      - listitem [ref=e470]:
+        - generic [ref=e471]:
+          - generic [ref=e472]: 6:45 pm
+          - generic [ref=e473]: Thu 1/1
+        - generic [ref=e474]:
+          - generic [ref=e475]:
+            - text: Comedy Cellar (MacDougal St)
+            - generic "Holiday Show" [ref=e476]
+          - generic [ref=e477]:
+            - generic "WINNER OF STAND UP NBC" [ref=e478]: Jon Laster
+            - generic "FROM SNL, THAT DAMN MICHAEL CHE, PAUSE WITH SAM JAY, COMEDY CENTRAL" [ref=e479]: Alex English
+            - generic "FROM HBO" [ref=e480]: Geoff Chaser
+            - generic "WRITER ON SNL, COMEDY CENTRAL, HBO, JUST FOR LAUGHS" [ref=e481]: Maddie Wiener
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF ONE MAN SHOWS:\"RED STATE BLUE STATE\", \"UNCONSTITUTIONAL\", \"LONG STORY SHORT\" ON BROADWAY AND HBO, STAR OF COMEDY CENTRAL'S \"TOUGH CROWD\", SATURDAY NIGHT LIVE, NBC'..." [ref=e482]: Colin Quinn
+            - generic "FROM \"THE TONIGHT SHOW WITH JIMMY FALLON\",\"THE DAVID LETTERMAN SHOW\", AS SEEN ON ASPEN AND MONTREAL COMEDY FESTIVALS" [ref=e483]: Lenny Marcus
+        - generic [ref=e485]:
+          - generic "Cover price" [ref=e486]: $25
+          - link "Reserve" [ref=e487] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767311100
+      - listitem [ref=e488]:
+        - generic [ref=e489]:
+          - generic [ref=e490]: 7:01 pm
+          - generic [ref=e491]: Thu 1/1
+        - generic [ref=e492]:
+          - generic [ref=e493]:
+            - text: Fat Black Pussy Cat (Lounge)
+            - generic "Holiday Show" [ref=e494]
+          - generic [ref=e495]:
+            - generic "KEVIN HARTS LOL NETWORK, AMAZON PRIME VIDEO" [ref=e496]: Richie Redding
+            - generic "RUNNER UP, NEW YORK FUNNIEST 2024, 3X EMMY-NOMINATED FOR\"DAN DOES\". CREATOROF WEBBY-WINNING SHOW \"MISE EN PLACE\"" [ref=e497]: Daniel Geneen
+            - generic "FROM \"THE TONIGHT SHOW WITH JIMMY FALLON\",\"THE DAVID LETTERMAN SHOW\", AS SEEN ON ASPEN AND MONTREAL COMEDY FESTIVALS" [ref=e498]: Lenny Marcus
+            - generic "AMAZON PRIME, DRY BAR COMEDY, SIRIUS XM" [ref=e499]: Adam Muller
+            - generic "FROM SNL, THAT DAMN MICHAEL CHE, PAUSE WITH SAM JAY, COMEDY CENTRAL" [ref=e500]: Alex English
+            - generic "FROM LATE NIGHT WITH SETH MEYERS, 'fisk\"" [ref=e501]: Aaron Chen
+        - link "Reserve" [ref=e504] [cursor=pointer]:
+          - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767312060
+      - listitem [ref=e505]:
+        - generic [ref=e506]:
+          - generic [ref=e507]: 7:30 pm
+          - generic [ref=e508]: Thu 1/1
+        - generic [ref=e509]:
+          - generic [ref=e510]:
+            - text: Fat Black Pussy Cat
+            - generic "Holiday Show" [ref=e511]
+          - generic [ref=e512]:
+            - generic "FROM THE TONIGHT SHOW STARRINGJIMMY FALLON, NETFLIX, COMEDY CENTRAL, IFC" [ref=e513]: Eric Neumann
+            - generic "The Tonight Show with Jimmy Fallon, The Late Show with Stephen Colbert, NBC's Bring The Funny, Super Troopers 2 (Movie)" [ref=e514]: Graham Kay
+            - generic "JUST FOR LAUGHS NEW FACES, FROM \"INSIDE AMY SHUMER\", FLATBUSH MISDEMEANORS, UP EARLY TONIGHT, COMEDY CENTRAL" [ref=e515]: Aminah Imani
+            - generic "FROM THE TONIGHT SHOW, SIRIUS XM, JUST FOR LAUGHS, WINNER OF BOSTON AND SEATTLE COMEDY FESTIVALS" [ref=e516]: Drew Dunn
+            - generic "WRITER ON SNL, COMEDY CENTRAL, HBO, JUST FOR LAUGHS" [ref=e517]: Maddie Wiener
+            - generic "FROM \"THE TONIGHT SHOW WITH JIMMY FALLON\",\"THE DAVID LETTERMAN SHOW\", AS SEEN ON ASPEN AND MONTREAL COMEDY FESTIVALS" [ref=e518]: Lenny Marcus
+        - generic [ref=e520]:
+          - generic "Cover price" [ref=e521]: $25
+          - link "Reserve" [ref=e522] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767313800
+      - listitem [ref=e523]:
+        - generic [ref=e524]:
+          - generic [ref=e525]: 8:00 pm
+          - generic [ref=e526]: Thu 1/1
+        - generic [ref=e527]:
+          - generic [ref=e528]:
+            - text: Village Underground
+            - generic "Holiday Show" [ref=e529]
+          - generic [ref=e530]:
+            - generic "SIRIUS/XM, SNY" [ref=e531]: Kevin Dombrowski
+            - 'generic "FROM THE TONIGHT SHOW, COMEDY SPECIAL \"A NIGHT AT THE COMEDY CELLAR\", DEBUT ALBUM \"RAGE AGAINST THE ROUTINE\" PREMIERED AT #1 ON ITUNES COMEDY CHARTS AND #6 ON BILLBOARD CHARTS" [ref=e532]': Mike Feeney
+            - generic "FROM HBO'S \"CRASHING\", THE \"DAVE CHAPPELLE SHOW\", \"TOUGH CROWD\", \"FOR LOVE OF THE GAME\", AND \"THE DAVID LETTERMAN SHOW\"" [ref=e533]: Greer Barnes
+            - generic "FOX'S RED EYE, COMEDY CENTRAL'S COMICS TO WATCH, SIRIUS XM ROW DOG CHANNEL" [ref=e534]: Dan LaMorte
+            - generic "FROM THE TONIGHT SHOW, FROM THE LATE NIGHT WITH SETH MEYER, HBO'S \"CRASHING\", TRUETV\"S LAFF TRACKS, COMEDY CENTRAL" [ref=e535]: Joyelle Nicole Johnson
+            - generic "FROM THE TONIGHT SHOW, SIRIUS XM, JUST FOR LAUGHS, WINNER OF BOSTON AND SEATTLE COMEDY FESTIVALS" [ref=e536]: Drew Dunn
+        - generic [ref=e538]:
+          - generic "Cover price" [ref=e539]: $25
+          - link "Reserve" [ref=e540] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767315600
+      - listitem [ref=e541]:
+        - generic [ref=e542]:
+          - generic [ref=e543]: 8:45 pm
+          - generic [ref=e544]: Thu 1/1
+        - generic [ref=e545]:
+          - generic [ref=e546]:
+            - text: Comedy Cellar (MacDougal St)
+            - generic "Holiday Show" [ref=e547]
+          - generic [ref=e548]:
+            - generic "WINNER OF STAND UP NBC" [ref=e549]: Jon Laster
+            - generic "FROM THE TONIGHT SHOW, COMEDY CENTRAL, JFL NEW FACES" [ref=e550]: Andre D Thompson
+            - generic "FROM LATE NIGHT WITH SETH MEYERS, 'fisk\"" [ref=e551]: Aaron Chen
+            - generic "FROM HBO'S \"CRASHING\", THE \"DAVE CHAPPELLE SHOW\", \"TOUGH CROWD\", \"FOR LOVE OF THE GAME\", AND \"THE DAVID LETTERMAN SHOW\"" [ref=e552]: Greer Barnes
+            - generic "COMEDY CENTRAL, THE LATE LATE SHOW WITH JAMES CORDEN" [ref=e553]: Orion Levine
+            - generic "BLUE WHALE COMEDY FESTIVAL, THE KNITTING FACTORY" [ref=e554]: Ethan Simmons-Patterson
+        - generic [ref=e556]:
+          - generic "Cover price" [ref=e557]: $25
+          - link "Reserve" [ref=e558] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767318300
+      - listitem [ref=e559]:
+        - generic [ref=e560]:
+          - generic [ref=e561]: 9:00 pm
+          - generic [ref=e562]: Thu 1/1
+        - generic [ref=e563]:
+          - generic [ref=e564]:
+            - text: Fat Black Pussy Cat (Lounge)
+            - generic "Holiday Show" [ref=e565]
+          - generic [ref=e566]:
+            - generic "From HQ trivia, Two Broke Girls, That Damn Michael Che on HBO Max" [ref=e567]: Matt Richards
+            - generic "FROM HBO'S \"HACKS\", LATE SHOW WITH STEPHEN COLBERT, INSECURE (HBO), THE ERIC ANDRE SHOW (ADULT SWIM)" [ref=e568]: Ahamed Weinberg
+            - generic "NETFLIX SPECIAL \"SPICY HONEY\", \"THE WRESTLER\", \"FLIGHT OF THE CONCHORDS\", \"THE LETTERMAN SHOW\", \"THE CONAN O'BRIEN SHOW\", AND COMEDY CENTRAL PRESENTS" [ref=e569]: Todd Barry
+            - generic "JUST FOR LAUGHS, DONT TELL COMEDY" [ref=e570]: Adam Gilbert
+            - generic "FROM THE TONIGHT SHOW, FROM THE LATE NIGHT WITH SETH MEYER, HBO'S \"CRASHING\", TRUETV\"S LAFF TRACKS, COMEDY CENTRAL" [ref=e571]: Joyelle Nicole Johnson
+            - generic "FROM THE TONIGHT SHOW, SIRIUS XM, JUST FOR LAUGHS, WINNER OF BOSTON AND SEATTLE COMEDY FESTIVALS" [ref=e572]: Drew Dunn
+        - generic [ref=e574]:
+          - generic "Cover price" [ref=e575]: $25
+          - link "Reserve" [ref=e576] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767319200
+      - listitem [ref=e577]:
+        - generic [ref=e578]:
+          - generic [ref=e579]: 9:30 pm
+          - generic [ref=e580]: Thu 1/1
+        - generic [ref=e581]:
+          - generic [ref=e582]:
+            - text: Fat Black Pussy Cat
+            - generic "Holiday Show" [ref=e583]
+          - generic [ref=e584]:
+            - generic "HULU (FLEISHMAN IS IN TROUBLE), NETFLIX (INVENTING ANNA), HBO/MAX" [ref=e585]: Ashley Austin Morris
+            - generic "\"MAD APPLE\" AS CIRQUE DE SOLEIL FIRST COMEDIAN, FROM THE CONAN O'BRIEN SHOW, FROM NBC'S AMERICA'S GOT TALENT & LAST COMIC STANDING, COMEDY CENTRAL'S COMICS TO WATCH, WINNER OF THE ANDY KAUFMAN AWARD" [ref=e586]: Harrison Greenbaum
+            - generic "WRITER ON SNL, COMEDY CENTRAL, HBO, JUST FOR LAUGHS" [ref=e587]: Maddie Wiener
+            - generic "FROM LATE NIGHT WITH SETH MEYERS, 'fisk\"" [ref=e588]: Aaron Chen
+            - generic "COMEDY CENTRAL, THE LATE LATE SHOW WITH JAMES CORDEN" [ref=e589]: Orion Levine
+            - generic "JFL new faces" [ref=e590]: Brendan Sagalow
+        - generic [ref=e592]:
+          - generic "Cover price" [ref=e593]: $25
+          - link "Reserve" [ref=e594] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767321000
+      - listitem [ref=e595]:
+        - generic [ref=e596]:
+          - generic [ref=e597]: 10:00 pm
+          - generic [ref=e598]: Thu 1/1
+        - generic [ref=e599]:
+          - generic [ref=e600]:
+            - text: Village Underground
+            - generic "Holiday Show" [ref=e601]
+          - generic [ref=e602]:
+            - generic "SHOWTIME, HBO, SHORT CUTS FILM FESTIVAL" [ref=e603]: Wil Sylvince
+            - generic "ROCNATION, HOT 97 MORNING SHOW, CHAPPELLE SHOW, VH-1, MTV" [ref=e604]: Cipha Sounds
+            - generic "BLUE WHALE COMEDY FESTIVAL, THE KNITTING FACTORY" [ref=e605]: Ethan Simmons-Patterson
+            - generic "FROM THE LATE SHOW WITH DAVID LETTERMAN, FROM THE ARTIE LANGE SHOW, LAST COMIC STANDING" [ref=e606]: Adrienne Iapalucci
+            - generic "HOUR SPECIAL \"NOT FROM HERE\", ROAD COMICS ON PEACOCK" [ref=e607]: Shafi Hossain
+            - generic "FROM THE TONIGHT SHOW, SIRIUS XM, JUST FOR LAUGHS, WINNER OF BOSTON AND SEATTLE COMEDY FESTIVALS" [ref=e608]: Drew Dunn
+        - generic [ref=e610]:
+          - generic "Cover price" [ref=e611]: $25
+          - link "Reserve" [ref=e612] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767322800
+      - listitem [ref=e613]:
+        - generic [ref=e614]:
+          - generic [ref=e615]: 10:45 pm
+          - generic [ref=e616]: Thu 1/1
+        - generic [ref=e617]:
+          - generic [ref=e618]:
+            - text: Comedy Cellar (MacDougal St)
+            - generic "Holiday Show" [ref=e619]
+          - generic [ref=e620]:
+            - generic "WINNER OF STAND UP NBC" [ref=e621]: Jon Laster
+            - generic "ROCNATION, HOT 97 MORNING SHOW, CHAPPELLE SHOW, VH-1, MTV" [ref=e622]: Cipha Sounds
+            - generic "WINNER NEW YORKS'S FUNNIEST FOR 2022 AT THE NEW YORK COMEDY FESTIVAL, FROM SETH MYERS SHOW, BBC \"RUSSELL HOWARD'S GOOD NEWS\", BEST NEWCOMER EDINBURGH FRINGE FESTIVAL" [ref=e623]: Daniel Simonsen
+            - generic "FROM RAY DONOVAN ON SHOWTIME, PODCAST \"THE SHOW\"' SIRIUS XM" [ref=e624]: Lev Fer
+            - generic "DEADLINE' S 20 STAND-UPS TO KEEP AN EYE ON IN 2026, EDINBURGH FRINGE, TASKMASTER AU" [ref=e625]: Jenny Tian
+            - generic "COMEDY CENTRAL, NETFLIX IS A JOKE, AMAZON PRIME MOONTOWER COMEDY FESTIVAL" [ref=e626]: Lucas Zelnick
+        - generic [ref=e628]:
+          - generic "Cover price" [ref=e629]: $25
+          - link "Reserve" [ref=e630] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767325500
+      - listitem [ref=e631]:
+        - generic [ref=e632]:
+          - generic [ref=e633]: 11:00 pm
+          - generic [ref=e634]: Thu 1/1
+        - generic [ref=e635]:
+          - generic [ref=e636]:
+            - text: Fat Black Pussy Cat (Lounge)
+            - generic "Holiday Show" [ref=e637]
+          - generic [ref=e638]:
+            - generic "From HQ trivia, Two Broke Girls, That Damn Michael Che on HBO Max" [ref=e639]: Matt Richards
+            - generic "JFL new faces" [ref=e640]: Brendan Sagalow
+            - generic "Comedy Central, Timeout NY Comic to Watch, NBC" [ref=e641]: Alex Kumin
+            - generic "WINNER NEW YORKS'S FUNNIEST FOR 2022 AT THE NEW YORK COMEDY FESTIVAL, FROM SETH MYERS SHOW, BBC \"RUSSELL HOWARD'S GOOD NEWS\", BEST NEWCOMER EDINBURGH FRINGE FESTIVAL" [ref=e642]: Daniel Simonsen
+            - generic "THE LATE LATE SHOW, THE LATE SHOW WITH STEPHEN COLBERT, NBC'S NEW YORK'S FUNNIES" [ref=e643]: Caitlin Peluffo
+            - generic "BET'S 50 CENTRAL, NBC, BUZZFEED" [ref=e644]: Usama Siddiquee
+        - generic [ref=e646]:
+          - generic "Cover price" [ref=e647]: $25
+          - link "Reserve" [ref=e648] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767326400
+      - listitem [ref=e649]:
+        - generic [ref=e650]:
+          - generic [ref=e651]: 11:30 pm
+          - generic [ref=e652]: Thu 1/1
+        - generic [ref=e653]:
+          - generic [ref=e654]:
+            - text: Fat Black Pussy Cat
+            - generic "Holiday Show" [ref=e655]
+          - generic [ref=e656]:
+            - generic "BET COMIC VIEW, COMEDY CENTRAL ARABIA COMEDY AL WAGIF" [ref=e657]: Simeon Goodson
+            - 'generic "JIMMY KIMMEL LIVE, BILL BURR PRESENTS: THE RINGERS, PATRIOT ACT" [ref=e658]': Ismael Loutfi
+            - generic "FROM FOX'S \"ANIMAL CONTROL\". HBO'S INSECURE, HBOMAX THAT DAMN MICHAEL CHE, PAUSE WITH SAM JAY, COMEDY CENTRAL" [ref=e659]: Reggie Conquest
+            - generic "DON'T TELL COMEDY, NETFLIX RADIO" [ref=e660]: Shaunak Godkhindi
+            - generic "THE LATE LATE SHOW, THE LATE SHOW WITH STEPHEN COLBERT, NBC'S NEW YORK'S FUNNIES" [ref=e661]: Caitlin Peluffo
+            - generic "COMEDY CENTRAL, NETFLIX IS A JOKE, AMAZON PRIME MOONTOWER COMEDY FESTIVAL" [ref=e662]: Lucas Zelnick
+        - generic [ref=e664]:
+          - generic "Cover price" [ref=e665]: $25
+          - link "Reserve" [ref=e666] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767328200
+      - listitem [ref=e667]:
+        - generic [ref=e668]:
+          - generic [ref=e669]: 11:55 pm
+          - generic [ref=e670]: Thu 1/1
+        - generic [ref=e671]:
+          - generic [ref=e672]:
+            - text: Village Underground
+            - generic "Holiday Show" [ref=e673]
+          - generic [ref=e674]:
+            - generic "SHOWTIME, HBO, SHORT CUTS FILM FESTIVAL" [ref=e675]: Wil Sylvince
+            - generic "LATE NIGHT WITH JIMMY FALLON, CONAN, COMEDY CENTRAL PRESENTS, ROAST BATTLE" [ref=e676]: Andy Haynes
+            - generic "The Tonight Show, Variety's 10 Comics To Watch, The Problem With Jon Stewart, Comedy Central, HBO" [ref=e677]: Jay Jurden
+            - generic "CAN YOU EVER FORGIVE ME? FOX/SEARCHLIGHT, HARLEM, GAME THEORY, THE UNDOING, HIGH MAINTENANCE ALL ON HBO, UNBREAKABLE KIMMY SCHMIDT, ORANGE IS THE NEW BLACK, MINDHUNTER, JESSIVA JONES ALL ON NETFLIX, N..." [ref=e678]: Chris Lamberth
+            - generic "THE LATE LATE SHOW, THE LATE SHOW WITH STEPHEN COLBERT, NBC'S NEW YORK'S FUNNIES" [ref=e679]: Caitlin Peluffo
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF \"DAVES OLD PORN\" ON SHOWTIME, COMEDY CENTRAL'S \"INSOMNIAC WITH \", THE DAVID LETTERMAN,T HE TONIGHT SHOW, IFC'S \"Z ROCK\", \"TOUGH CROWD\"" [ref=e680]: Dave Attell
+        - generic [ref=e682]:
+          - generic "Cover price" [ref=e683]: $25
+          - link "Reserve" [ref=e684] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767329700
+      - listitem [ref=e685]:
+        - generic [ref=e686]:
+          - generic [ref=e687]: 12:30 am
+          - generic [ref=e688]: Thu 1/1
+        - generic [ref=e689]:
+          - generic [ref=e690]:
+            - text: Comedy Cellar (MacDougal St)
+            - generic "Holiday Show" [ref=e691]
+          - generic [ref=e692]:
+            - generic "KEVIN HART'S\"COMEDY IN COLOR, MADISON SQUARE GARDEN NETWORK'S \"PEOPLE TALKIN SPORTS\"" [ref=e693]: James Mattern
+            - generic "HOUR SPECIAL \"NOT FROM HERE\", ROAD COMICS ON PEACOCK" [ref=e694]: Shafi Hossain
+            - generic "NETFLIX \"TALES OF THE CITY, NEW YORK COMEDY FEST, HEADLINER, BIG PINE COMEDY FESTIVAL" [ref=e695]: Jaye McBride
+            - generic "SIRIUS XM, HELIUM COMEDY RECORDS" [ref=e696]: Shaun Murphy
+            - generic "NEW YOSTRK COMEDY FESTIVAL, SF SKETCHFEST, SOUTH CHINA MORNING POST" [ref=e697]: Alvin Kuai
+            - generic "BET'S 50 CENTRAL, NBC, BUZZFEED" [ref=e698]: Usama Siddiquee
+        - generic [ref=e700]:
+          - generic "Cover price" [ref=e701]: $25
+          - link "Reserve" [ref=e702] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767245400
+      - listitem [ref=e703]:
+        - generic [ref=e704]:
+          - generic [ref=e705]: Sun
+          - generic [ref=e706]: Jan 4
+      - listitem [ref=e707]:
+        - generic [ref=e708]:
+          - generic [ref=e709]: 1:30 pm
+          - generic [ref=e710]: Sun 1/4
+        - generic [ref=e711]:
+          - generic [ref=e712]: Comedy Cellar (MacDougal St)
+          - generic [ref=e713]: Sunday Brunch Show
+          - generic [ref=e714]: Sunday Brunch Show - Recurring weekly residency
+        - generic [ref=e716]:
+          - generic "Cover price" [ref=e717]: $18
+          - link "Reserve" [ref=e718] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767551400
+      - listitem [ref=e719]:
+        - generic [ref=e720]:
+          - generic [ref=e721]: Mon
+          - generic [ref=e722]: Jan 5
+      - listitem [ref=e723]:
+        - generic [ref=e724]:
+          - generic [ref=e725]: 5:45 pm
+          - generic [ref=e726]: Mon 1/5
+        - generic [ref=e727]:
+          - generic [ref=e728]: Comedy Cellar (MacDougal St)
+          - generic [ref=e729]: Secret Pop Up
+          - generic [ref=e730]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $25 cover plus a two-item minimum per person at this show
+          - generic "Comedy Central" [ref=e732]: Super Secret Pop Up
+        - generic [ref=e734]:
+          - generic "Cover price" [ref=e735]: $25
+          - link "Reserve" [ref=e736] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767653100
+      - listitem [ref=e737]:
+        - generic [ref=e738]:
+          - generic [ref=e739]: 7:00 pm
+          - generic [ref=e740]: Mon 1/5
+        - generic [ref=e741]:
+          - generic [ref=e742]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e743]: Colin Quinn Returns to the CQ Room
+          - generic [ref=e744]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+          - generic [ref=e745]:
+            - generic "APPEARANCES ON \"THE LATE SHOW WITH DAVID LETTERMAN\", \"LATE SHOW WITH STEPHEN COLBERT\", COMEDY CENTRAL PRESENTS \"THE HALF HOUR COMEDY SPECIAL\"" [ref=e746]: Nick Griffin
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF ONE MAN SHOWS:\"RED STATE BLUE STATE\", \"UNCONSTITUTIONAL\", \"LONG STORY SHORT\" ON BROADWAY AND HBO, STAR OF COMEDY CENTRAL'S \"TOUGH CROWD\", SATURDAY NIGHT LIVE, NBC'..." [ref=e747]: Colin Quinn
+        - generic [ref=e749]:
+          - generic "Cover price" [ref=e750]: $16
+          - link "Reserve" [ref=e751] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767657600
+      - listitem [ref=e752]:
+        - generic [ref=e753]:
+          - generic [ref=e754]: 10:30 pm
+          - generic [ref=e755]: Mon 1/5
+        - generic [ref=e756]:
+          - generic [ref=e757]: Fat Black Pussy Cat
+          - generic [ref=e758]: An Hour with Raanan Hershberg
+          - generic [ref=e759]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $12 cover plus a two-item minimum per person at this show
+          - generic "THE LATE SHOW, LATE SHOW WITH JAMES CORDEN, STANDUP NBC FINALIST" [ref=e761]: Raanan Hershberg
+        - generic [ref=e763]:
+          - generic "Cover price" [ref=e764]: $12
+          - link "Reserve" [ref=e765] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767670200
+      - listitem [ref=e766]:
+        - generic [ref=e767]:
+          - generic [ref=e768]: Tue
+          - generic [ref=e769]: Jan 6
+      - listitem [ref=e770]:
+        - generic [ref=e771]:
+          - generic [ref=e772]: 5:45 pm
+          - generic [ref=e773]: Tue 1/6
+        - generic [ref=e774]:
+          - generic [ref=e775]: Comedy Cellar (MacDougal St)
+          - generic [ref=e776]: Secret Pop Up
+          - generic [ref=e777]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $25 cover plus a two-item minimum per person at this show
+          - generic "Comedy Central" [ref=e779]: Super Secret Pop Up
+        - generic [ref=e781]:
+          - generic "Cover price" [ref=e782]: $25
+          - link "Reserve" [ref=e783] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767739500
+      - listitem [ref=e784]:
+        - generic [ref=e785]:
+          - generic [ref=e786]: 7:00 pm
+          - generic [ref=e787]: Tue 1/6
+        - generic [ref=e788]:
+          - generic [ref=e789]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e790]: "Robert Kelly: A One Man Show: Final Fat"
+          - generic [ref=e791]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+          - generic "FROM \"THE TONIGHT SHOW\", THE MOVIE \"TRAINWRECK\", FROM FX \"LOUIE\", AND COMEDY CENTRAL" [ref=e793]: Robert Kelly
+        - generic [ref=e795]:
+          - generic "Cover price" [ref=e796]: $16
+          - link "Reserve" [ref=e797] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767744000
+      - listitem [ref=e798]:
+        - generic [ref=e799]:
+          - generic [ref=e800]: 10:30 pm
+          - generic [ref=e801]: Tue 1/6
+        - generic [ref=e802]:
+          - generic [ref=e803]: Fat Black Pussy Cat
+          - generic [ref=e804]: Hot Soup in the FBPC
+          - generic [ref=e805]: Special show with surprise performers!
+        - generic [ref=e807]:
+          - generic "Cover price" [ref=e808]: $20
+          - link "Reserve" [ref=e809] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767756600
+      - listitem [ref=e810]:
+        - generic [ref=e811]:
+          - generic [ref=e812]: Wed
+          - generic [ref=e813]: Jan 7
+      - listitem [ref=e814]:
+        - generic [ref=e815]:
+          - generic [ref=e816]: 5:45 pm
+          - generic [ref=e817]: Wed 1/7
+        - generic [ref=e818]:
+          - generic [ref=e819]: Comedy Cellar (MacDougal St)
+          - generic [ref=e820]: Secret Pop Up
+          - generic [ref=e821]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $25 cover plus a two-item minimum per person at this show
+          - generic "Comedy Central" [ref=e823]: Super Secret Pop Up
+        - generic [ref=e825]:
+          - generic "Cover price" [ref=e826]: $25
+          - link "Reserve" [ref=e827] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767825900
+      - listitem [ref=e828]:
+        - generic [ref=e829]:
+          - generic [ref=e830]: 7:00 pm
+          - generic [ref=e831]: Wed 1/7
+        - generic [ref=e832]:
+          - generic [ref=e833]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e834]: An Hour with Jim Norton
+          - generic [ref=e835]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+        - generic [ref=e837]:
+          - generic "Cover price" [ref=e838]: $16
+          - link "Reserve" [ref=e839] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1767830400
+      - listitem [ref=e840]:
+        - generic [ref=e841]:
+          - generic [ref=e842]: Sun
+          - generic [ref=e843]: Jan 11
+      - listitem [ref=e844]:
+        - generic [ref=e845]:
+          - generic [ref=e846]: 1:30 pm
+          - generic [ref=e847]: Sun 1/11
+        - generic [ref=e848]:
+          - generic [ref=e849]: Comedy Cellar (MacDougal St)
+          - generic [ref=e850]: Sunday Brunch Show
+          - generic [ref=e851]: Sunday Brunch Show - Recurring weekly residency
+        - generic [ref=e853]:
+          - generic "Cover price" [ref=e854]: $18
+          - link "Reserve" [ref=e855] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768156200
+      - listitem [ref=e856]:
+        - generic [ref=e857]:
+          - generic [ref=e858]: 4:00 pm
+          - generic [ref=e859]: Sun 1/11
+        - generic [ref=e860]:
+          - generic [ref=e861]: Village Underground
+          - generic [ref=e862]: Jim Norton Live Taping Special
+          - generic [ref=e863]: This is a SPECIAL one-man show - a host and one comic filming a comedy special THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $25 cover plus a two-item minimum per person at this show
+          - generic "FROM THE \"LATE SHOW WITH DAVID LETTERMAN\", HBO'S \"LUCKY LOUIE\", THE \"OPIE & ANTHONY\" RADIO SHOW, AND COMEDY CENTRAL'S \"TOUGH CROWD\"" [ref=e865]: Jim Norton
+        - generic [ref=e867]:
+          - generic "Cover price" [ref=e868]: $25
+          - link "Reserve" [ref=e869] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768165200
+      - listitem [ref=e870]:
+        - generic [ref=e871]:
+          - generic [ref=e872]: 5:00 pm
+          - generic [ref=e873]: Sun 1/11
+        - generic [ref=e874]:
+          - generic [ref=e875]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e876]: An Hour with Jackie Fabulous
+          - generic [ref=e877]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $15 cover plus a two-item minimum per person at this show
+          - generic "VARIETY'S TOP 10 COMIC TO WATCH, AMERICA'S GOT TALENT AND AGT ALL STARS, TONIGHT SHOW FOUR TIMES" [ref=e879]: Jackie Fabulous
+        - generic [ref=e881]:
+          - generic "Cover price" [ref=e882]: $15
+          - link "Reserve" [ref=e883] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768168800
+      - listitem [ref=e884]:
+        - generic [ref=e885]:
+          - generic [ref=e886]: 6:00 pm
+          - generic [ref=e887]: Sun 1/11
+        - generic [ref=e888]:
+          - generic [ref=e889]: Village Underground
+          - generic [ref=e890]: Jim Norton Live Taping Special
+          - generic [ref=e891]: This is a SPECIAL one-man show - a host and one comic filming a comedy special THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $25 cover plus a two-item minimum per person at this show
+          - generic "FROM THE \"LATE SHOW WITH DAVID LETTERMAN\", HBO'S \"LUCKY LOUIE\", THE \"OPIE & ANTHONY\" RADIO SHOW, AND COMEDY CENTRAL'S \"TOUGH CROWD\"" [ref=e893]: Jim Norton
+        - generic [ref=e895]:
+          - generic "Cover price" [ref=e896]: $25
+          - link "Reserve" [ref=e897] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768172400
+      - listitem [ref=e898]:
+        - generic [ref=e899]:
+          - generic [ref=e900]: Mon
+          - generic [ref=e901]: Jan 12
+      - listitem [ref=e902]:
+        - generic [ref=e903]:
+          - generic [ref=e904]: 7:00 pm
+          - generic [ref=e905]: Mon 1/12
+        - generic [ref=e906]:
+          - generic [ref=e907]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e908]: Colin Quinn Returns to the CQ Room
+          - generic [ref=e909]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+          - generic [ref=e910]:
+            - generic "APPEARANCES ON \"THE LATE SHOW WITH DAVID LETTERMAN\", \"LATE SHOW WITH STEPHEN COLBERT\", COMEDY CENTRAL PRESENTS \"THE HALF HOUR COMEDY SPECIAL\"" [ref=e911]: Nick Griffin
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF ONE MAN SHOWS:\"RED STATE BLUE STATE\", \"UNCONSTITUTIONAL\", \"LONG STORY SHORT\" ON BROADWAY AND HBO, STAR OF COMEDY CENTRAL'S \"TOUGH CROWD\", SATURDAY NIGHT LIVE, NBC'..." [ref=e912]: Colin Quinn
+        - generic [ref=e914]:
+          - generic "Cover price" [ref=e915]: $16
+          - link "Reserve" [ref=e916] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768262400
+      - listitem [ref=e917]:
+        - generic [ref=e918]:
+          - generic [ref=e919]: 10:30 pm
+          - generic [ref=e920]: Mon 1/12
+        - generic [ref=e921]:
+          - generic [ref=e922]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e923]: An Hour with Ted Alexandro
+          - generic [ref=e924]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $12 cover plus a two-item minimum per person at this show
+          - generic "FROM \"THE LATE SHOW WITH DAVID LETTERMAN\", COMEDY CENTRAL \"HALF HOUR\" SPECIAL, AND \"LATE NIGHT WITH CONAN O'BRIEN\"" [ref=e926]: Ted Alexandro
+        - generic [ref=e928]:
+          - generic "Cover price" [ref=e929]: $12
+          - link "Reserve" [ref=e930] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768275000
+      - listitem [ref=e931]:
+        - generic [ref=e932]:
+          - generic [ref=e933]: Tue
+          - generic [ref=e934]: Jan 13
+      - listitem [ref=e935]:
+        - generic [ref=e936]:
+          - generic [ref=e937]: 7:00 pm
+          - generic [ref=e938]: Tue 1/13
+        - generic [ref=e939]:
+          - generic [ref=e940]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e941]: "Robert Kelly: A One Man Show: Final Fat"
+          - generic [ref=e942]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+          - generic "FROM \"THE TONIGHT SHOW\", THE MOVIE \"TRAINWRECK\", FROM FX \"LOUIE\", AND COMEDY CENTRAL" [ref=e944]: Robert Kelly
+        - generic [ref=e946]:
+          - generic "Cover price" [ref=e947]: $16
+          - link "Reserve" [ref=e948] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768348800
+      - listitem [ref=e949]:
+        - generic [ref=e950]:
+          - generic [ref=e951]: 10:30 pm
+          - generic [ref=e952]: Tue 1/13
+        - generic [ref=e953]:
+          - generic [ref=e954]: Fat Black Pussy Cat
+          - generic [ref=e955]: Hot Soup in the FBPC
+          - generic [ref=e956]: Special show with surprise performers!
+        - generic [ref=e958]:
+          - generic "Cover price" [ref=e959]: $20
+          - link "Reserve" [ref=e960] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768361400
+      - listitem [ref=e961]:
+        - generic [ref=e962]:
+          - generic [ref=e963]: Wed
+          - generic [ref=e964]: Jan 14
+      - listitem [ref=e965]:
+        - generic [ref=e966]:
+          - generic [ref=e967]: 7:00 pm
+          - generic [ref=e968]: Wed 1/14
+        - generic [ref=e969]:
+          - generic [ref=e970]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e971]: An Hour with Jim Norton
+          - generic [ref=e972]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+        - generic [ref=e974]:
+          - generic "Cover price" [ref=e975]: $16
+          - link "Reserve" [ref=e976] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768435200
+      - listitem [ref=e977]:
+        - generic [ref=e978]:
+          - generic [ref=e979]: Sun
+          - generic [ref=e980]: Jan 18
+      - listitem [ref=e981]:
+        - generic [ref=e982]:
+          - generic [ref=e983]: 1:30 pm
+          - generic [ref=e984]: Sun 1/18
+        - generic [ref=e985]:
+          - generic [ref=e986]: Comedy Cellar (MacDougal St)
+          - generic [ref=e987]: Sunday Brunch Show
+          - generic [ref=e988]: Sunday Brunch Show - Recurring weekly residency
+        - generic [ref=e990]:
+          - generic "Cover price" [ref=e991]: $25
+          - link "Reserve" [ref=e992] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768761000
+      - listitem [ref=e993]:
+        - generic [ref=e994]:
+          - generic [ref=e995]: Mon
+          - generic [ref=e996]: Jan 19
+      - listitem [ref=e997]:
+        - generic [ref=e998]:
+          - generic [ref=e999]: 7:00 pm
+          - generic [ref=e1000]: Mon 1/19
+        - generic [ref=e1001]:
+          - generic [ref=e1002]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e1003]: Colin Quinn Returns to the CQ Room
+          - generic [ref=e1004]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+          - generic [ref=e1005]:
+            - generic "APPEARANCES ON \"THE LATE SHOW WITH DAVID LETTERMAN\", \"LATE SHOW WITH STEPHEN COLBERT\", COMEDY CENTRAL PRESENTS \"THE HALF HOUR COMEDY SPECIAL\"" [ref=e1006]: Nick Griffin
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF ONE MAN SHOWS:\"RED STATE BLUE STATE\", \"UNCONSTITUTIONAL\", \"LONG STORY SHORT\" ON BROADWAY AND HBO, STAR OF COMEDY CENTRAL'S \"TOUGH CROWD\", SATURDAY NIGHT LIVE, NBC'..." [ref=e1007]: Colin Quinn
+        - generic [ref=e1009]:
+          - generic "Cover price" [ref=e1010]: $16
+          - link "Reserve" [ref=e1011] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768867200
+      - listitem [ref=e1012]:
+        - generic [ref=e1013]:
+          - generic [ref=e1014]: Tue
+          - generic [ref=e1015]: Jan 20
+      - listitem [ref=e1016]:
+        - generic [ref=e1017]:
+          - generic [ref=e1018]: 7:00 pm
+          - generic [ref=e1019]: Tue 1/20
+        - generic [ref=e1020]:
+          - generic [ref=e1021]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e1022]: "Robert Kelly: A One Man Show: Final Fat"
+          - generic [ref=e1023]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+          - generic "FROM \"THE TONIGHT SHOW\", THE MOVIE \"TRAINWRECK\", FROM FX \"LOUIE\", AND COMEDY CENTRAL" [ref=e1025]: Robert Kelly
+        - generic [ref=e1027]:
+          - generic "Cover price" [ref=e1028]: $16
+          - link "Reserve" [ref=e1029] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768953600
+      - listitem [ref=e1030]:
+        - generic [ref=e1031]:
+          - generic [ref=e1032]: 10:30 pm
+          - generic [ref=e1033]: Tue 1/20
+        - generic [ref=e1034]:
+          - generic [ref=e1035]: Fat Black Pussy Cat
+          - generic [ref=e1036]: Hot Soup in the FBPC
+          - generic [ref=e1037]: Special show with surprise performers!
+        - generic [ref=e1039]:
+          - generic "Cover price" [ref=e1040]: $20
+          - link "Reserve" [ref=e1041] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1768966200
+      - listitem [ref=e1042]:
+        - generic [ref=e1043]:
+          - generic [ref=e1044]: Wed
+          - generic [ref=e1045]: Jan 21
+      - listitem [ref=e1046]:
+        - generic [ref=e1047]:
+          - generic [ref=e1048]: 7:00 pm
+          - generic [ref=e1049]: Wed 1/21
+        - generic [ref=e1050]:
+          - generic [ref=e1051]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e1052]: An Hour with Jim Norton
+          - generic [ref=e1053]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+        - generic [ref=e1055]:
+          - generic "Cover price" [ref=e1056]: $16
+          - link "Reserve" [ref=e1057] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1769040000
+      - listitem [ref=e1058]:
+        - generic [ref=e1059]:
+          - generic [ref=e1060]: Sun
+          - generic [ref=e1061]: Jan 25
+      - listitem [ref=e1062]:
+        - generic [ref=e1063]:
+          - generic [ref=e1064]: 1:30 pm
+          - generic [ref=e1065]: Sun 1/25
+        - generic [ref=e1066]:
+          - generic [ref=e1067]: Comedy Cellar (MacDougal St)
+          - generic [ref=e1068]: Sunday Brunch Show
+          - generic [ref=e1069]: Sunday Brunch Show - Recurring weekly residency
+        - generic [ref=e1071]:
+          - generic "Cover price" [ref=e1072]: $18
+          - link "Reserve" [ref=e1073] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1769365800
+      - listitem [ref=e1074]:
+        - generic [ref=e1075]:
+          - generic [ref=e1076]: 4:00 pm
+          - generic [ref=e1077]: Sun 1/25
+        - generic [ref=e1078]:
+          - generic [ref=e1079]: Village Underground
+          - generic [ref=e1080]: Roast Battle League Live
+          - generic [ref=e1081]: This is a SPECIAL comedy battle show. Comics will be going head to head in a roast battle. THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $25 cover plus a two-item minimum per person at this show
+          - generic [ref=e1082]:
+            - generic "The comes to The Comedy Cellar for the first time. Comics from all over the globe will go head-to-head with four battles lined up, nothing is off-limits, and no ego is safe. Come see the first sport t..." [ref=e1083]: Roast Battle League
+            - generic "CREATOR AND HOST OF \"ROAST BATTLE\"" [ref=e1084]: Brian Moses
+        - generic [ref=e1086]:
+          - generic "Cover price" [ref=e1087]: $25
+          - link "Reserve" [ref=e1088] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1769374800
+      - listitem [ref=e1089]:
+        - generic [ref=e1090]:
+          - generic [ref=e1091]: 5:00 pm
+          - generic [ref=e1092]: Sun 1/25
+        - generic [ref=e1093]:
+          - generic [ref=e1094]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e1095]: An Evening with Jon Laster and Friends
+          - generic [ref=e1096]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $15 cover plus a two-item minimum per person at this show
+          - generic "WINNER OF STAND UP NBC" [ref=e1098]: Jon Laster
+        - generic [ref=e1100]:
+          - generic "Cover price" [ref=e1101]: $15
+          - link "Reserve" [ref=e1102] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1769378400
+      - listitem [ref=e1103]:
+        - generic [ref=e1104]:
+          - generic [ref=e1105]: Mon
+          - generic [ref=e1106]: Jan 26
+      - listitem [ref=e1107]:
+        - generic [ref=e1108]:
+          - generic [ref=e1109]: 7:00 pm
+          - generic [ref=e1110]: Mon 1/26
+        - generic [ref=e1111]:
+          - generic [ref=e1112]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e1113]: Colin Quinn Returns to the CQ Room
+          - generic [ref=e1114]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+          - generic [ref=e1115]:
+            - generic "APPEARANCES ON \"THE LATE SHOW WITH DAVID LETTERMAN\", \"LATE SHOW WITH STEPHEN COLBERT\", COMEDY CENTRAL PRESENTS \"THE HALF HOUR COMEDY SPECIAL\"" [ref=e1116]: Nick Griffin
+            - generic "FROM THE MOVIE \"TRAINWRECK\", STAR OF ONE MAN SHOWS:\"RED STATE BLUE STATE\", \"UNCONSTITUTIONAL\", \"LONG STORY SHORT\" ON BROADWAY AND HBO, STAR OF COMEDY CENTRAL'S \"TOUGH CROWD\", SATURDAY NIGHT LIVE, NBC'..." [ref=e1117]: Colin Quinn
+        - generic [ref=e1119]:
+          - generic "Cover price" [ref=e1120]: $16
+          - link "Reserve" [ref=e1121] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1769472000
+      - listitem [ref=e1122]:
+        - generic [ref=e1123]:
+          - generic [ref=e1124]: Tue
+          - generic [ref=e1125]: Jan 27
+      - listitem [ref=e1126]:
+        - generic [ref=e1127]:
+          - generic [ref=e1128]: 7:00 pm
+          - generic [ref=e1129]: Tue 1/27
+        - generic [ref=e1130]:
+          - generic [ref=e1131]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e1132]: "Robert Kelly: A One Man Show: Final Fat"
+          - generic [ref=e1133]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+          - generic "FROM \"THE TONIGHT SHOW\", THE MOVIE \"TRAINWRECK\", FROM FX \"LOUIE\", AND COMEDY CENTRAL" [ref=e1135]: Robert Kelly
+        - generic [ref=e1137]:
+          - generic "Cover price" [ref=e1138]: $16
+          - link "Reserve" [ref=e1139] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1769558400
+      - listitem [ref=e1140]:
+        - generic [ref=e1141]:
+          - generic [ref=e1142]: 10:30 pm
+          - generic [ref=e1143]: Tue 1/27
+        - generic [ref=e1144]:
+          - generic [ref=e1145]: Fat Black Pussy Cat
+          - generic [ref=e1146]: Hot Soup in the FBPC
+          - generic [ref=e1147]: Special show with surprise performers!
+        - generic [ref=e1149]:
+          - generic "Cover price" [ref=e1150]: $20
+          - link "Reserve" [ref=e1151] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1769571000
+      - listitem [ref=e1152]:
+        - generic [ref=e1153]:
+          - generic [ref=e1154]: Wed
+          - generic [ref=e1155]: Jan 28
+      - listitem [ref=e1156]:
+        - generic [ref=e1157]:
+          - generic [ref=e1158]: 7:00 pm
+          - generic [ref=e1159]: Wed 1/28
+        - generic [ref=e1160]:
+          - generic [ref=e1161]: Fat Black Pussy Cat (Lounge)
+          - generic [ref=e1162]: An Hour with Jim Norton
+          - generic [ref=e1163]: This is a SPECIAL one-man show - a host and one comic working on new material THIS IS NOT AN ORDINARY CELLAR SHOWCASE. There is a $16 cover plus a two-item minimum per person at this show
+        - generic [ref=e1165]:
+          - generic "Cover price" [ref=e1166]: $16
+          - link "Reserve" [ref=e1167] [cursor=pointer]:
+            - /url: https://www.comedycellar.com/reservations-newyork/?showid=1769644800
+  - contentinfo [ref=e1168]:
+    - generic [ref=e1169]: "Last updated: 2025-12-30T17:19:04.919Z"
+    - link "Buy me a coffee on BuyMeACoffee" [ref=e1170] [cursor=pointer]:
+      - /url: https://buymeacoffee.com/mvicari
+      - text: ☕ Buy me a coffee
+```

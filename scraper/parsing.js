@@ -91,7 +91,7 @@ function parseShowFromStructure($, $header, $lineup, date) {
         const fbpcRoomMatch = headerText.match(/Fat\s*Black\s*Pussycat\s*(?:Lounge|Bar|\((Lounge|Bar)\))/i);
         if (fbpcRoomMatch) {
             venueCode = 'fatblackpussycat';
-            venue = 'Fat Black Pussy Cat';
+            venue = 'Fat Black Pussycat';
             // Extract room from "Fat Black Pussycat Bar" or "Fat Black Pussycat (Bar)"
             const roomType = headerText.match(/Fat\s*Black\s*Pussycat\s*\(?\s*(Bar|Lounge)\s*\)?/i);
             if (roomType && roomType[1]) {
@@ -101,7 +101,7 @@ function parseShowFromStructure($, $header, $lineup, date) {
 
         if (/\bFBPC\b/i.test(headerText)) {
             venueCode = 'fatblackpussycat';
-            venue = 'Fat Black Pussy Cat';
+            venue = 'Fat Black Pussycat';
         }
 
         const isMint = /Mint\s*Comedy/i.test(headerText) || /Mint\s*Comedy/i.test($lineup.text());
@@ -124,7 +124,7 @@ function parseShowFromStructure($, $header, $lineup, date) {
             venue = 'Comedy Cellar (MacDougal St)';
             venueCode = 'macdougal';
         } else if (venue.toLowerCase() === 'fat black') {
-            venue = 'Fat Black Pussy Cat';
+            venue = 'Fat Black Pussycat';
             venueCode = 'fatblackpussycat';
         } else if (venue.toLowerCase() === 'village') {
             venue = 'Village Underground';
@@ -299,7 +299,7 @@ function parseShowFromStructure($, $header, $lineup, date) {
 
         const prettyVenue = (code) => {
             if (code === 'macdougal') return 'Comedy Cellar (MacDougal St)';
-            if (code === 'fatblackpussycat') return 'Fat Black Pussy Cat';
+            if (code === 'fatblackpussycat') return 'Fat Black Pussycat';
             if (code === 'villageunderground') return 'Village Underground';
             return venue;
         };

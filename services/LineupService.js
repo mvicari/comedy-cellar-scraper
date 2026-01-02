@@ -400,7 +400,7 @@ class LineupService {
         // Hardcoded for now as it was in server.js, ideally should come from config or scraper
         return {
             macdougal: 'Comedy Cellar (MacDougal St)',
-            fatblackpussycat: 'Fat Black Pussy Cat',
+            fatblackpussycat: 'Fat Black Pussycat',
             villageunderground: 'Village Underground'
         };
     }

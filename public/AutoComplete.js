@@ -30,13 +30,13 @@ const friendlyVenueLabel = (key, fallback = '') => {
         cellarvillageunderground: 'Village Underground',
         comedycellarvillageunderground: 'Village Underground',
 
-        // Fat Black Pussy Cat aliases
-        fatblackpussycat: 'Fat Black Pussy Cat',
-        fatblackpussy: 'Fat Black Pussy Cat',
-        fbpc: 'Fat Black Pussy Cat',
-        thefatblackpussycat: 'Fat Black Pussy Cat',
-        fatblackpussycatlounge: 'Fat Black Pussy Cat',
-        fbpclounge: 'Fat Black Pussy Cat',
+        // Fat Black Pussycat aliases
+        fatblackpussycat: 'Fat Black Pussycat',
+        fatblackpussy: 'Fat Black Pussycat',
+        fbpc: 'Fat Black Pussycat',
+        thefatblackpussycat: 'Fat Black Pussycat',
+        fatblackpussycatlounge: 'Fat Black Pussycat',
+        fbpclounge: 'Fat Black Pussycat',
 
         // Las Vegas (Rio) aliases
         lasvegas: 'Comedy Cellar Las Vegas (Rio)',

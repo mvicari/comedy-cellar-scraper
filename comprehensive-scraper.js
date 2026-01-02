@@ -47,7 +47,7 @@ class ComprehensiveComedyCellarScraper {
         this.venueNames = {
             newyork: {
                 macdougal: 'MacDougal Street',
-                fatblackpussycat: 'Fat Black Pussy Cat',
+                fatblackpussycat: 'Fat Black Pussycat',
                 villageunderground: 'Village Underground'
             }
         };
