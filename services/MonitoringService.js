@@ -163,8 +163,8 @@ class MonitoringService {
     if (res.statusCode >= 400) {
       this.errorCount++;
       this.metrics.set('errors_total', this.errorCount);
-      
-      this.recentErrors.push({
+
+      const errorDetails = {
         method: req.method,
         url: req.url,
         statusCode: res.statusCode,
@@ -172,6 +172,16 @@ class MonitoringService {
         timestamp: new Date().toISOString(),
         userAgent: req.get('User-Agent'),
         ip: req.ip
+      };
+
+      this.recentErrors.push(errorDetails);
+
+      // Log errors for debugging
+      logger.warn(`HTTP ${res.statusCode} error: ${req.method} ${req.url}`, {
+        statusCode: res.statusCode,
+        method: req.method,
+        url: req.url,
+        userAgent: req.get('User-Agent')
       });
 
       // Keep only last 100 errors
