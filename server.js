@@ -186,6 +186,11 @@ app.get(/^\/icon-\d+x\d+\.png$/, (req, res) => {
     res.redirect(302, '/favicon.svg');
 });
 
+// Favicon redirect - browsers request .ico by default
+app.get('/favicon.ico', (req, res) => {
+    res.redirect(302, '/favicon.svg');
+});
+
 // Start server
 const server = app.listen(PORT, () => {
     logger.info(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
