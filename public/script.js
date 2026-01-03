@@ -1046,24 +1046,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Only handle mouse events on non-touch devices
-  if (!isTouchDevice()) {
-    document.addEventListener('mouseover', (e) => {
-      if (isTouch) return; // Skip if touch was detected
-      const el = e.target.closest('.comedian');
-      if (el && el.dataset.bio) {
-        currentComedian = el;
-        showTip(el.dataset.bio, e.clientX, e.clientY);
-      } else if (tooltipVisible) {
-        hideTip();
-      }
-    });
-    document.addEventListener('mousemove', (e) => {
-      if (isTouch || !tooltipVisible) return;
-      tooltip.style.left = (e.clientX + 8) + 'px';
-      tooltip.style.top = (e.clientY + 8) + 'px';
-    });
-  }
+  // Handle mouse events (works alongside touch logic for hybrid devices)
+  document.addEventListener('mouseover', (e) => {
+    if (isTouch) return; // Skip if touch was just detected
+    const el = e.target.closest('.comedian');
+    if (el && el.dataset.bio) {
+      currentComedian = el;
+      showTip(el.dataset.bio, e.clientX, e.clientY);
+    } else if (tooltipVisible) {
+      hideTip();
+    }
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (isTouch || !tooltipVisible) return;
+    tooltip.style.left = (e.clientX + 8) + 'px';
+    tooltip.style.top = (e.clientY + 8) + 'px';
+  });
   
   // Fallback click handler for non-touch devices or if touch events aren't working
   document.addEventListener('click', (e) => {
