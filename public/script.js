@@ -1049,7 +1049,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Handle mouse events (works alongside touch logic for hybrid devices)
   document.addEventListener('mouseover', (e) => {
     // console.log('mouseover', e.target); // Debug log (disabled)
-    if (isTouch) return; // Skip if touch was just detected
+    // Removed isTouch check to ensure mouse always works even if touch was recently detected elsewhere
     const el = e.target.closest('.comedian');
     if (el) {
         // Debug info to verify bio presence
@@ -1064,7 +1064,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.addEventListener('mousemove', (e) => {
-    if (isTouch || !tooltipVisible) return;
+    if (!tooltipVisible) return;
     tooltip.style.left = (e.clientX + 8) + 'px';
     tooltip.style.top = (e.clientY + 8) + 'px';
   });
