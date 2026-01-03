@@ -2,10 +2,58 @@ const DatabaseService = require('./DatabaseService');
 const logger = require('../utils/logger').child('CacheService');
 
 class CacheService {
-  constructor() {
+  constructor(options = {}) {
     this.dbService = new DatabaseService();
     this.memoryCache = new Map();
+    this.cacheAccessOrder = []; // Track access order for LRU
     this.defaultTTL = 300000; // 5 minutes in milliseconds
+
+    // Cache size limits
+    this.maxCacheEntries = options.maxEntries || 100; // Maximum number of cache entries
+    this.maxCacheSizeMB = options.maxSizeMB || 50; // Maximum memory size in MB
+    this.currentCacheSize = 0; // Current memory usage in bytes
+  }
+
+  /**
+   * Estimate size of a value in bytes (rough approximation)
+   * @param {any} value - Value to measure
+   * @returns {number} Approximate size in bytes
+   */
+  estimateSize(value) {
+    try {
+      return JSON.stringify(value).length * 2; // UTF-16 encoding estimate
+    } catch (e) {
+      return 1024; // Default 1KB if JSON.stringify fails
+    }
+  }
+
+  /**
+   * Enforce cache size limits by evicting oldest entries (LRU)
+   */
+  enforceCacheLimits() {
+    const maxSizeBytes = this.maxCacheSizeMB * 1024 * 1024;
+
+    // Evict by entry count
+    while (this.memoryCache.size > this.maxCacheEntries && this.memoryCache.size > 0) {
+      const oldestKey = this.cacheAccessOrder.shift();
+      if (oldestKey && this.memoryCache.has(oldestKey)) {
+        const cached = this.memoryCache.get(oldestKey);
+        this.currentCacheSize -= this.estimateSize(cached.data);
+        this.memoryCache.delete(oldestKey);
+        logger.debug(`Evicted cache entry due to count limit: ${oldestKey}`);
+      }
+    }
+
+    // Evict by size
+    while (this.currentCacheSize > maxSizeBytes && this.memoryCache.size > 0) {
+      const oldestKey = this.cacheAccessOrder.shift();
+      if (oldestKey && this.memoryCache.has(oldestKey)) {
+        const cached = this.memoryCache.get(oldestKey);
+        this.currentCacheSize -= this.estimateSize(cached.data);
+        this.memoryCache.delete(oldestKey);
+        logger.debug(`Evicted cache entry due to size limit: ${oldestKey}`);
+      }
+    }
   }
 
   /**
@@ -29,9 +77,19 @@ class CacheService {
         const cached = this.memoryCache.get(key);
         if (cached.expiresAt > Date.now()) {
           logger.debug(`Memory cache hit: ${key}`);
+          // Update access order (move to end for LRU)
+          const index = this.cacheAccessOrder.indexOf(key);
+          if (index > -1) {
+            this.cacheAccessOrder.splice(index, 1);
+          }
+          this.cacheAccessOrder.push(key);
           return cached.data;
         } else {
           this.memoryCache.delete(key);
+          const sizeIndex = this.cacheAccessOrder.indexOf(key);
+          if (sizeIndex > -1) {
+            this.cacheAccessOrder.splice(sizeIndex, 1);
+          }
         }
       }
 
@@ -103,11 +161,23 @@ class CacheService {
     try {
       // Store in memory cache
       if (useMemory) {
+        // Track size and add to access order
+        const size = this.estimateSize(data);
+        this.currentCacheSize += size;
+
+        if (!this.cacheAccessOrder.includes(key)) {
+          this.cacheAccessOrder.push(key);
+        }
+
         this.memoryCache.set(key, {
           data,
-          expiresAt
+          expiresAt,
+          size
         });
-        logger.debug(`Stored in memory cache: ${key}`);
+        logger.debug(`Stored in memory cache: ${key} (${(size / 1024).toFixed(1)}KB)`);
+
+        // Enforce cache limits
+        this.enforceCacheLimits();
       }
 
       // Store in database cache
@@ -126,12 +196,22 @@ class CacheService {
    */
   async delete(key) {
     try {
-      // Remove from memory
+      // Remove from memory and track size
+      if (this.memoryCache.has(key)) {
+        const cached = this.memoryCache.get(key);
+        this.currentCacheSize -= cached.size || 0;
+      }
       this.memoryCache.delete(key);
-      
+
+      // Remove from access order
+      const index = this.cacheAccessOrder.indexOf(key);
+      if (index > -1) {
+        this.cacheAccessOrder.splice(index, 1);
+      }
+
       // Remove from database
       await this.dbService.deleteCache(key);
-      
+
       logger.debug(`Deleted from cache: ${key}`);
     } catch (error) {
       logger.error(`Error deleting cache for key ${key}:`, error);
@@ -146,10 +226,15 @@ class CacheService {
       // Clear expired memory cache
       let memoryCleared = 0;
       const now = Date.now();
-      
+
       for (const [key, cached] of this.memoryCache.entries()) {
         if (cached.expiresAt <= now) {
+          this.currentCacheSize -= cached.size || 0;
           this.memoryCache.delete(key);
+          const index = this.cacheAccessOrder.indexOf(key);
+          if (index > -1) {
+            this.cacheAccessOrder.splice(index, 1);
+          }
           memoryCleared++;
         }
       }
@@ -205,12 +290,19 @@ class CacheService {
     const memoryEntries = Array.from(this.memoryCache.entries()).map(([key, cached]) => ({
       key,
       expiresAt: cached.expiresAt,
-      expired: cached.expiresAt <= Date.now()
+      expired: cached.expiresAt <= Date.now(),
+      size: cached.size ? `${(cached.size / 1024).toFixed(1)}KB` : 'unknown'
     }));
+
+    const maxSizeBytes = this.maxCacheSizeMB * 1024 * 1024;
+    const usagePercent = ((this.currentCacheSize / maxSizeBytes) * 100).toFixed(1);
 
     return {
       memory: {
-        size: memorySize,
+        count: memorySize,
+        maxEntries: this.maxCacheEntries,
+        size: `${(this.currentCacheSize / 1024 / 1024).toFixed(2)}MB / ${this.maxCacheSizeMB}MB`,
+        usagePercent: parseFloat(usagePercent),
         entries: memoryEntries,
         expired: memoryEntries.filter(e => e.expired).length
       },
