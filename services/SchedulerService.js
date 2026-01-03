@@ -4,6 +4,7 @@
  */
 const cron = require('node-cron');
 const config = require('../config');
+const logger = require('../utils/logger').child('SchedulerService');
 
 class SchedulerService {
     constructor(lineupService, wsServer) {
@@ -18,11 +19,11 @@ class SchedulerService {
      */
     start() {
         if (this.isRunning) {
-            console.log('Scheduler already running');
+            logger.info('Scheduler already running');
             return;
         }
 
-        console.log('🚀 Starting scheduler service...');
+        logger.info('🚀 Starting scheduler service...');
 
         // Data refresh job
         this.scheduleDataRefresh();
@@ -34,7 +35,7 @@ class SchedulerService {
         this.scheduleHealthCheck();
 
         this.isRunning = true;
-        console.log('✅ Scheduler service started');
+        logger.info('✅ Scheduler service started');
     }
 
     /**
@@ -43,16 +44,16 @@ class SchedulerService {
     stop() {
         if (!this.isRunning) return;
 
-        console.log('🛑 Stopping scheduler service...');
+        logger.info('🛑 Stopping scheduler service...');
 
         this.jobs.forEach((job, name) => {
             job.destroy();
-            console.log(`Stopped job: ${name}`);
+            logger.info(`Stopped job: ${name}`);
         });
 
         this.jobs.clear();
         this.isRunning = false;
-        console.log('✅ Scheduler service stopped');
+        logger.info('✅ Scheduler service stopped');
     }
 
     /**
@@ -61,13 +62,13 @@ class SchedulerService {
     scheduleDataRefresh() {
         const job = cron.schedule(config.cron.dataRefresh, async () => {
             try {
-                console.log('🔄 Scheduled data refresh starting...');
+                logger.info('🔄 Scheduled data refresh starting...');
 
                 const startTime = Date.now();
                 await this.lineupService.refreshLineup();
                 const duration = Date.now() - startTime;
 
-                console.log(`✅ Scheduled data refresh completed in ${duration}ms`);
+                logger.info(`✅ Scheduled data refresh completed in ${duration}ms`);
 
                 // Broadcast update to WebSocket clients
                 if (this.wsServer) {
@@ -96,7 +97,7 @@ class SchedulerService {
 
         this.jobs.set('dataRefresh', job);
         job.start();
-        console.log('📅 Data refresh job scheduled');
+        logger.info('📅 Data refresh job scheduled');
     }
 
     /**
@@ -105,7 +106,7 @@ class SchedulerService {
     scheduleCacheCleanup() {
         const job = cron.schedule(config.cron.cacheCleanup, () => {
             try {
-                console.log('🧹 Running cache cleanup...');
+                logger.info('🧹 Running cache cleanup...');
 
                 // Clean up old cache files
                 this.cleanupCache();
@@ -113,7 +114,7 @@ class SchedulerService {
                 // Clean up old log files
                 this.cleanupLogs();
 
-                console.log('✅ Cache cleanup completed');
+                logger.info('✅ Cache cleanup completed');
             } catch (error) {
                 console.error('❌ Cache cleanup failed:', error);
             }
@@ -123,7 +124,7 @@ class SchedulerService {
 
         this.jobs.set('cacheCleanup', job);
         job.start();
-        console.log('📅 Cache cleanup job scheduled');
+        logger.info('📅 Cache cleanup job scheduled');
     }
 
     /**
@@ -137,7 +138,7 @@ class SchedulerService {
                 if (stats.status === 'unhealthy') {
                     console.error('🚨 Health check failed:', stats.issues);
                 } else {
-                    console.log('💚 Health check passed');
+                    logger.info('💚 Health check passed');
                 }
             } catch (error) {
                 console.error('❌ Health check error:', error);
@@ -148,7 +149,7 @@ class SchedulerService {
 
         this.jobs.set('healthCheck', job);
         job.start();
-        console.log('📅 Health check job scheduled');
+        logger.info('📅 Health check job scheduled');
     }
 
     /**
@@ -157,7 +158,7 @@ class SchedulerService {
     cleanupCache() {
         // Implementation for cache cleanup
         // This would typically remove files older than a certain age
-        console.log('Cache cleanup placeholder - implement file cleanup logic');
+        logger.info('Cache cleanup placeholder - implement file cleanup logic');
     }
 
     /**
@@ -165,7 +166,7 @@ class SchedulerService {
      */
     cleanupLogs() {
         // Implementation for log cleanup
-        console.log('Log cleanup placeholder - implement log rotation logic');
+        logger.info('Log cleanup placeholder - implement log rotation logic');
     }
 
     /**
@@ -211,7 +212,7 @@ class SchedulerService {
      */
     async triggerManualRefresh() {
         try {
-            console.log('🔄 Manual data refresh triggered');
+            logger.info('🔄 Manual data refresh triggered');
 
             const startTime = Date.now();
             await this.lineupService.refreshLineup();
@@ -224,7 +225,7 @@ class SchedulerService {
                 showsCount: this.lineupService.getAllShows().length
             };
 
-            console.log(`✅ Manual refresh completed in ${duration}ms`);
+            logger.info(`✅ Manual refresh completed in ${duration}ms`);
 
             // Broadcast update
             if (this.wsServer) {

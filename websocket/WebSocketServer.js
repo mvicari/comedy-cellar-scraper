@@ -3,6 +3,7 @@
  * Handles real-time communication with clients
  */
 const WebSocket = require('ws');
+const logger = require('../utils/logger').child('WebSocketServer');
 
 class WebSocketServer {
     constructor(server) {
@@ -32,7 +33,7 @@ class WebSocketServer {
         // Start heartbeat
         this.startHeartbeat();
 
-        console.log('🔌 WebSocket server initialized');
+        logger.info('🔌 WebSocket server initialized');
     }
 
     /**
@@ -52,7 +53,7 @@ class WebSocketServer {
         };
 
         this.clients.add(client);
-        console.log(`🔌 Client connected: ${clientId} from ${client.ip}`);
+        logger.info(`🔌 Client connected: ${clientId} from ${client.ip}`);
 
         // Set up client event handlers
         ws.on('message', (data) => this.handleMessage(client, data));
@@ -91,7 +92,7 @@ class WebSocketServer {
                 break;
 
             default:
-                console.log(`Unknown message type: ${message.type} from ${client.id}`);
+                logger.info(`Unknown message type: ${message.type} from ${client.id}`);
             }
         } catch (error) {
             console.error(`Error parsing message from ${client.id}:`, error);
@@ -129,7 +130,7 @@ class WebSocketServer {
      * @param {Object} message - Subscription message
      */
     handleSubscribe(client, message) {
-        console.log(`Client ${client.id} subscribed to: ${message.channel}`);
+        logger.info(`Client ${client.id} subscribed to: ${message.channel}`);
 
         this.sendToClient(client, {
             type: 'subscribed',
@@ -144,7 +145,7 @@ class WebSocketServer {
      * @param {Object} message - Unsubscription message
      */
     handleUnsubscribe(client, message) {
-        console.log(`Client ${client.id} unsubscribed from: ${message.channel}`);
+        logger.info(`Client ${client.id} unsubscribed from: ${message.channel}`);
 
         this.sendToClient(client, {
             type: 'unsubscribed',
@@ -158,7 +159,7 @@ class WebSocketServer {
      * @param {Object} client - Client object
      */
     handleDisconnection(client) {
-        console.log(`🔌 Client disconnected: ${client.id}`);
+        logger.info(`🔌 Client disconnected: ${client.id}`);
         this.clients.delete(client);
     }
 
@@ -172,7 +173,7 @@ class WebSocketServer {
         client.reconnectAttempts++;
 
         if (client.reconnectAttempts >= this.maxReconnectAttempts) {
-            console.log(`Max reconnect attempts reached for client ${client.id}, disconnecting`);
+            logger.info(`Max reconnect attempts reached for client ${client.id}, disconnecting`);
             client.ws.terminate();
         }
     }
@@ -259,7 +260,7 @@ class WebSocketServer {
             this.clients.forEach(client => {
                 // Check if client is still responsive
                 if (now - client.lastPing > this.heartbeatInterval * 2) {
-                    console.log(`Client ${client.id} missed heartbeat, terminating connection`);
+                    logger.info(`Client ${client.id} missed heartbeat, terminating connection`);
                     client.ws.terminate();
                     return;
                 }
@@ -302,7 +303,7 @@ class WebSocketServer {
     cleanup() {
         if (this.wss) {
             this.wss.close();
-            console.log('WebSocket server cleaned up');
+            logger.info('WebSocket server cleaned up');
         }
     }
 }
