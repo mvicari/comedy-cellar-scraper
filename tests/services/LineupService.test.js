@@ -1,7 +1,6 @@
 const LineupService = require('../../services/LineupService');
 
 // Mock dependencies
-const fs = require('fs');
 jest.mock('fs', () => ({
     promises: {
         readFile: jest.fn().mockRejectedValue({ code: 'ENOENT' }), // Default: file not found
@@ -62,10 +61,11 @@ describe('LineupService', () => {
     });
 
     test('refreshLineup should save state to file on success', async () => {
+        const fs = require('fs');
         await service.refreshLineup();
 
-        expect(fs.writeFile).toHaveBeenCalled();
+        expect(fs.promises.writeFile).toHaveBeenCalled();
         // Check if the first argument to writeFile contains the correct path part
-        expect(fs.writeFile.mock.calls[0][0]).toContain('lineup-cache.json');
+        expect(fs.promises.writeFile.mock.calls[0][0]).toContain('lineup-cache.json');
     });
 });
