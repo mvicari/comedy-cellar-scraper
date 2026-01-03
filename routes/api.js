@@ -73,7 +73,8 @@ router.get('/lineup', async (req, res) => {
         logger.error('Error fetching lineup:', error);
         res.status(500).json({
             error: 'Failed to fetch lineup',
-            message: error.message
+            message: 'Unable to fetch comedy lineup at this time. Please try again later or refresh the page.',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 });

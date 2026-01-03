@@ -64,7 +64,11 @@ router.get('/db-stats', async (req, res) => {
         });
     } catch (error) {
         logger.error('Error getting database stats:', error);
-        res.status(500).json({ error: 'Failed to retrieve database statistics' });
+        res.status(500).json({
+            error: 'Failed to retrieve database statistics',
+            message: 'Unable to query database statistics at this time. Please try again later.',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
     }
 });
 
@@ -76,7 +80,11 @@ router.get('/cache-stats', (req, res) => {
         res.json(cacheStats);
     } catch (error) {
         logger.error('Error getting cache stats:', error);
-        res.status(500).json({ error: 'Failed to retrieve cache statistics' });
+        res.status(500).json({
+            error: 'Failed to retrieve cache statistics',
+            message: 'Unable to retrieve cache statistics at this time. Please try again later.',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
     }
 });
 
@@ -92,7 +100,11 @@ router.post('/clear-cache', async (req, res) => {
         });
     } catch (error) {
         logger.error('Error clearing cache:', error);
-        res.status(500).json({ error: 'Failed to clear cache' });
+        res.status(500).json({
+            error: 'Failed to clear cache',
+            message: 'Unable to clear expired cache entries at this time. Please try again later.',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
     }
 });
 
@@ -141,7 +153,11 @@ router.get('/pricing-diagnostics', (req, res) => {
         });
     } catch (error) {
         logger.error('Error in /api/pricing-diagnostics:', error);
-        res.status(500).json({ error: 'Failed to retrieve pricing diagnostics' });
+        res.status(500).json({
+            error: 'Failed to retrieve pricing diagnostics',
+            message: 'Unable to retrieve pricing information at this time. Please try again later.',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
     }
 });
 
