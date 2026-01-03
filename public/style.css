@@ -1049,6 +1049,7 @@ header, .header-inner { overflow-x: visible; }
     border-radius: 999px;
     color: var(--text-light);
     font-size: 0.9rem;
+    line-height: 1.5; /* prevent text squishing in iOS Safari */
     transition: var(--transition);
 }
 
@@ -1222,6 +1223,7 @@ li.show.flash-highlight {
     border-radius: 999px;
     color: var(--text-light);
     font-size: 0.9rem;
+    line-height: 1.5; /* prevent text squishing in iOS Safari */
     transition: var(--transition);
     cursor: pointer;
     min-width: 150px;
@@ -3755,6 +3757,7 @@ header, .header-inner { overflow-x: visible; }
     border-radius: 999px;
     color: var(--text-light);
     font-size: 0.9rem;
+    line-height: 1.5; /* prevent text squishing in iOS Safari */
     transition: var(--transition);
 }
 
@@ -3928,6 +3931,7 @@ li.show.flash-highlight {
     border-radius: 999px;
     color: var(--text-light);
     font-size: 0.9rem;
+    line-height: 1.5; /* prevent text squishing in iOS Safari */
     transition: var(--transition);
     cursor: pointer;
     min-width: 150px;
