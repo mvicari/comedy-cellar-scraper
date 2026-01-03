@@ -440,6 +440,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
           // If comedian has a website, make the badge clickable
           if (website) {
+            // Fix common typos in URLs (e.g. instegram -> instagram)
+            website = website.replace(/instegram\.com/i, 'instagram.com');
+
             // Ensure URL has a protocol; if it starts with www or is missing protocol, prepend https://
             if (!website.match(/^https?:\/\//)) {
               website = 'https://' + website;
