@@ -492,12 +492,14 @@ document.addEventListener('DOMContentLoaded', () => {
       pendingScrollToShowId = null;
       requestAnimationFrame(() => {
         const el = document.getElementById(targetId);
-        if (el) {
+        const mainElScroll = document.querySelector('main');
+        if (el && mainElScroll) {
           try {
-            const headerH = headerEl ? (headerEl.offsetHeight + 10) : 0;
+            // Main is now the scroll container - calculate relative to main
+            const mainRect = mainElScroll.getBoundingClientRect();
             const rect = el.getBoundingClientRect();
-            const absoluteY = rect.top + window.pageYOffset - headerH - 8;
-            window.scrollTo({ top: Math.max(0, absoluteY), behavior: 'smooth' });
+            const relativeY = rect.top - mainRect.top + mainElScroll.scrollTop - 8;
+            mainElScroll.scrollTo({ top: Math.max(0, relativeY), behavior: 'smooth' });
           } catch (_) {}
           el.classList.add('flash-highlight');
           setTimeout(() => el.classList.remove('flash-highlight'), 1600);
@@ -1111,10 +1113,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Scroll-to-top button functionality
   const scrollToTopBtn = document.getElementById('scroll-to-top');
-  if (scrollToTopBtn) {
-    // Show/hide button on scroll
-    window.addEventListener('scroll', () => {
-      if (window.scrollY > 300) {
+  const mainEl = document.querySelector('main');
+  if (scrollToTopBtn && mainEl) {
+    // Show/hide button on scroll - use main element as scroll container
+    mainEl.addEventListener('scroll', () => {
+      if (mainEl.scrollTop > 300) {
         scrollToTopBtn.classList.remove('hidden');
       } else {
         scrollToTopBtn.classList.add('hidden');
@@ -1123,7 +1126,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Scroll to top on button click
     scrollToTopBtn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      mainEl.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 });

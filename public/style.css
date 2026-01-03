@@ -9,6 +9,10 @@
 [hidden] { display: none !important; }
 
 :root {
+    /* Layout dimensions for fixed header/footer */
+    --header-height: 180px;
+    --footer-height: 64px;
+
     /* Quiet Light inspired palette (VS Code) */
     --primary-color: #F5F5F5;      /* Base background */
     --secondary-color: #F2F2F2;    /* Subtle surface */
@@ -2383,9 +2387,9 @@ button:focus {
 .minimal {
   background: var(--bg);
   color: var(--fg);
-  min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  height: 100dvh;
+  overflow: hidden; /* Prevent body scroll - main will be the scroll container */
+  display: block;   /* Remove grid - fixed elements don't participate */
   font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
   line-height: 1.6;
 }
@@ -2396,7 +2400,18 @@ button:focus {
 .minimal header::before { content: ''; position: absolute; top: calc(-1 * env(safe-area-inset-top, 0px)); left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: -1; }
 .header-inner { max-width: 960px; margin: 0 auto; padding: 0 10px; }
 .minimal h1 { margin: 0 0 8px 0; font-size: clamp(24px, 3.8vw, 36px); letter-spacing: -0.2px; line-height: 1.1; text-align: center; }
-.minimal main { padding-top: 180px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 88px); }
+.minimal main {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--header-height));
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--footer-height));
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding: 0;
+}
 /* Controls always stack below title for simplicity */
 .header-controls { display: grid; gap: 8px; grid-template-columns: 1fr; }
 .header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
@@ -2574,7 +2589,7 @@ button:focus {
 .controls input:focus-visible, .controls select:focus-visible,
 .btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--accent), white 30%); outline-offset: 2px; }
 .error { color: #b42318; background: #ffefef; border: 1px solid #f3d2cf; padding: 10px 12px; margin: 12px 16px; border-radius: 10px; }
-.list { list-style: none; padding: 0 16px 56px; margin: 0; }
+.list { list-style: none; padding: 16px max(env(safe-area-inset-left, 16px), 16px) 56px max(env(safe-area-inset-right, 16px), 16px); margin: 0; }
 .show { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: center; }
 .show-time { color: #fff; font-variant-numeric: tabular-nums; background: var(--accent); border-radius: 999px; padding: 6px 10px; text-align: center; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.06); display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; flex-shrink: 0; }
 .show-time .t { font-weight: 800; }
@@ -2645,12 +2660,20 @@ button:focus {
 .tooltip.hidden { display: none; }
 .comedian { text-decoration: none; border-bottom: 0; cursor: default; }
 
+/* Mobile overrides for header/footer heights */
+@media (max-width: 640px) {
+  :root {
+    --header-height: 220px;
+    --footer-height: 56px;
+  }
+}
+
 /* Responsive: compact mobile layout */
 @media (max-width: 640px) {
 .minimal header { padding: calc(env(safe-area-inset-top, 0px) + 6px) env(safe-area-inset-right, 0px) 6px env(safe-area-inset-left, 0px); position: fixed; }
   .header-inner { padding: 0 12px; display: grid; gap: 6px; }
   .minimal h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
-  .minimal main { padding-top: 220px; }
+  /* main position is now computed from --header-height and --footer-height CSS variables */
   .header-controls { gap: 6px; }
   /* Stack ALL controls vertically on mobile - each gets full width to prevent text truncation */
   .header-controls .row { display: flex; flex-direction: column; gap: 6px; }
@@ -2666,7 +2689,7 @@ button:focus {
     padding: 12px;
   }
 
-  .list { padding: 0 max(env(safe-area-inset-left, 12px), 12px) 72px max(env(safe-area-inset-right, 12px), 12px); }
+  .list { padding: 12px max(env(safe-area-inset-left, 12px), 12px) 72px max(env(safe-area-inset-right, 12px), 12px); }
   .show { grid-template-columns: max-content 1fr; gap: 10px; padding: 12px 0; align-items: start; }
   .show-time { padding: 4px 8px; border-radius: 12px; }
   .show-time .t { font-size: 13px; }
@@ -2730,6 +2753,10 @@ button:focus {
 [hidden] { display: none !important; }
 
 :root {
+    /* Layout dimensions for fixed header/footer */
+    --header-height: 180px;
+    --footer-height: 64px;
+
     /* Quiet Light inspired palette (VS Code) */
     --primary-color: #F5F5F5;      /* Base background */
     --secondary-color: #F2F2F2;    /* Subtle surface */
@@ -5056,9 +5083,9 @@ button:focus {
 .minimal {
   background: var(--bg);
   color: var(--fg);
-  min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  height: 100dvh;
+  overflow: hidden; /* Prevent body scroll - main will be the scroll container */
+  display: block;   /* Remove grid - fixed elements don't participate */
   font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
   line-height: 1.6;
 }
@@ -5084,7 +5111,7 @@ button:focus {
 .controls input:focus-visible, .controls select:focus-visible,
 .btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--accent), white 30%); outline-offset: 2px; }
 .error { color: #b42318; background: #ffefef; border: 1px solid #f3d2cf; padding: 10px 12px; margin: 12px 16px; border-radius: 10px; }
-.list { list-style: none; padding: 0 16px 56px; margin: 0; }
+.list { list-style: none; padding: 16px max(env(safe-area-inset-left, 16px), 16px) 56px max(env(safe-area-inset-right, 16px), 16px); margin: 0; }
 .show { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: center; }
 .show-time { color: #fff; font-variant-numeric: tabular-nums; background: var(--accent); border-radius: 999px; padding: 6px 10px; text-align: center; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.06); display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; flex-shrink: 0; }
 .show-time .t { font-weight: 800; }
@@ -5395,8 +5422,9 @@ select, input[type="checkbox"], input[type="radio"] {
 
 .scroll-to-top {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  /* Position above the footer */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--footer-height) + 16px);
+  right: max(20px, env(safe-area-inset-right, 0px));
   width: 44px;
   height: 44px;
   border: none;
@@ -5429,12 +5457,4 @@ select, input[type="checkbox"], input[type="radio"] {
   opacity: 0;
   pointer-events: none;
   transform: translateY(20px);
-}
-
-/* Safe area on notched devices */
-@supports (bottom: max(0px)) {
-  .scroll-to-top {
-    bottom: max(20px, env(safe-area-inset-bottom));
-    right: max(20px, env(safe-area-inset-right));
-  }
 }
