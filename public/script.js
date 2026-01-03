@@ -1048,8 +1048,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Handle mouse events (works alongside touch logic for hybrid devices)
   document.addEventListener('mouseover', (e) => {
+    // console.log('mouseover', e.target); // Debug log (disabled)
     if (isTouch) return; // Skip if touch was just detected
     const el = e.target.closest('.comedian');
+    if (el) {
+        // Debug info to verify bio presence
+        // console.log('Hovered comedian:', el.textContent, 'Bio:', el.dataset.bio);
+    }
     if (el && el.dataset.bio) {
       currentComedian = el;
       showTip(el.dataset.bio, e.clientX, e.clientY);
