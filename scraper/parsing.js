@@ -46,26 +46,25 @@ function parseShowFromStructure($, $header, $lineup, date) {
     try {
         const headerText = $header.text();
         logger.debug(`Parsing header text: "${headerText}"`);
-        
+
         const timeMatch = headerText.match(/(\d{1,2}(?::\d{2})?\s*[ap]m)/i);
         if (!timeMatch) {
             logger.debug(`No time match found in header: "${headerText}"`);
             return null;
         }
-        
+
         let time = timeMatch[1];
         logger.debug(`Raw extracted time: "${time}"`);
-        
+
         // Add :00 for times without minutes (e.g., "7pm" -> "7:00 pm")
         if (!time.includes(':')) {
             time = time.replace(/(\d{1,2})\s*([ap]m)/i, '$1:00 $2');
             logger.debug(`Added minutes to time: "${time}"`);
         }
-        
+
         // Normalize minute variations (e.g., "7:01 pm" -> "7:00 pm")
         time = normalizeShowTime(time);
         logger.debug(`Final normalized time: "${time}"`);
-        
 
         const showDate = date; // keep original
 
@@ -279,14 +278,14 @@ function parseShowFromStructure($, $header, $lineup, date) {
         }
 
         const showTime24 = convertTo24Hour(time);
-        let displayDate = showDate;
+        const displayDate = showDate;
         // According to Comedy Cellar's official approach:
         // "AM shows (after midnight) are the LATE NIGHT shows of the day chosen."
-        // For example: Saturday 12:15 AM show is technically Sunday morning 
+        // For example: Saturday 12:15 AM show is technically Sunday morning
         // but it is still the Saturday late show.
-        // 
+        //
         // This means late shows keep the SAME displayDate as the day they're scheduled for,
-        // not the previous day. So Saturday's late shows (12:30am Sunday morning) 
+        // not the previous day. So Saturday's late shows (12:30am Sunday morning)
         // should appear in Saturday's lineup.
         if (showTime24 && showTime24 < '06:00:00') {
             logger.debug(`Late show ${time} (${showTime24}) kept with same displayDate: ${displayDate}`);
@@ -304,7 +303,7 @@ function parseShowFromStructure($, $header, $lineup, date) {
             return venue;
         };
         const displayLocation = venueCode === 'fatblackpussycat'
-            ? room 
+            ? room
                 ? `${prettyVenue(venueCode)} (${room.charAt(0).toUpperCase() + room.slice(1)})`
                 : prettyVenue(venueCode)
             : prettyVenue(venueCode);

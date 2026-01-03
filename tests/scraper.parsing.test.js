@@ -116,17 +116,13 @@ describe('scraper/parsing', () => {
         const $ = cheerio.load(html);
         const shows = extractShowsFromHtml($, '2025-01-02', 'newyork');
         expect(shows.length).toBe(2);
-        
+
         const firstShow = shows[0];
         expect(firstShow.time).toBe('12:30 am');
         expect(firstShow.displayDate).toBe('2025-01-02'); // Late shows stay with same day
-        
+
         const secondShow = shows[1];
         expect(secondShow.time).toBe('12:55 am');
         expect(secondShow.displayDate).toBe('2025-01-02'); // Late shows stay with same day
     });
 });
-
-
-
-

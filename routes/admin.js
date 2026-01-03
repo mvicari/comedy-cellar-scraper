@@ -50,7 +50,7 @@ router.get('/db-stats', async (req, res) => {
         const stats = await databaseService.getStats();
         const { getInfo } = dbUtils;
         const dbInfo = getInfo();
-        
+
         res.json({
             ...stats,
             database: {
@@ -75,7 +75,7 @@ router.get('/db-stats', async (req, res) => {
 router.get('/cache-stats', (req, res) => {
     try {
         if (!cacheService) return res.status(503).json({ error: 'Cache service not available' });
-        
+
         const cacheStats = cacheService.getStats();
         res.json(cacheStats);
     } catch (error) {
@@ -111,7 +111,7 @@ router.post('/clear-cache', async (req, res) => {
 router.get('/pricing-diagnostics', (req, res) => {
     try {
         if (!lineupService) return res.status(503).json({ error: 'Lineup service not available' });
-        
+
         const pricingData = lineupService.state.pricingData;
         const now = new Date();
 
@@ -125,7 +125,7 @@ router.get('/pricing-diagnostics', (req, res) => {
 
         // Get pricing sources summary
         const sourcesSummary = {};
-        for (const [key, data] of pricingData.sources) {
+        for (const [, data] of pricingData.sources) {
             const source = data.source;
             if (!sourcesSummary[source]) {
                 sourcesSummary[source] = 0;

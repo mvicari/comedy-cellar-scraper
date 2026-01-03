@@ -1,5 +1,4 @@
 // Mock database for development when better-sqlite3 fails to compile
-const path = require('path');
 
 console.warn('='.repeat(80));
 console.warn('WARNING: Using MOCK database - better-sqlite3 failed to load');

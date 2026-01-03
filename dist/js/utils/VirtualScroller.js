@@ -521,4 +521,3 @@ class VirtualScroller {
 }
 
 module.exports = VirtualScroller;
-

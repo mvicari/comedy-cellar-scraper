@@ -1,14 +1,13 @@
 const LineupService = require('../../services/LineupService');
-const fs = require('fs').promises;
-const path = require('path');
 
 // Mock dependencies
+const fs = require('fs');
 jest.mock('fs', () => ({
-  promises: {
-    readFile: jest.fn().mockRejectedValue({ code: 'ENOENT' }), // Default: file not found
-    writeFile: jest.fn().mockResolvedValue(),
-    mkdir: jest.fn().mockResolvedValue()
-  }
+    promises: {
+        readFile: jest.fn().mockRejectedValue({ code: 'ENOENT' }), // Default: file not found
+        writeFile: jest.fn().mockResolvedValue(),
+        mkdir: jest.fn().mockResolvedValue()
+    }
 }));
 
 jest.mock('../../comprehensive-scraper');
@@ -31,10 +30,10 @@ const ComprehensiveComedyCellarScraper = require('../../comprehensive-scraper');
 describe('LineupService', () => {
     let service;
     let mockScraperInstance;
-    
+
     beforeEach(() => {
         jest.clearAllMocks();
-        
+
         // Setup Scraper mock
         mockScraperInstance = {
             scrapeAllUpcomingShows: jest.fn().mockResolvedValue({
@@ -43,13 +42,13 @@ describe('LineupService', () => {
             })
         };
         ComprehensiveComedyCellarScraper.mockImplementation(() => mockScraperInstance);
-        
+
         service = new LineupService({});
     });
 
     test('refreshLineup should prevent concurrent scrapes', async () => {
         // Slow down the scraper to simulate work
-        mockScraperInstance.scrapeAllUpcomingShows.mockImplementation(() => 
+        mockScraperInstance.scrapeAllUpcomingShows.mockImplementation(() =>
             new Promise(resolve => setTimeout(() => resolve({ shows: [] }), 50))
         );
 
@@ -64,7 +63,7 @@ describe('LineupService', () => {
 
     test('refreshLineup should save state to file on success', async () => {
         await service.refreshLineup();
-        
+
         expect(fs.writeFile).toHaveBeenCalled();
         // Check if the first argument to writeFile contains the correct path part
         expect(fs.writeFile.mock.calls[0][0]).toContain('lineup-cache.json');

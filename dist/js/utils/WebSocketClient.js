@@ -13,7 +13,7 @@ class WebSocketClient {
         this.isConnected = false;
         this.messageQueue = [];
         this.listeners = new Map();
-        
+
         this.init();
     }
 
@@ -64,7 +64,7 @@ class WebSocketClient {
             this.isConnected = false;
             this.stopHeartbeat();
             this.emit('disconnected', event);
-            
+
             if (!event.wasClean) {
                 this.scheduleReconnect();
             }
@@ -81,31 +81,31 @@ class WebSocketClient {
      */
     handleMessage(data) {
         const { type, payload } = data;
-        
+
         switch (type) {
-            case 'pong':
-                // Heartbeat response
-                break;
-            case 'lineup_update':
-                this.emit('lineupUpdate', payload);
-                break;
-            case 'new_show':
-                this.emit('newShow', payload);
-                break;
-            case 'show_cancelled':
-                this.emit('showCancelled', payload);
-                break;
-            case 'comedian_update':
-                this.emit('comedianUpdate', payload);
-                break;
-            case 'venue_update':
-                this.emit('venueUpdate', payload);
-                break;
-            case 'error':
-                this.emit('error', payload);
-                break;
-            default:
-                this.emit('message', data);
+        case 'pong':
+            // Heartbeat response
+            break;
+        case 'lineup_update':
+            this.emit('lineupUpdate', payload);
+            break;
+        case 'new_show':
+            this.emit('newShow', payload);
+            break;
+        case 'show_cancelled':
+            this.emit('showCancelled', payload);
+            break;
+        case 'comedian_update':
+            this.emit('comedianUpdate', payload);
+            break;
+        case 'venue_update':
+            this.emit('venueUpdate', payload);
+            break;
+        case 'error':
+            this.emit('error', payload);
+            break;
+        default:
+            this.emit('message', data);
         }
     }
 
@@ -165,9 +165,9 @@ class WebSocketClient {
         if (this.reconnectAttempts < this.maxReconnectAttempts) {
             this.reconnectAttempts++;
             const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
-            
+
             console.log(`Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`);
-            
+
             setTimeout(() => {
                 this.connect();
             }, delay);
@@ -288,5 +288,3 @@ class WebSocketClient {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = WebSocketClient;
 }
-
-

@@ -50,14 +50,14 @@ function convertTo24Hour(time12h) {
 function normalizeShowTime(time) {
     try {
         if (!time || typeof time !== 'string') return time;
-        
+
         const match = time.trim().match(/(\d{1,2}):(\d{2})\s*([ap]m)/i);
         if (!match) return time; // Return unchanged if no minutes found
-        
+
         const hours = match[1];
         const minutes = parseInt(match[2], 10);
         const ampm = match[3];
-        
+
         // Normalize minor minute variations (01-04 minutes) to :00
         // Users confirmed we should normalize 1-4 down to 00
         if (minutes >= 1 && minutes <= 4) {
@@ -65,7 +65,7 @@ function normalizeShowTime(time) {
             logger.debug(`Normalized show time: "${time}" -> "${normalized}"`);
             return normalized;
         }
-        
+
         return time; // Return unchanged for :01 times and other minute values
     } catch (error) {
         logger.warn(`Error normalizing time '${time}': ${error.message}`);

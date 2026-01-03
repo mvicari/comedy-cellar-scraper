@@ -62,13 +62,13 @@ class AutoComplete {
             showClearButton: false,
             ...options
         };
-        
+
         this.suggestions = [];
         this.selectedIndex = -1;
         this.isVisible = false;
         this.debounceTimer = null;
         this.suppressNext = false; // prevent showing dropdown after programmatic selection
-        
+
         this.createDropdown();
         if (this.options.showClearButton) {
             this.createClearButton();
@@ -192,7 +192,7 @@ class AutoComplete {
             return;
         }
         clearTimeout(this.debounceTimer);
-        
+
         this.debounceTimer = setTimeout(() => {
             if (value.length >= this.options.minLength) {
                 this.generateSuggestions(value);
@@ -209,23 +209,23 @@ class AutoComplete {
         if (!this.isVisible) return;
 
         switch (e.key) {
-            case 'ArrowDown':
-                e.preventDefault();
-                this.navigateDown();
-                break;
-            case 'ArrowUp':
-                e.preventDefault();
-                this.navigateUp();
-                break;
-            case 'Enter':
-                e.preventDefault();
-                if (this.selectedIndex >= 0) {
-                    this.selectSuggestion(this.suggestions[this.selectedIndex]);
-                }
-                break;
-            case 'Escape':
-                this.hide();
-                break;
+        case 'ArrowDown':
+            e.preventDefault();
+            this.navigateDown();
+            break;
+        case 'ArrowUp':
+            e.preventDefault();
+            this.navigateUp();
+            break;
+        case 'Enter':
+            e.preventDefault();
+            if (this.selectedIndex >= 0) {
+                this.selectSuggestion(this.suggestions[this.selectedIndex]);
+            }
+            break;
+        case 'Escape':
+            this.hide();
+            break;
         }
     }
 
@@ -321,11 +321,11 @@ class AutoComplete {
                 const bExact = b.text.toLowerCase().startsWith(queryLower);
                 if (aExact && !bExact) return -1;
                 if (!aExact && bExact) return 1;
-                
+
                 // Then by number of shows (more shows first)
                 const showDiff = b.shows.length - a.shows.length;
                 if (showDiff !== 0) return showDiff;
-                
+
                 // Finally by name length (shorter matches first)
                 return a.text.length - b.text.length;
             })
@@ -367,7 +367,7 @@ class AutoComplete {
                     <div class="suggestion-text">${this.highlightMatch(suggestion.text, this.searchInput.value)}</div>
                     <div class="suggestion-meta">${this.getSuggestionMeta(suggestion)}</div>
                 `;
-                
+
                 item.addEventListener('click', () => {
                     this.selectSuggestion(suggestion);
                 });
@@ -440,7 +440,7 @@ class AutoComplete {
      */
     highlightMatch(text, query) {
         if (!query) return text;
-        
+
         const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
         return text.replace(regex, '<mark>$1</mark>');
     }
@@ -474,7 +474,7 @@ class AutoComplete {
         // Hide immediately and suppress the next input cycle from reopening dropdown
         this.hide();
         this.suppressNext = true;
-        
+
         if (this.onSelect) {
             // Pass the first show for now to maintain compatibility
             // Could be enhanced to show all shows for the comedian

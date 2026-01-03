@@ -14,7 +14,7 @@ class EnhancedComedyCellarApp {
             availability: '',
             dataSource: ''
         };
-        
+
         // Initialize utilities with fallbacks
         try {
             this.cache = new LineupCache();
@@ -37,7 +37,7 @@ class EnhancedComedyCellarApp {
             };
             this.search = {
                 init: () => {},
-                advancedSearch: (query, filters) => this.shows.filter(show => 
+                advancedSearch: (query, filters) => this.shows.filter(show =>
                     show.searchableText.includes(query.toLowerCase())
                 )
             };
@@ -46,7 +46,7 @@ class EnhancedComedyCellarApp {
         this.bioModal = null;
         this.bioModalCloseBtn = null;
         this.bioModalPrevFocus = null;
-        
+
         this.init();
     }
 
@@ -73,25 +73,25 @@ class EnhancedComedyCellarApp {
             if (timeFilter) timeFilter.value = '';
 
             switch (filterKey) {
-                case 'today':
-                    setDateToToday();
-                    break;
-                case 'tonight':
-                    setDateToToday();
-                    if (timeFilter) timeFilter.value = 'evening';
-                    this.currentFilters.time = 'evening';
-                    break;
-                case 'weekend':
-                    // simple weekend filter: search includes Saturday/Sunday labels
-                    this.currentFilters.search = '';
-                    if (searchFilter) searchFilter.value = '';
-                    break;
-                case 'special':
-                    this.currentFilters.search = 'special';
-                    if (searchFilter) searchFilter.value = 'special';
-                    break;
-                default:
-                    break;
+            case 'today':
+                setDateToToday();
+                break;
+            case 'tonight':
+                setDateToToday();
+                if (timeFilter) timeFilter.value = 'evening';
+                this.currentFilters.time = 'evening';
+                break;
+            case 'weekend':
+                // simple weekend filter: search includes Saturday/Sunday labels
+                this.currentFilters.search = '';
+                if (searchFilter) searchFilter.value = '';
+                break;
+            case 'special':
+                this.currentFilters.search = 'special';
+                if (searchFilter) searchFilter.value = 'special';
+                break;
+            default:
+                break;
             }
 
             this.filterAndDisplayShows();
@@ -99,6 +99,7 @@ class EnhancedComedyCellarApp {
             console.warn('Quick filter failed:', error);
         }
     }
+
     async init() {
         try {
             // Initialize cache and analytics with fallbacks
@@ -110,10 +111,10 @@ class EnhancedComedyCellarApp {
                 this.cache = null;
                 this.analytics = null;
             }
-            
+
             // Set up event listeners
             this.setupEventListeners();
-            
+
             // Set up WebSocket listeners with fallback
             try {
                 this.setupWebSocketListeners();
@@ -121,45 +122,45 @@ class EnhancedComedyCellarApp {
                 console.warn('WebSocket not available:', error);
                 this.wsClient = null;
             }
-            
+
             // Load locations
             await this.loadLocations();
-            
+
             // Clear filters initially - show all upcoming dates
             this.clearFilters();
-            
+
             // Try to load from cache first (if available)
             if (this.cache) {
                 try {
                     const cachedData = await this.cache.loadLineup();
                     if (cachedData) {
                         try {
-                        this.shows = cachedData.shows.map(show => new Show(show));
-                    } catch (error) {
-                        console.warn('Show class not available for cached data:', error);
-                        this.shows = cachedData.shows;
-                    }
-                    this.search.init(this.shows);
-                    
-                    // Update auto-complete with cached shows data
-                    if (this.autoComplete) {
-                        this.autoComplete.updateShows(this.shows);
-                    }
-                    
-                    this.updateStats(cachedData);
-                    this.filterAndDisplayShows();
+                            this.shows = cachedData.shows.map(show => new Show(show));
+                        } catch (error) {
+                            console.warn('Show class not available for cached data:', error);
+                            this.shows = cachedData.shows;
+                        }
+                        this.search.init(this.shows);
+
+                        // Update auto-complete with cached shows data
+                        if (this.autoComplete) {
+                            this.autoComplete.updateShows(this.shows);
+                        }
+
+                        this.updateStats(cachedData);
+                        this.filterAndDisplayShows();
                     }
                 } catch (error) {
                     console.warn('Cache load failed:', error);
                 }
             }
-            
+
             // Load fresh data
             await this.loadLineupData();
-            
+
             // Set up virtual scrolling
             this.setupVirtualScrolling();
-            
+
             // Track page load (if analytics available)
             if (this.analytics) {
                 this.analytics.track('app_initialized', {
@@ -167,7 +168,6 @@ class EnhancedComedyCellarApp {
                     showsCount: this.shows.length
                 });
             }
-            
         } catch (error) {
             console.error('Error initializing app:', error);
             if (this.analytics) {
@@ -180,19 +180,19 @@ class EnhancedComedyCellarApp {
         try {
             // Masthead scroll effect
             this.setupMastheadScrollEffect();
-            
+
             // Mobile menu toggle
             this.setupMobileMenu();
-            
+
             // Header quick action buttons
             this.setupHeaderQuickActions();
-            
+
             // Header search functionality
             this.setupHeaderSearch();
-            
+
             // Live stats updates
             this.setupLiveStats();
-            
+
             // Rotating taglines
             this.setupRotatingTaglines();
             // Desktop filters collapse toggle
@@ -227,7 +227,6 @@ class EnhancedComedyCellarApp {
                     statsContent.classList.toggle('collapsed');
                 });
             }
-
 
             // Location filter
             const locationFilter = document.getElementById('locationFilter');
@@ -282,7 +281,7 @@ class EnhancedComedyCellarApp {
                     }
                 });
             }
-            
+
             // Force refresh button (clears cache and reloads page)
             const forceRefreshBtn = document.getElementById('forceRefreshBtn');
             if (forceRefreshBtn) {
@@ -291,7 +290,7 @@ class EnhancedComedyCellarApp {
                         if (this.analytics) {
                             this.analytics.track('force_refresh');
                         }
-                        
+
                         // First try to clear service worker caches if available
                         if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
                             try {
@@ -300,11 +299,11 @@ class EnhancedComedyCellarApp {
                                     action: 'clearCache'
                                 });
                                 console.log('Requested service worker cache clearing');
-                                
+
                                 // Listen for the response (timeout after 2 seconds)
                                 const cacheCleared = await new Promise((resolve) => {
                                     const timeout = setTimeout(() => resolve(false), 2000);
-                                    
+
                                     const messageHandler = (event) => {
                                         if (event.data && event.data.action === 'cacheCleared') {
                                             clearTimeout(timeout);
@@ -312,26 +311,26 @@ class EnhancedComedyCellarApp {
                                             resolve(true);
                                         }
                                     };
-                                    
+
                                     navigator.serviceWorker.addEventListener('message', messageHandler);
                                 });
-                                
+
                                 console.log('Cache cleared:', cacheCleared);
                             } catch (swError) {
                                 console.error('Error communicating with service worker:', swError);
                             }
                         }
-                        
+
                         // Also clear IndexedDB cache
                         if (this.cache) {
                             await this.cache.clearAll();
                             console.log('IndexedDB cache cleared');
                         }
-                        
+
                         // Clear localStorage items related to app
                         localStorage.removeItem('comedy_cellar_last_filters');
                         localStorage.removeItem('comedy_cellar_settings');
-                        
+
                         // Finally reload the page with cache busting param
                         window.location.href = window.location.pathname + '?cache_bust=' + Date.now();
                     } catch (error) {
@@ -349,15 +348,15 @@ class EnhancedComedyCellarApp {
             document.addEventListener('keydown', (e) => {
                 if (e.ctrlKey || e.metaKey) {
                     switch (e.key) {
-                        case 'r':
-                            e.preventDefault();
-                            this.loadLineupData();
-                            break;
-                        case 'f':
-                            e.preventDefault();
-                            const searchInput = document.getElementById('searchFilter');
-                            if (searchInput) searchInput.focus();
-                            break;
+                    case 'r':
+                        e.preventDefault();
+                        this.loadLineupData();
+                        break;
+                    case 'f':
+                        e.preventDefault();
+                        const searchInput = document.getElementById('searchFilter');
+                        if (searchInput) searchInput.focus();
+                        break;
                     }
                 }
             });
@@ -369,7 +368,7 @@ class EnhancedComedyCellarApp {
     setupWebSocketListeners() {
         try {
             if (!this.wsClient) return;
-            
+
             this.wsClient.on('connected', () => {
                 console.log('Connected to real-time updates');
                 if (this.analytics) {
@@ -393,12 +392,12 @@ class EnhancedComedyCellarApp {
                     this.shows = data.shows;
                 }
                 this.search.init(this.shows);
-                
+
                 // Update auto-complete with new shows data
                 if (this.autoComplete) {
                     this.autoComplete.updateShows(this.shows);
                 }
-                
+
                 this.updateStats(data);
                 this.filterAndDisplayShows();
                 if (this.analytics) {
@@ -425,12 +424,12 @@ class EnhancedComedyCellarApp {
                 console.log('Show cancelled:', show);
                 this.shows = this.shows.filter(s => s.id !== show.id);
                 this.search.init(this.shows);
-                
+
                 // Update auto-complete with updated shows data
                 if (this.autoComplete) {
                     this.autoComplete.updateShows(this.shows);
                 }
-                
+
                 this.filterAndDisplayShows();
                 if (this.analytics) {
                     this.analytics.track('show_cancelled_notification', { showId: show.id });
@@ -452,7 +451,7 @@ class EnhancedComedyCellarApp {
                         itemHeight: dynamicHeight,
                         buffer: 5
                     });
-                    
+
                     // Override createItemElement to render show cards
                     this.virtualScroller.createItemElement = (show, index) => {
                         return this.createShowCard(show);
@@ -523,7 +522,7 @@ class EnhancedComedyCellarApp {
 
             const sortedDates = Array.from(uniqueDates).sort();
             dateSelect.innerHTML = '<option value="">All Dates</option>';
-            
+
             sortedDates.forEach(date => {
                 const option = document.createElement('option');
                 option.value = date;
@@ -563,7 +562,7 @@ class EnhancedComedyCellarApp {
             if (this.currentFilters.location) params.append('location', this.currentFilters.location);
 
             const data = await this.apiClient.get(`/api/lineup?${params}`);
-            
+
             if (data && data.error) {
                 this.showError(data.error);
                 this.shows = [];
@@ -575,18 +574,18 @@ class EnhancedComedyCellarApp {
                     console.warn('Show class not available, using raw data:', error);
                     this.shows = data.shows;
                 }
-                
+
                 // Load API stats after successful data load
                 await this.loadAPIStats();
                 this.search.init(this.shows);
-                
+
                 // Update auto-complete with new shows data
                 if (this.autoComplete) {
                     this.autoComplete.updateShows(this.shows);
                 }
                 this.updateStats(data);
                 this.populateDateFilter(this.shows);
-                
+
                 // Cache the data (if available)
                 if (this.cache) {
                     try {
@@ -595,7 +594,7 @@ class EnhancedComedyCellarApp {
                         console.warn('Failed to cache data:', cacheError);
                     }
                 }
-                
+
                 if (this.analytics) {
                     this.analytics.track('data_loaded', {
                         showsCount: this.shows.length,
@@ -605,7 +604,7 @@ class EnhancedComedyCellarApp {
             } else {
                 throw new Error('Invalid data received from server');
             }
-            
+
             this.filterAndDisplayShows();
         } catch (error) {
             console.error('Error loading lineup data:', error);
@@ -703,13 +702,13 @@ class EnhancedComedyCellarApp {
             } else {
                 // Apply other filters manually if no search
                 if (this.currentFilters.date) {
-                    filteredShows = filteredShows.filter(show => 
+                    filteredShows = filteredShows.filter(show =>
                         show.displayDate === this.currentFilters.date
                     );
                 }
 
                 if (this.currentFilters.location) {
-                    filteredShows = filteredShows.filter(show => 
+                    filteredShows = filteredShows.filter(show =>
                         show.venue === this.currentFilters.location ||
                         show.location.toLowerCase().includes(this.currentFilters.location.toLowerCase())
                     );
@@ -724,11 +723,11 @@ class EnhancedComedyCellarApp {
                             // Fallback for time filtering
                             const hour = this.getShowHour(show.time);
                             switch (this.currentFilters.time) {
-                                case 'morning': return hour >= 6 && hour < 12;
-                                case 'afternoon': return hour >= 12 && hour < 17;
-                                case 'evening': return hour >= 17 && hour < 24;
-                                case 'late': return hour >= 0 && hour < 6; // 12 AM to 6 AM
-                                default: return true;
+                            case 'morning': return hour >= 6 && hour < 12;
+                            case 'afternoon': return hour >= 12 && hour < 17;
+                            case 'evening': return hour >= 17 && hour < 24;
+                            case 'late': return hour >= 0 && hour < 6; // 12 AM to 6 AM
+                            default: return true;
                             }
                         }
                     });
@@ -1034,14 +1033,14 @@ class EnhancedComedyCellarApp {
     renderDateGroup(date, shows) {
         try {
             const formattedDate = this.formatDateForDisplay(date);
-            
+
             // Sort shows within the date group - late shows (after midnight) at the end
             const sortedShows = shows.sort((a, b) => {
                 const timeA = this.getShowSortTime(a.time);
                 const timeB = this.getShowSortTime(b.time);
                 return timeA.localeCompare(timeB);
             });
-            
+
             const showCards = sortedShows.map(show => this.createShowCard(show)).join('');
 
             return `
@@ -1066,12 +1065,12 @@ class EnhancedComedyCellarApp {
     createShowCard(show) {
         try {
             let performerContent = '';
-            
+
             // Check if this is a special show
             if (show.isSpecialShow && show.showTitle) {
                 // Special show - keep title separate from comedian chips; do not render as chip
                 let description = show.showDescription || 'Special show with surprise performers';
-                
+
                 // Ensure we have a good description for special shows
                 if (!description || description === 'No bio available') {
                     if (show.showTitle.toLowerCase().includes('work in progress')) {
@@ -1084,7 +1083,7 @@ class EnhancedComedyCellarApp {
                         description = 'Special show with surprise performers!';
                     }
                 }
-                
+
                 // Do not include title chip; show title is rendered separately above
                 performerContent = '';
             } else {
@@ -1092,8 +1091,8 @@ class EnhancedComedyCellarApp {
                 const comedians = show.comedians || [];
                 performerContent = comedians.map(comedian => {
                     const name = typeof comedian === 'string' ? comedian : comedian.name;
-                    const bio = typeof comedian === 'string' 
-                        ? 'No bio available' 
+                    const bio = typeof comedian === 'string'
+                        ? 'No bio available'
                         : (comedian.bio || 'No bio available');
 
                     return `<span class="comedian" data-bio="${bio.replace(/"/g, '&quot;')}" 
@@ -1140,18 +1139,20 @@ class EnhancedComedyCellarApp {
                 </div>`;
                 }
             }
-            
-            const availabilityDisplay = show.soldout ?
-                `<div class="show-availability sold-out">
+
+            const availabilityDisplay = show.soldout
+                ? `<div class="show-availability sold-out">
                     <i class="fas fa-users" aria-hidden="true"></i>
                     <span>Sold Out</span>
-                </div>` : '';
-            
+                </div>`
+                : '';
+
             // Show 'i' icon for important messages instead of full note text
-            const importantMessageIcon = show.note && show.note.includes('IMPORTANT MESSAGE') ? 
-                `<div class="important-message-icon" title="${show.note.replace(/"/g, '&quot;')}" aria-label="Important message about this show">
+            const importantMessageIcon = show.note && show.note.includes('IMPORTANT MESSAGE')
+                ? `<div class="important-message-icon" title="${show.note.replace(/"/g, '&quot;')}" aria-label="Important message about this show">
                     <i class="fas fa-info-circle" aria-hidden="true"></i>
-                </div>` : '';
+                </div>`
+                : '';
 
             return `
                 <article class="show-card api-enhanced" 
@@ -1172,9 +1173,11 @@ class EnhancedComedyCellarApp {
                     ${coverPriceDisplay}
                     ${availabilityDisplay}
 
-                    ${show.isSpecialShow && show.showTitle ? `
+                    ${show.isSpecialShow && show.showTitle
+        ? `
                     <div class=\"show-title\">${show.showTitle}</div>
-                    ` : ''}
+                    `
+        : ''}
 
                     ${performerContent ? `<div class="comedians-list" role="list" aria-label="${show.isSpecialShow ? 'Special Show' : 'Comedians performing'}">${performerContent}</div>` : ''}
 
@@ -1188,7 +1191,8 @@ class EnhancedComedyCellarApp {
                             ${show.soldout ? 'Sold Out' : 'Reserve Seats'}
                             <i class="fas fa-external-link-alt" aria-hidden="true"></i>
                         </a>
-                        ${show.forwardUrl ? `
+                        ${show.forwardUrl
+        ? `
                         <a href="${show.forwardUrl}" 
                            class="reservation-btn alt"
                            target="_blank" 
@@ -1197,7 +1201,8 @@ class EnhancedComedyCellarApp {
                             Event Page
                             <i class="fas fa-external-link-alt" aria-hidden="true"></i>
                         </a>
-                        ` : ''}
+                        `
+        : ''}
                     </div>
                 </article>
             `;
@@ -1300,13 +1305,13 @@ class EnhancedComedyCellarApp {
 
             const handleScroll = () => {
                 const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-                
+
                 if (scrollTop > scrollThreshold) {
                     masthead.classList.add('scrolled');
                 } else {
                     masthead.classList.remove('scrolled');
                 }
-                
+
                 lastScrollTop = scrollTop;
             };
 
@@ -1323,7 +1328,7 @@ class EnhancedComedyCellarApp {
             };
 
             window.addEventListener('scroll', requestTick, { passive: true });
-            
+
             // Initial check
             handleScroll();
         } catch (error) {
@@ -1345,7 +1350,7 @@ class EnhancedComedyCellarApp {
                 mobileMenuToggle.setAttribute('aria-expanded', 'true');
                 // Prevent body scroll when menu is open
                 document.body.style.overflow = 'hidden';
-                
+
                 // Focus search input for better UX
                 setTimeout(() => {
                     if (mobileSearchFilter) {
@@ -1358,7 +1363,7 @@ class EnhancedComedyCellarApp {
                 mobileNav.classList.remove('open');
                 mobileMenuToggle.setAttribute('aria-expanded', 'false');
                 document.body.style.overflow = '';
-                
+
                 // Wait for animation to complete before hiding
                 setTimeout(() => {
                     mobileNav.hidden = true;
@@ -1370,8 +1375,8 @@ class EnhancedComedyCellarApp {
 
             // Close menu when clicking outside
             document.addEventListener('click', (e) => {
-                if (!mobileNav.hidden && 
-                    !mobileNav.contains(e.target) && 
+                if (!mobileNav.hidden &&
+                    !mobileNav.contains(e.target) &&
                     !mobileMenuToggle.contains(e.target)) {
                     closeMobileMenu();
                 }
@@ -1414,7 +1419,7 @@ class EnhancedComedyCellarApp {
             const handleQuickAction = (action) => {
                 // Apply the quick filter
                 this.applyQuickFilter(action);
-                
+
                 // Close mobile menu if open
                 const mobileNav = document.getElementById('mobileNav');
                 if (mobileNav && !mobileNav.hidden) {
@@ -1515,7 +1520,7 @@ class EnhancedComedyCellarApp {
         try {
             // Update live stats in the masthead
             this.updateLiveStats();
-            
+
             // Set up periodic updates
             setInterval(() => {
                 this.updateLiveStats();
@@ -1528,7 +1533,7 @@ class EnhancedComedyCellarApp {
     updateLiveStats() {
         try {
             const today = new Date().toISOString().split('T')[0];
-            const todayShows = this.shows.filter(show => 
+            const todayShows = this.shows.filter(show =>
                 (show.displayDate || show.date) === today
             );
 
@@ -1624,10 +1629,10 @@ class EnhancedComedyCellarApp {
 
             const rotateTagline = () => {
                 currentIndex = (currentIndex + 1) % taglines.length;
-                
+
                 // Fade out
                 rotatingTagline.style.opacity = '0';
-                
+
                 setTimeout(() => {
                     rotatingTagline.textContent = taglines[currentIndex];
                     // Fade in
@@ -1651,7 +1656,7 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error('Failed to initialize enhanced app:', error);
         // Fallback to basic functionality
         console.log('Falling back to basic functionality...');
-        
+
         // Try to load the original script as fallback
         try {
             const script = document.createElement('script');

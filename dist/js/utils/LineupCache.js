@@ -55,7 +55,7 @@ class LineupCache {
 
         const cacheData = {
             id: 'current',
-            data: data,
+            data,
             timestamp: Date.now(),
             version: this.dbVersion
         };
@@ -134,8 +134,8 @@ class LineupCache {
         const store = transaction.objectStore('analytics');
 
         const analyticsData = {
-            event: event,
-            data: data,
+            event,
+            data,
             timestamp: Date.now(),
             userAgent: navigator.userAgent,
             url: window.location.href
@@ -242,7 +242,7 @@ class LineupCache {
         for (const storeName of stores) {
             const transaction = this.db.transaction([storeName], 'readonly');
             const store = transaction.objectStore(storeName);
-            
+
             stats[storeName] = await new Promise((resolve, reject) => {
                 const request = store.count();
                 request.onsuccess = () => resolve(request.result);
@@ -258,5 +258,3 @@ class LineupCache {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = LineupCache;
 }
-
-

@@ -83,7 +83,7 @@ class ShowSearch {
         };
 
         const results = this.fuse.search(query, searchOptions);
-        
+
         // Return results with enhanced metadata
         return results.map(result => ({
             ...result.item,
@@ -100,13 +100,13 @@ class ShowSearch {
 
         // Apply additional filters
         if (filters.date) {
-            results = results.filter(show => 
+            results = results.filter(show =>
                 show.displayDate === filters.date
             );
         }
 
         if (filters.venue) {
-            results = results.filter(show => 
+            results = results.filter(show =>
                 show.venue === filters.venue
             );
         }
@@ -115,18 +115,18 @@ class ShowSearch {
             results = results.filter(show => {
                 const hour = show.hour || 0;
                 switch (filters.timePeriod) {
-                    case 'morning': return hour >= 6 && hour < 12;
-                    case 'afternoon': return hour >= 12 && hour < 17;
-                    case 'evening': return hour >= 17 && hour < 24;
-                    case 'late': return hour >= 0 && hour < 6;
-                    default: return true;
+                case 'morning': return hour >= 6 && hour < 12;
+                case 'afternoon': return hour >= 12 && hour < 17;
+                case 'evening': return hour >= 17 && hour < 24;
+                case 'late': return hour >= 0 && hour < 6;
+                default: return true;
                 }
             });
         }
 
         if (filters.comedian) {
-            results = results.filter(show => 
-                show.comedians.some(c => 
+            results = results.filter(show =>
+                show.comedians.some(c =>
                     c.name.toLowerCase().includes(filters.comedian.toLowerCase())
                 )
             );
@@ -144,7 +144,7 @@ class ShowSearch {
         }
 
         const suggestions = new Set();
-        
+
         // Add comedian names
         this.shows.forEach(show => {
             show.comedians.forEach(comedian => {
@@ -193,7 +193,7 @@ class ShowSearch {
         if (!query || query.length < 2) return;
 
         // Remove if already exists
-        this.searchHistory = this.searchHistory.filter(term => 
+        this.searchHistory = this.searchHistory.filter(term =>
             term.toLowerCase() !== query.toLowerCase()
         );
 
@@ -297,7 +297,7 @@ class ShowSearch {
         });
 
         return Object.entries(termCounts)
-            .sort(([,a], [,b]) => b - a)
+            .sort(([, a], [, b]) => b - a)
             .slice(0, limit)
             .map(([term, count]) => ({ term, count }));
     }
@@ -310,8 +310,8 @@ class ShowSearch {
         const older = this.searchHistory.slice(10, 20);
 
         return {
-            recent: recent,
-            older: older,
+            recent,
+            older,
             trend: recent.length > older.length ? 'increasing' : 'decreasing'
         };
     }
@@ -321,5 +321,3 @@ class ShowSearch {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = ShowSearch;
 }
-
-

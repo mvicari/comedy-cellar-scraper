@@ -17,7 +17,6 @@ const { initializeDatabase } = require('./db/config');
 const AnalyticsStore = require('./lib/AnalyticsStore');
 const DatabaseService = require('./services/DatabaseService');
 const CacheService = require('./services/CacheService');
-const ValidationService = require('./services/ValidationService');
 const MonitoringService = require('./services/MonitoringService');
 const LineupService = require('./services/LineupService');
 const WebSocketService = require('./services/WebSocketService');
@@ -33,7 +32,6 @@ const adminRoutes = require('./routes/admin');
 const analyticsStore = new AnalyticsStore();
 const databaseService = new DatabaseService();
 const cacheService = new CacheService();
-const validationService = new ValidationService();
 const monitoringService = new MonitoringService();
 const lineupService = new LineupService(cacheService);
 const webSocketService = new WebSocketService(monitoringService);
@@ -204,16 +202,16 @@ app.get('/favicon.ico', (req, res) => {
 // Start server
 const server = app.listen(PORT, () => {
     logger.info(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
-    
+
     // Initialize WebSocket server
     webSocketService.initialize(server, lineupService);
-    
+
     // Start scheduler
     schedulerService.start();
-    
-    // Initial data fetch (handled by Scheduler Service or Lineup Service initialization if preferred, 
+
+    // Initial data fetch (handled by Scheduler Service or Lineup Service initialization if preferred,
     // but Scheduler has scheduleDataRefresh which waits for cron, so let's trigger one manually or rely on LineupService lazy loading)
-    
+
     // LineupService is lazy-loaded on request, but we can warm it up
     lineupService.refreshLineup().catch(err => {
         logger.error('Initial data refresh failed:', err);

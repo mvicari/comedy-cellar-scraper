@@ -70,11 +70,11 @@ async function enrichShowsWithAPI(shows) {
             totalShows: data.totalShows || data.shows.length,
             lastUpdated: data.lastUpdated || new Date().toISOString()
         }, null, 2);
-        
+
         // Write regular JSON file
         fs.writeFileSync(outFile, jsonContent);
         console.log(`Wrote ${outFile} with ${data.shows.length} shows`);
-        
+
         // Write gzipped version for smaller file size
         const gzFile = outFile + '.gz';
         const gzipped = zlib.gzipSync(jsonContent, { level: 9 });

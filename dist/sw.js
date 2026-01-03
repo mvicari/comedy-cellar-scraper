@@ -31,7 +31,7 @@ const STATIC_FILES = [
 // Install event
 self.addEventListener('install', (event) => {
     console.log('Service Worker installing...');
-    
+
     event.waitUntil(
         caches.open(STATIC_CACHE)
             .then((cache) => {
@@ -51,7 +51,7 @@ self.addEventListener('install', (event) => {
 // Activate event
 self.addEventListener('activate', (event) => {
     console.log('Service Worker activating...');
-    
+
     event.waitUntil(
         caches.keys()
             .then((cacheNames) => {
@@ -77,7 +77,7 @@ self.addEventListener('message', (event) => {
     if (event.data && event.data.action === 'skipWaiting') {
         self.skipWaiting();
     }
-    
+
     if (event.data && event.data.action === 'clearCache') {
         event.waitUntil(
             caches.keys().then(cacheNames => {
@@ -127,24 +127,24 @@ self.addEventListener('fetch', (event) => {
  */
 async function handleAPIRequest(request) {
     const url = new URL(request.url);
-    
+
     try {
         // Always go to network first for API requests
         const networkResponse = await fetch(request);
-        
+
         // Don't cache API responses to ensure fresh data
         // Removing the caching here ensures we always get fresh data
-        
+
         return networkResponse;
     } catch (error) {
         console.log('Network failed, trying cache for:', url.pathname);
-        
+
         // Fall back to cache
         const cachedResponse = await caches.match(request);
         if (cachedResponse) {
             return cachedResponse;
         }
-        
+
         // Return offline response for lineup API
         if (url.pathname === '/api/lineup') {
             return new Response(
@@ -160,7 +160,7 @@ async function handleAPIRequest(request) {
                 }
             );
         }
-        
+
         throw error;
     }
 }
@@ -224,24 +224,24 @@ async function handleStaticRequest(request) {
     if (cachedResponse) {
         return cachedResponse;
     }
-    
+
     try {
         // Fall back to network
         const networkResponse = await fetch(request);
-        
+
         if (networkResponse.ok) {
             // Cache successful responses
             const cache = await caches.open(DYNAMIC_CACHE);
             cache.put(request, networkResponse.clone());
         }
-        
+
         return networkResponse;
     } catch (error) {
         // Return offline page for navigation requests
         if (request.mode === 'navigate') {
             return caches.match('/index.html');
         }
-        
+
         throw error;
     }
 }
@@ -262,10 +262,10 @@ async function doBackgroundSync() {
     try {
         // Sync analytics data
         await syncAnalytics();
-        
+
         // Update lineup cache
         await updateLineupCache();
-        
+
         console.log('Background sync completed');
     } catch (error) {
         console.error('Background sync failed:', error);
@@ -278,7 +278,7 @@ async function doBackgroundSync() {
 async function syncAnalytics() {
     const cache = await caches.open(DYNAMIC_CACHE);
     const requests = await cache.keys();
-    
+
     for (const request of requests) {
         if (request.url.includes('/api/analytics')) {
             try {
@@ -312,7 +312,7 @@ async function updateLineupCache() {
 self.addEventListener('push', (event) => {
     if (event.data) {
         const data = event.data.json();
-        
+
         const options = {
             body: data.body,
             icon: '/icon-192x192.png',
@@ -332,7 +332,7 @@ self.addEventListener('push', (event) => {
                 }
             ]
         };
-        
+
         event.waitUntil(
             self.registration.showNotification(data.title, options)
         );
@@ -344,7 +344,7 @@ self.addEventListener('push', (event) => {
  */
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    
+
     if (event.action === 'view') {
         event.waitUntil(
             clients.openWindow('/')
@@ -357,17 +357,17 @@ self.addEventListener('notificationclick', (event) => {
  */
 self.addEventListener('message', (event) => {
     const { type, data } = event.data;
-    
+
     switch (type) {
-        case 'SKIP_WAITING':
-            self.skipWaiting();
-            break;
-        case 'CACHE_URLS':
-            cacheUrls(data.urls);
-            break;
-        case 'CLEAR_CACHE':
-            clearCache(data.cacheName);
-            break;
+    case 'SKIP_WAITING':
+        self.skipWaiting();
+        break;
+    case 'CACHE_URLS':
+        cacheUrls(data.urls);
+        break;
+    case 'CLEAR_CACHE':
+        clearCache(data.cacheName);
+        break;
     }
 });
 
@@ -392,14 +392,14 @@ async function clearCache(cacheName) {
 async function cleanupCache() {
     const cache = await caches.open(DYNAMIC_CACHE);
     const requests = await cache.keys();
-    
+
     const now = Date.now();
     const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days
-    
+
     for (const request of requests) {
         const response = await cache.match(request);
         const dateHeader = response.headers.get('date');
-        
+
         if (dateHeader) {
             const responseDate = new Date(dateHeader).getTime();
             if (now - responseDate > maxAge) {

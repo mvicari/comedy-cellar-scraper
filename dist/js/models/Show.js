@@ -16,12 +16,12 @@ class Show {
         this.forwardUrl = data.forwardUrl || null;
         this.createdAt = data.createdAt || new Date().toISOString();
         this.updatedAt = new Date().toISOString();
-        
+
         // Special show properties
         this.isSpecialShow = data.isSpecialShow || false;
         this.showTitle = data.showTitle || null;
         this.showDescription = data.showDescription || null;
-        
+
         // API data properties
         this.dataSource = data.dataSource || 'web_scraping';
         this.cover = data.cover;
@@ -73,8 +73,9 @@ class Show {
     get searchableText() {
         const comedianNames = this.comedians.map(c => c.name).join(' ');
         const comedianBios = this.comedians.map(c => c.bio).join(' ');
-        const specialShowInfo = this.isSpecialShow ? 
-            `${this.showTitle || ''} ${this.showDescription || ''}` : '';
+        const specialShowInfo = this.isSpecialShow
+            ? `${this.showTitle || ''} ${this.showDescription || ''}`
+            : '';
         return [
             this.venue,
             this.location,
@@ -98,13 +99,13 @@ class Show {
     get sortTime() {
         const time24 = this.time24Hour;
         if (!time24) return '00:00';
-        
+
         // For shows after midnight (00:00 - 05:59), add 24 hours for sorting
         if (time24 < '06:00') {
             const hours = parseInt(time24.split(':')[0]) + 24;
             return hours.toString().padStart(2, '0') + time24.substring(2);
         }
-        
+
         return time24;
     }
 
@@ -251,5 +252,3 @@ class Show {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = Show;
 }
-
-

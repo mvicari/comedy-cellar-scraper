@@ -12,7 +12,7 @@ class LineupService {
         this.cacheService = cacheService;
         this.scraper = new ComprehensiveComedyCellarScraper();
         this.apiClient = new ComedyCellarAPIClient();
-        
+
         // In-memory state for pricing and last update
         // We could move this to CacheService or Database if persistence is needed
         this.state = {
@@ -27,7 +27,7 @@ class LineupService {
 
         this.refreshPromise = null;
         this.loadStateFromFile().catch(err => logger.warn('Failed to load initial state:', err.message));
-        
+
         this.ENABLE_API_ENRICH = process.env.API_ENRICH !== 'false';
     }
 
@@ -35,12 +35,12 @@ class LineupService {
         try {
             const data = await fs.readFile(CACHE_FILE, 'utf8');
             const parsed = JSON.parse(data);
-            
+
             // Rehydrate Map
             if (parsed.pricingData && parsed.pricingData.sources) {
                 parsed.pricingData.sources = new Map(parsed.pricingData.sources);
             }
-            
+
             this.state = parsed;
             logger.info('Loaded lineup state from file');
         } catch (error) {
@@ -60,7 +60,7 @@ class LineupService {
                     sources: Array.from(this.state.pricingData.sources.entries())
                 }
             };
-            
+
             // Ensure directory exists
             await fs.mkdir(path.dirname(CACHE_FILE), { recursive: true });
             await fs.writeFile(CACHE_FILE, JSON.stringify(stateToSave, null, 2));
@@ -76,7 +76,7 @@ class LineupService {
     async getLineup(filters = {}) {
         const { date, location } = filters;
         const cacheTimeSeconds = config.cache?.timeSeconds || 300;
-        
+
         // Check if we need to refresh
         const now = new Date();
         const cacheAge = this.state.lastUpdated
@@ -100,7 +100,7 @@ class LineupService {
             const hasComedians = show.comedians && show.comedians.length > 0;
             const isSpecialShowWithTitle = show.isSpecialShow && show.showTitle;
             const hasValidNote = show.note && show.note.trim().length > 0;
-            
+
             // If it's a show with a reservation URL, it's likely a real show even without comedians listed yet
             const hasReservation = !!show.reservationUrl;
 
@@ -149,7 +149,7 @@ class LineupService {
 
                 // Use the comprehensive data directly, as it already prioritizes API and enriches with HTML details
                 // This avoids redundant API calls and ensures consistency with the scraper's logic
-                let finalData = webData;
+                const finalData = webData;
 
                 // Track pricing data from the comprehensive result
                 if (finalData && finalData.shows) {
@@ -183,14 +183,14 @@ class LineupService {
         try {
             const daysAhead = config.scraping?.daysAhead || 90;
             logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
-            
+
             const data = await this.scraper.scrapeAllUpcomingShows(daysAhead);
-            
+
             if (data && data.shows && data.shows.length > 0) {
                 logger.info(`Found ${data.shows.length} shows across ${Object.keys(data.venues || {}).length} cities`);
                 return data;
             }
-            
+
             logger.warn('No data available from scraper');
             return null;
         } catch (error) {
@@ -224,7 +224,7 @@ class LineupService {
 
             const apiResults = await Promise.all(apiDataPromises);
             const allApiShows = [];
-            
+
             apiResults.forEach((result) => {
                 if (result && result.shows && result.shows.length > 0) {
                     allApiShows.push(...result.shows);
@@ -252,7 +252,7 @@ class LineupService {
 
             const mergedShows = [...webData.shows];
             const webShowMap = new Map();
-            
+
             mergedShows.forEach(show => {
                 const key = `${show.date}_${show.time}`;
                 webShowMap.set(key, show);
@@ -288,7 +288,7 @@ class LineupService {
                 } else {
                     // API show not found in web data - likely a missing show from scraper or only available via API
                     // Add it to the lineup if it doesn't look like a duplicate
-                    
+
                     // Simple check to avoid duplicates with slightly different times not caught by key matching
                     // Check if there's a web show at the same venue within +/- 15 mins
                     const apiTime = apiShow.time; // "7:00 pm"
@@ -296,13 +296,13 @@ class LineupService {
                         if (s.venue !== apiShow.venue) return false;
                         if (s.date !== apiShow.date) return false;
                         // Simple string match for now as times are normalized
-                        return s.time === apiTime; 
+                        return s.time === apiTime;
                     });
 
                     if (!hasCloseMatch) {
                         logger.info(`Adding API-only show: ${apiShow.time} at ${apiShow.venue}`);
                         this.trackPricingData(apiShow, 'api_only');
-                        
+
                         mergedShows.push({
                             ...apiShow,
                             dataSource: 'api',
@@ -326,7 +326,7 @@ class LineupService {
     trackPricingData(show, source) {
         const now = new Date().toISOString();
         const pricingKey = `${show.date}_${show.time}_${show.venue}`;
-        
+
         this.state.pricingData.sources.set(pricingKey, {
             source,
             cover: show.cover,
@@ -391,11 +391,11 @@ class LineupService {
             }
         };
     }
-    
+
     getAllShows() {
         return this.state.data?.shows || [];
     }
-    
+
     getLocations() {
         // Hardcoded for now as it was in server.js, ideally should come from config or scraper
         return {

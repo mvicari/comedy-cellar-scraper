@@ -16,7 +16,7 @@ class Analytics {
      */
     async init(cache) {
         this.cache = cache;
-        
+
         // Track page load
         this.track('page_load', {
             url: window.location.href,
@@ -77,12 +77,12 @@ class Analytics {
      */
     anonymize(data) {
         const anonymized = { ...data };
-        
+
         // Remove or hash sensitive information
         if (anonymized.userAgent) {
             anonymized.userAgent = this.hashString(anonymized.userAgent);
         }
-        
+
         if (anonymized.ip) {
             anonymized.ip = this.hashString(anonymized.ip);
         }
@@ -159,7 +159,7 @@ class Analytics {
         document.addEventListener('click', (event) => {
             const target = event.target;
             const tagName = target.tagName.toLowerCase();
-            
+
             if (tagName === 'a' || tagName === 'button') {
                 this.track('click', {
                     element: tagName,
@@ -174,7 +174,7 @@ class Analytics {
         // Track form interactions
         document.addEventListener('input', (event) => {
             const target = event.target;
-            if (target.tagName.toLowerCase() === 'input' || 
+            if (target.tagName.toLowerCase() === 'input' ||
                 target.tagName.toLowerCase() === 'select') {
                 this.track('form_input', {
                     element: target.tagName.toLowerCase(),
@@ -191,7 +191,7 @@ class Analytics {
             const scrollDepth = Math.round(
                 (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100
             );
-            
+
             if (scrollDepth > maxScrollDepth) {
                 maxScrollDepth = scrollDepth;
                 this.track('scroll_depth', {
@@ -205,10 +205,10 @@ class Analytics {
         window.addEventListener('beforeunload', () => {
             this.track('page_unload', {
                 sessionDuration: Date.now() - this.startTime,
-                maxScrollDepth: maxScrollDepth,
+                maxScrollDepth,
                 eventsCount: this.events.length
             });
-            
+
             // Flush remaining events
             this.flushEvents();
         });
@@ -230,7 +230,7 @@ class Analytics {
      */
     trackShowInteraction(show, action) {
         this.track('show_interaction', {
-            action: action,
+            action,
             showId: show.id,
             venue: show.venue,
             time: show.time,
@@ -244,8 +244,8 @@ class Analytics {
      */
     trackSearch(query, resultsCount) {
         this.track('search', {
-            query: query,
-            resultsCount: resultsCount,
+            query,
+            resultsCount,
             timestamp: Date.now()
         });
     }
@@ -255,8 +255,8 @@ class Analytics {
      */
     trackFilter(filterType, filterValue) {
         this.track('filter_used', {
-            filterType: filterType,
-            filterValue: filterValue,
+            filterType,
+            filterValue,
             timestamp: Date.now()
         });
     }
@@ -268,7 +268,7 @@ class Analytics {
         this.track('error', {
             message: error.message,
             stack: error.stack,
-            context: context,
+            context,
             timestamp: Date.now()
         });
     }
@@ -278,8 +278,8 @@ class Analytics {
      */
     trackPerformance(metric, value) {
         this.track('performance', {
-            metric: metric,
-            value: value,
+            metric,
+            value,
             timestamp: Date.now()
         });
     }
@@ -290,7 +290,7 @@ class Analytics {
     getSummary() {
         const now = Date.now();
         const sessionDuration = now - this.startTime;
-        
+
         const eventTypes = {};
         this.events.forEach(event => {
             eventTypes[event.event] = (eventTypes[event.event] || 0) + 1;
@@ -298,9 +298,9 @@ class Analytics {
 
         return {
             sessionId: this.sessionId,
-            sessionDuration: sessionDuration,
+            sessionDuration,
             eventsCount: this.events.length,
-            eventTypes: eventTypes,
+            eventTypes,
             startTime: this.startTime,
             endTime: now
         };
@@ -312,7 +312,7 @@ class Analytics {
     setEnabled(enabled) {
         this.isEnabled = enabled;
         this.track('analytics_toggle', {
-            enabled: enabled,
+            enabled,
             timestamp: Date.now()
         });
     }
@@ -348,5 +348,3 @@ class Analytics {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = Analytics;
 }
-
-

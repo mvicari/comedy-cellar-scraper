@@ -14,8 +14,9 @@ router.get('/health', async (req, res) => {
             return res.status(503).json({ status: 'unhealthy', error: 'Monitoring service not initialized' });
         }
         const health = await monitoringService.getHealthCheck();
-        const statusCode = health.status === 'healthy' ? 200 : 
-                          health.status === 'degraded' ? 207 : 503;
+        const statusCode = health.status === 'healthy'
+            ? 200
+            : health.status === 'degraded' ? 207 : 503;
         res.status(statusCode).json(health);
     } catch (error) {
         logger.error('Error in health check:', error);

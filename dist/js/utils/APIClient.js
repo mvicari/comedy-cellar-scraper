@@ -91,7 +91,7 @@ class APIClient {
     async fetchWithRetry(url, options = {}) {
         const config = { ...this.defaultOptions, ...options };
         const fullUrl = this.baseURL + url;
-        
+
         // Check if request is already in progress
         if (this.requestQueue.has(fullUrl)) {
             return this.requestQueue.get(fullUrl);
@@ -119,7 +119,7 @@ class APIClient {
      */
     async _executeRequest(url, config) {
         let lastError;
-        
+
         for (let attempt = 0; attempt <= config.retries; attempt++) {
             try {
                 // Apply rate limiting
@@ -135,7 +135,7 @@ class APIClient {
                     signal: controller.signal,
                     headers: {
                         'Content-Type': 'application/json',
-                        'Accept': 'application/json',
+                        Accept: 'application/json',
                         ...config.headers
                     }
                 });
@@ -147,15 +147,14 @@ class APIClient {
                 }
 
                 const data = await response.json();
-                
+
                 // Reset rate limit delay on success
                 this.rateLimitDelay = 0;
-                
-                return data;
 
+                return data;
             } catch (error) {
                 lastError = error;
-                
+
                 // Don't retry on certain errors
                 if (this._shouldNotRetry(error, attempt)) {
                     throw error;
@@ -163,9 +162,9 @@ class APIClient {
 
                 // Calculate delay with exponential backoff
                 const delay = this._calculateDelay(attempt, config.retryDelay);
-                
+
                 console.warn(`Request failed (attempt ${attempt + 1}/${config.retries + 1}):`, error.message);
-                
+
                 if (attempt < config.retries) {
                     console.log(`Retrying in ${delay}ms...`);
                     await this.delay(delay);
@@ -298,7 +297,7 @@ class APIClient {
      * Batch requests
      */
     async batch(requests) {
-        const promises = requests.map(({ url, options }) => 
+        const promises = requests.map(({ url, options }) =>
             this.fetchWithRetry(url, options)
         );
 
@@ -327,5 +326,3 @@ class APIClient {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = APIClient;
 }
-
-

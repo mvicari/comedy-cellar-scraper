@@ -245,27 +245,27 @@ class ComprehensiveComedyCellarScraper {
                 if (!match) {
                     // Convert HTML time to comparable 24h time
                     const htmlTime24 = convertTo24Hour(htmlShow.time);
-                    
+
                     for (const apiShow of apiShows) {
                         // Skip if already matched
                         if (apiByTimestamp.get(String(apiShow.timestamp)) === apiShow && usedHtml.has(htmlShow)) continue;
-                        
+
                         // Check venue match (simple check on cityCode/venue code)
                         if (apiShow.venue !== htmlShow.venue) continue;
-                        
+
                         // Check time match (exact string or within 5 mins)
                         if (apiShow.time === htmlShow.time) {
                             match = apiShow;
                             break;
                         }
-                        
+
                         // Fuzzy time check
                         const apiTime24 = convertTo24Hour(apiShow.time);
                         if (htmlTime24 && apiTime24) {
                             // Compare HH:MM
                             const [h1, m1] = htmlTime24.split(':').map(Number);
                             const [h2, m2] = apiTime24.split(':').map(Number);
-                            
+
                             // Handle midnight wrapping if needed, but usually shows are on same "date" logic
                             if (h1 === h2 && Math.abs(m1 - m2) <= 5) {
                                 match = apiShow;
@@ -388,4 +388,3 @@ if (require.main === module) {
 }
 
 module.exports = ComprehensiveComedyCellarScraper;
-
