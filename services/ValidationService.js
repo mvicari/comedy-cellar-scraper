@@ -193,19 +193,23 @@ class ValidationService {
   }
 
   /**
-   * Sanitize HTML/XSS in strings
+   * Sanitize HTML/XSS in strings by HTML entity encoding
+   * Encodes special characters to prevent XSS attacks when data is rendered in HTML context
+   * Safe for use in text nodes and attributes; data is sent to frontend for additional
+   * client-side sanitization with DOMPurify if rendered as HTML
    * @param {string} input - Input string
-   * @returns {string} Sanitized string
+   * @returns {string} Sanitized string with HTML entities
    */
   sanitizeHtml(input) {
     if (typeof input !== 'string') return input;
 
+    // HTML entity encoding - prevents script injection in HTML context
     return input
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#x27;')
-      .replace(/\//g, '&#x2F;');
+      .replace(/</g, '&lt;')      // Less-than
+      .replace(/>/g, '&gt;')      // Greater-than
+      .replace(/"/g, '&quot;')    // Double quote
+      .replace(/'/g, '&#x27;')    // Single quote
+      .replace(/\//g, '&#x2F;');  // Forward slash
   }
 
   /**
