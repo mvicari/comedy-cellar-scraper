@@ -717,12 +717,17 @@ document.addEventListener('DOMContentLoaded', () => {
   [dateSelect, locationSelect].forEach(el => el.addEventListener('change', render));
   searchInput.addEventListener('input', render);
   if (dataSourceSelect) {
-    // When data source changes, update date dropdown and re-render
+    // When data source changes, update date dropdown, calendar, and re-render
     dataSourceSelect.addEventListener('change', () => {
       populateDates(allShows);
       // Clear date selection if current date is not in filtered list
       if (dateSelect.value && !availableDates.includes(dateSelect.value)) {
         dateSelect.value = '';
+      }
+      // Update calendar if it's visible
+      if (!calendarPopup.classList.contains('hidden')) {
+        updateAvailableShowDates();
+        buildCalendar(currentCalendarMonth, currentCalendarYear);
       }
       render();
     });
@@ -946,14 +951,6 @@ document.addEventListener('DOMContentLoaded', () => {
     calendarBackdrop.addEventListener('click', () => {
       calendarPopup.classList.add('hidden');
       calendarBackdrop.classList.add('hidden');
-    });
-
-    // Rebuild calendar when data source changes
-    dataSourceSelect.addEventListener('change', () => {
-      if (!calendarPopup.classList.contains('hidden')) {
-        updateAvailableShowDates();
-        buildCalendar(currentCalendarMonth, currentCalendarYear);
-      }
     });
   }
 
