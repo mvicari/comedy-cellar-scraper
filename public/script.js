@@ -1108,5 +1108,23 @@ document.addEventListener('DOMContentLoaded', () => {
       }).catch(() => {});
     } catch {}
   }
+
+  // Scroll-to-top button functionality
+  const scrollToTopBtn = document.getElementById('scroll-to-top');
+  if (scrollToTopBtn) {
+    // Show/hide button on scroll
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 300) {
+        scrollToTopBtn.classList.remove('hidden');
+      } else {
+        scrollToTopBtn.classList.add('hidden');
+      }
+    }, { passive: true });
+
+    // Scroll to top on button click
+    scrollToTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 });
 
