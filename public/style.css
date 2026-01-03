@@ -146,27 +146,18 @@ header, .header-inner { overflow-x: visible; }
 
 /* Enhanced Header Styles */
 .header {
-    background: linear-gradient(135deg,
-        var(--primary-color) 0%,
-        rgba(112,86,151,0.05) 60%,
-        rgba(201,208,217,0.2) 100%
-    );
+    background: var(--primary-color); /* Fully opaque background to prevent content showing through */
     border-bottom: 1px solid var(--border-color);
     position: sticky;
     top: 0;
     z-index: 200;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Removed backdrop-filter as it's not needed with opaque background */
 }
 
 .header.scrolled {
     padding: 0.5rem 0;
-    background: linear-gradient(135deg,
-        var(--primary-color) 0%,
-        rgba(112,86,151,0.06) 50%,
-        rgba(201,208,217,0.15) 100%
-    );
+    background: var(--primary-color); /* Fully opaque to prevent content showing through */
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
 }
 
@@ -2856,27 +2847,18 @@ header, .header-inner { overflow-x: visible; }
 
 /* Enhanced Header Styles */
 .header {
-    background: linear-gradient(135deg,
-        var(--primary-color) 0%,
-        rgba(112,86,151,0.05) 60%,
-        rgba(201,208,217,0.2) 100%
-    );
+    background: var(--primary-color); /* Fully opaque background to prevent content showing through */
     border-bottom: 1px solid var(--border-color);
     position: sticky;
     top: 0;
     z-index: 200;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Removed backdrop-filter as it's not needed with opaque background */
 }
 
 .header.scrolled {
     padding: 0.5rem 0;
-    background: linear-gradient(135deg,
-        var(--primary-color) 0%,
-        rgba(112,86,151,0.06) 50%,
-        rgba(201,208,217,0.15) 100%
-    );
+    background: var(--primary-color); /* Fully opaque to prevent content showing through */
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
 }
 
