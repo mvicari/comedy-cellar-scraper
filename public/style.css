@@ -1636,7 +1636,10 @@ li.show.flash-highlight {
     border-radius: 9999px; /* true pill */
     display: inline-flex;
     align-items: center;
-    line-height: 1.15; /* reduce baseline clipping on some engines */
+    justify-content: center;
+    height: 2rem; /* consistent height across all badges */
+    min-height: 2rem;
+    line-height: 1; /* prevent line-height from affecting height */
     font-size: 0.85rem;
     font-weight: 600;
     border: none; /* avoid outer border being visually clipped */
@@ -1644,6 +1647,9 @@ li.show.flash-highlight {
     box-sizing: border-box;
     background-clip: padding-box;
     transition: var(--transition);
+    white-space: nowrap; /* prevent text wrapping */
+    overflow: hidden; /* hide overflow if text is too long */
+    text-overflow: ellipsis; /* add ellipsis if text is truncated */
 }
 
 .comedian:hover {
@@ -4335,7 +4341,10 @@ li.show.flash-highlight {
     border-radius: 9999px; /* true pill */
     display: inline-flex;
     align-items: center;
-    line-height: 1.15; /* reduce baseline clipping on some engines */
+    justify-content: center;
+    height: 2rem; /* consistent height across all badges */
+    min-height: 2rem;
+    line-height: 1; /* prevent line-height from affecting height */
     font-size: 0.85rem;
     font-weight: 600;
     border: none; /* avoid outer border being visually clipped */
@@ -4343,6 +4352,9 @@ li.show.flash-highlight {
     box-sizing: border-box;
     background-clip: padding-box;
     transition: var(--transition);
+    white-space: nowrap; /* prevent text wrapping */
+    overflow: hidden; /* hide overflow if text is too long */
+    text-overflow: ellipsis; /* add ellipsis if text is truncated */
 }
 
 .comedian:hover {
