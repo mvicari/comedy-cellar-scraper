@@ -4,27 +4,44 @@
  */
 const express = require('express');
 const router = express.Router();
+const logger = require('../utils/logger').child('ApiRoutes');
+const ValidationService = require('../services/ValidationService');
 
-// Store reference to lineup service
+// Store references to services
 let lineupService = null;
+let validationService = null;
 
 /**
- * Initialize lineup service
+ * Initialize services
  * @param {LineupService} service
  */
 function initializeLineupService(service) {
     lineupService = service;
+    validationService = new ValidationService();
 }
 
 /**
  * GET /api/lineup
  * Get comedy lineup with optional filtering
+ * Query parameters: date (YYYY-MM-DD), location (string)
  */
 router.get('/lineup', async (req, res) => {
     try {
-        const { date, location } = req.query;
+        // Validate query parameters
+        const validationResult = validationService.validate('lineupQuery', req.query);
+        if (!validationResult.isValid) {
+            logger.warn('Invalid lineup query parameters:', validationResult.details);
+            return res.status(400).json({
+                error: 'Invalid query parameters',
+                message: validationResult.error,
+                details: validationResult.details
+            });
+        }
+
+        const { date, location } = validationResult.data;
 
         if (!lineupService) {
+            logger.error('Lineup service not available');
             return res.status(503).json({
                 error: 'Lineup service not available',
                 message: 'Please try again in a few moments'
@@ -33,14 +50,16 @@ router.get('/lineup', async (req, res) => {
 
         // Get lineup with filters
         const lineupData = await lineupService.getLineup({ date, location });
-        
+
         if (!lineupData) {
-             return res.status(503).json({
+            logger.warn('Lineup data not available');
+            return res.status(503).json({
                 error: 'Lineup data not available',
                 message: 'Please try again in a few moments'
             });
         }
 
+        logger.debug(`Lineup fetched with filters: date=${date || 'none'}, location=${location || 'all'}`);
         res.json({
             shows: lineupData.shows,
             totalShows: lineupData.totalShows,
@@ -51,7 +70,7 @@ router.get('/lineup', async (req, res) => {
             }
         });
     } catch (error) {
-        console.error('Error fetching lineup:', error);
+        logger.error('Error fetching lineup:', error);
         res.status(500).json({
             error: 'Failed to fetch lineup',
             message: error.message
@@ -74,7 +93,7 @@ router.get('/locations', async (req, res) => {
         const locations = lineupService.getLocations();
         res.json(locations);
     } catch (error) {
-        console.error('Error fetching locations:', error);
+        logger.error('Error fetching locations:', error);
         res.status(500).json({
             error: 'Failed to fetch locations',
             message: error.message
@@ -89,6 +108,7 @@ router.get('/locations', async (req, res) => {
 router.get('/stats', async (req, res) => {
     try {
         if (!lineupService) {
+            logger.error('Lineup service not available for stats endpoint');
             return res.status(503).json({
                 error: 'Lineup service not available'
             });
@@ -97,7 +117,7 @@ router.get('/stats', async (req, res) => {
         const stats = lineupService.getStats();
         res.json(stats);
     } catch (error) {
-        console.error('Error fetching stats:', error);
+        logger.error('Error fetching stats:', error);
         res.status(500).json({
             error: 'Failed to fetch statistics',
             message: error.message
@@ -112,12 +132,13 @@ router.get('/stats', async (req, res) => {
 router.post('/refresh', async (req, res) => {
     try {
         if (!lineupService) {
+            logger.error('Lineup service not available for refresh endpoint');
             return res.status(503).json({
                 error: 'Lineup service not available'
             });
         }
 
-        console.log('Manual data refresh triggered via API');
+        logger.info('Manual data refresh triggered via API');
         await lineupService.refreshLineup();
 
         res.json({
@@ -126,7 +147,7 @@ router.post('/refresh', async (req, res) => {
             lastUpdated: lineupService.state.lastUpdated
         });
     } catch (error) {
-        console.error('Error during manual refresh:', error);
+        logger.error('Error during manual refresh:', error);
         res.status(500).json({
             error: 'Failed to refresh data',
             message: error.message
