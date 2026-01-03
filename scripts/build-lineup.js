@@ -4,6 +4,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const ComedyCellarAPIClient = require('../lib/ComedyCellarAPIClient');
 
 const apiClient = new ComedyCellarAPIClient();
@@ -64,12 +65,22 @@ async function enrichShowsWithAPI(shows) {
         const data = await scraper.scrapeAllUpcomingShows(daysAhead);
         if (!data || !Array.isArray(data.shows)) throw new Error('No data from scraper');
         await enrichShowsWithAPI(data.shows);
-        fs.writeFileSync(outFile, JSON.stringify({
+        const jsonContent = JSON.stringify({
             shows: data.shows,
             totalShows: data.totalShows || data.shows.length,
             lastUpdated: data.lastUpdated || new Date().toISOString()
-        }, null, 2));
+        }, null, 2);
+        
+        // Write regular JSON file
+        fs.writeFileSync(outFile, jsonContent);
         console.log(`Wrote ${outFile} with ${data.shows.length} shows`);
+        
+        // Write gzipped version for smaller file size
+        const gzFile = outFile + '.gz';
+        const gzipped = zlib.gzipSync(jsonContent, { level: 9 });
+        fs.writeFileSync(gzFile, gzipped);
+        const savings = Math.round((1 - gzipped.length / jsonContent.length) * 100);
+        console.log(`Wrote ${gzFile} (${savings}% smaller)`);
     } catch (err) {
         console.error('Failed to build lineup:', err.message);
         // If a prior lineup exists, keep it to avoid publishing empty data

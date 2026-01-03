@@ -21,9 +21,11 @@ const sqlite = new Database(DB_PATH)
 // Enable WAL mode for better concurrent performance
 sqlite.pragma('journal_mode = WAL')
 sqlite.pragma('synchronous = NORMAL')
-sqlite.pragma('cache_size = 1000000')
+sqlite.pragma('cache_size = 10000') // ~40MB cache (10000 * 4KB page size)
 sqlite.pragma('foreign_keys = ON')
 sqlite.pragma('temp_store = MEMORY')
+sqlite.pragma('mmap_size = 30000000000') // Enable memory-mapped I/O
+sqlite.pragma('page_size = 4096') // Standard page size
 
 // Create Drizzle instance
 const db = drizzle(sqlite, { schema })

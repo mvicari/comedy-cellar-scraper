@@ -142,6 +142,16 @@ app.use((req, res, next) => {
 // Monitoring middleware for request tracking
 app.use(monitoringService.middleware());
 
+// Simple health check endpoint for DigitalOcean (no rate limiting)
+app.get('/health', (req, res) => {
+    res.json({
+        status: 'healthy',
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString(),
+        service: 'comedy-cellar-scraper'
+    });
+});
+
 // Mount API Routes
 app.use('/api', apiLimiter, apiRoutes.router); // General API routes (lineup, locations, stats, refresh)
 app.use('/api', apiLimiter, monitoringRoutes.router); // Monitoring routes (health, metrics, performance)

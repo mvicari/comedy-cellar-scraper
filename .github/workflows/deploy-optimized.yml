@@ -1,0 +1,147 @@
+name: Deploy & Test
+
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    # Update static data every 2 hours
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  # Step 1: Run tests first (fast fail)
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run tests
+        run: npm test
+      
+      - name: Run linter
+        run: npm run lint
+
+  # Step 2: Build and deploy to GitHub Pages
+  deploy-pages:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build static lineup JSON
+        run: node scripts/build-lineup.js
+      
+      - name: Detect changes vs live
+        id: diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIVE_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/lineup.json"
+          echo "Comparing public/lineup.json to $LIVE_URL"
+          CHANGED="true"
+          if curl -fsSL "$LIVE_URL" -o /tmp/live.json 2>/dev/null; then
+            if cmp -s /tmp/live.json public/lineup.json; then
+              CHANGED="false"
+              echo "✅ No changes detected, skipping deployment"
+            else
+              echo "📦 Changes detected, proceeding with deployment"
+            fi
+          else
+            echo "🆕 First deployment or live data unavailable"
+          fi
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+      
+      - name: Inject asset version (cache busting)
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="${{ github.sha }}"
+          for f in public/index.html public/index_full.html; do
+            if [[ -f "$f" ]]; then
+              sed -E -i "s|(href=\"styles\\.css)(\\?v=[^\"]*)?(\")|\1?v=$V\3|g" "$f"
+              sed -E -i "s|(src=\"js/app-minimal\\.js)(\\?v=[^\"]*)?(\")|\1?v=$V\3|g" "$f"
+              sed -E -i "s|(href=\"manifest\\.json)(\\?v=[^\"]*)?(\")|\1?v=$V\3|g" "$f"
+            fi
+          done
+      
+      - name: Setup Pages
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
+        uses: actions/configure-pages@v5
+      
+      - name: Upload artifact
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      
+      - name: Deploy to GitHub Pages
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Step 3: Verify DigitalOcean deployment (monitoring only)
+  verify-digitalocean:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    steps:
+      - name: Wait for DigitalOcean deployment
+        run: sleep 180  # Wait 3 minutes for DO auto-deploy
+      
+      - name: Health check
+        run: |
+          echo "🏥 Checking DigitalOcean deployment health..."
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://ccscraper.littlebrain.one/api/lineup)
+          if [ "$STATUS" -eq 200 ]; then
+            echo "✅ DigitalOcean app is healthy (HTTP $STATUS)"
+          else
+            echo "⚠️  Warning: DigitalOcean app returned HTTP $STATUS"
+            exit 1
+          fi
+      
+      - name: Validate API response
+        run: |
+          echo "🔍 Validating API response structure..."
+          RESPONSE=$(curl -s https://ccscraper.littlebrain.one/api/lineup)
+          if echo "$RESPONSE" | jq -e '.shows' > /dev/null 2>&1; then
+            SHOW_COUNT=$(echo "$RESPONSE" | jq '.shows | length')
+            echo "✅ API returned valid JSON with $SHOW_COUNT shows"
+          else
+            echo "❌ API response is invalid or missing 'shows' field"
+            exit 1
+          fi

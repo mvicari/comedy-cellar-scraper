@@ -1,5 +1,5 @@
 const { sql } = require('drizzle-orm')
-const { sqliteTable, text, integer, real, blob } = require('drizzle-orm/sqlite-core')
+const { sqliteTable, text, integer, real, blob, index } = require('drizzle-orm/sqlite-core')
 
 // Shows table - stores comedy show information
 const shows = sqliteTable('shows', {
@@ -34,7 +34,12 @@ const shows = sqliteTable('shows', {
   lastUpdated: text('last_updated').default(sql`(datetime('now'))`),
   createdAt: text('created_at').default(sql`(datetime('now'))`),
   updatedAt: text('updated_at').default(sql`(datetime('now'))`),
-})
+}, (table) => ({
+  dateIdx: index('idx_shows_date').on(table.date),
+  locationIdx: index('idx_shows_location').on(table.location),
+  cityCodeIdx: index('idx_shows_city_code').on(table.cityCode),
+  venueIdx: index('idx_shows_venue').on(table.venue)
+}))
 
 // Comedians table - stores comedian information
 const comedians = sqliteTable('comedians', {
@@ -49,7 +54,10 @@ const comedians = sqliteTable('comedians', {
   lastSeen: text('last_seen'),
   createdAt: text('created_at').default(sql`(datetime('now'))`),
   updatedAt: text('updated_at').default(sql`(datetime('now'))`),
-})
+}, (table) => ({
+  nameIdx: index('idx_comedians_name').on(table.name),
+  popularityIdx: index('idx_comedians_popularity').on(table.popularity)
+}))
 
 // Show-Comedian relationship table (many-to-many)
 const showComedians = sqliteTable('show_comedians', {
@@ -59,7 +67,10 @@ const showComedians = sqliteTable('show_comedians', {
   order: integer('order').default(0), // Order in the lineup
   isHeadliner: integer('is_headliner', { mode: 'boolean' }).default(false),
   createdAt: text('created_at').default(sql`(datetime('now'))`),
-})
+}, (table) => ({
+  showIdIdx: index('idx_show_comedians_show_id').on(table.showId),
+  comedianIdIdx: index('idx_show_comedians_comedian_id').on(table.comedianId)
+}))
 
 // Venues table - stores venue information
 const venues = sqliteTable('venues', {
@@ -102,7 +113,9 @@ const cache = sqliteTable('cache', {
   metadata: text('metadata'), // JSON string for additional cache metadata
   createdAt: text('created_at').default(sql`(datetime('now'))`),
   updatedAt: text('updated_at').default(sql`(datetime('now'))`),
-})
+}, (table) => ({
+  expiresAtIdx: index('idx_cache_expires_at').on(table.expiresAt)
+}))
 
 // System settings table - stores application configuration
 const settings = sqliteTable('settings', {
