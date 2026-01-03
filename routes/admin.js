@@ -7,10 +7,40 @@ let cacheService = null;
 let databaseService = null;
 let lineupService = null;
 
+/**
+ * Authentication middleware for admin routes
+ * Checks for X-Admin-API-Key header or ?apiKey query parameter
+ */
+const authenticateAdmin = (req, res, next) => {
+    const apiKey = req.headers['x-admin-api-key'] || req.query.apiKey;
+    const expectedKey = process.env.ADMIN_API_KEY;
+
+    // If no key is configured in environment, allow access but log warning
+    if (!expectedKey) {
+        logger.warn('ADMIN_API_KEY not configured in environment - admin routes are OPEN');
+        return next();
+    }
+
+    // Check if key matches
+    if (!apiKey || apiKey !== expectedKey) {
+        logger.warn(`Unauthorized admin access attempt with key: ${apiKey ? apiKey.substring(0, 4) + '...' : 'none'}`);
+        return res.status(401).json({
+            error: 'Unauthorized',
+            message: 'Invalid or missing ADMIN_API_KEY'
+        });
+    }
+
+    logger.debug('Admin request authorized');
+    next();
+};
+
 function initializeAdminRoutes(services) {
     cacheService = services.cacheService;
     databaseService = services.databaseService;
     lineupService = services.lineupService;
+
+    // Apply authentication middleware to all admin routes
+    router.use(authenticateAdmin);
 }
 
 router.get('/db-stats', async (req, res) => {

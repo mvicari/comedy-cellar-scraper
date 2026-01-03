@@ -88,7 +88,26 @@ app.use(helmet({
     }
 }));
 app.use(compression());
-app.use(cors());
+
+// Configure CORS with restricted origins
+const corsOptions = {
+    origin: (origin, callback) => {
+        // Allow requests with no origin (like mobile apps, curl requests)
+        if (!origin) return callback(null, true);
+
+        if (config.cors.allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            logger.warn(`CORS request from unauthorized origin: ${origin}`);
+            callback(new Error('CORS policy: Origin not allowed'));
+        }
+    },
+    credentials: config.cors.credentials,
+    methods: config.cors.methods,
+    allowedHeaders: config.cors.allowedHeaders
+};
+
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '10mb' }));
 
 // Normalize Permissions-Policy
@@ -135,7 +154,30 @@ app.get('/', (req, res) => {
 });
 
 // Admin dashboard
-app.get('/admin', (req, res) => {
+// Middleware to protect admin page
+const adminPageAuth = (req, res, next) => {
+    const apiKey = req.headers['x-admin-api-key'] || req.query.apiKey;
+    const expectedKey = process.env.ADMIN_API_KEY;
+
+    // If no key configured, allow access but log warning
+    if (!expectedKey) {
+        logger.warn('ADMIN_API_KEY not configured - /admin page is OPEN');
+        return next();
+    }
+
+    // Check if key matches
+    if (!apiKey || apiKey !== expectedKey) {
+        logger.warn('Unauthorized admin page access attempt');
+        return res.status(401).json({
+            error: 'Unauthorized',
+            message: 'Set X-Admin-API-Key header or add ?apiKey=your_key to access admin dashboard'
+        });
+    }
+
+    next();
+};
+
+app.get('/admin', adminPageAuth, (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 

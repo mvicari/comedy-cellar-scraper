@@ -41,6 +41,17 @@ module.exports = {
         windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 900000, // 15 minutes
         maxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100
     },
+    cors: {
+        // Allowed origins for CORS requests
+        // In development, allow localhost; in production, restrict to specific domains
+        allowedOrigins: (process.env.CORS_ALLOWED_ORIGINS || '').split(',').filter(Boolean) ||
+            (process.env.NODE_ENV === 'production'
+                ? []
+                : ['http://localhost:3000', 'http://localhost:8080', 'http://127.0.0.1:3000']),
+        credentials: true,
+        methods: ['GET', 'POST', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'X-Admin-API-Key']
+    },
     cron: {
         dataRefresh: process.env.CRON_DATA_REFRESH || '*/5 * * * *', // Every 5 minutes
         cacheCleanup: process.env.CRON_CACHE_CLEANUP || '0 0 * * *' // Every midnight
