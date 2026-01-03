@@ -1,18 +1,30 @@
 const { db } = require('../db/config')
-const { 
-  shows, 
-  comedians, 
-  showComedians, 
-  venues, 
-  analytics, 
-  cache, 
-  settings 
+const {
+  shows,
+  comedians,
+  showComedians,
+  venues,
+  analytics,
+  cache,
+  settings
 } = require('../db/schema')
 const { eq, and, gte, lte, like, desc, asc, sql } = require('drizzle-orm')
+const logger = require('../utils/logger').child('DatabaseService')
 
 class DatabaseService {
   constructor(databaseInstance) {
     this.db = databaseInstance || db
+  }
+
+  /**
+   * Escape special characters in LIKE pattern to prevent LIKE injection
+   * @param {string} value - Search value
+   * @returns {string} Escaped search value
+   */
+  escapeLikePattern(value) {
+    if (typeof value !== 'string') return value
+    // Escape SQL LIKE special characters: % and _
+    return value.replace(/[%_]/g, (char) => `\\${char}`)
   }
 
   // Show operations
@@ -42,7 +54,7 @@ class DatabaseService {
 
       return result[0]
     } catch (error) {
-      console.error('Error saving show:', error)
+      logger.error('Error saving show:', error)
       throw error
     }
   }
@@ -81,7 +93,7 @@ class DatabaseService {
         return results
       })
     } catch (error) {
-      console.error('Error saving shows:', error)
+      logger.error('Error saving shows:', error)
       throw error
     }
   }
@@ -123,7 +135,7 @@ class DatabaseService {
 
       return await query
     } catch (error) {
-      console.error('Error getting shows:', error)
+      logger.error('Error getting shows:', error)
       throw error
     }
   }
@@ -138,7 +150,7 @@ class DatabaseService {
 
       return result[0] || null
     } catch (error) {
-      console.error('Error getting show by ID:', error)
+      logger.error('Error getting show by ID:', error)
       throw error
     }
   }
@@ -163,7 +175,7 @@ class DatabaseService {
 
       return result[0]
     } catch (error) {
-      console.error('Error saving comedian:', error)
+      logger.error('Error saving comedian:', error)
       throw error
     }
   }
@@ -171,14 +183,17 @@ class DatabaseService {
   async getComedians(search = '') {
     try {
       let query = this.db.select().from(comedians)
-      
+
       if (search) {
-        query = query.where(like(comedians.name, `%${search}%`))
+        // Escape LIKE special characters to prevent LIKE injection
+        // Drizzle uses parameterized queries for all operations
+        const escapedSearch = this.escapeLikePattern(search)
+        query = query.where(like(comedians.name, `%${escapedSearch}%`))
       }
-      
+
       return await query.orderBy(desc(comedians.popularity), asc(comedians.name))
     } catch (error) {
-      console.error('Error getting comedians:', error)
+      logger.error('Error getting comedians:', error)
       throw error
     }
   }
@@ -199,7 +214,7 @@ class DatabaseService {
 
       return result[0]
     } catch (error) {
-      console.error('Error linking show-comedian:', error)
+      logger.error('Error linking show-comedian:', error)
       throw error
     }
   }
@@ -235,7 +250,7 @@ class DatabaseService {
         comedians: showComediansList
       }
     } catch (error) {
-      console.error('Error getting show with comedians:', error)
+      logger.error('Error getting show with comedians:', error)
       throw error
     }
   }
@@ -260,7 +275,7 @@ class DatabaseService {
 
       return result[0]
     } catch (error) {
-      console.error('Error saving venue:', error)
+      logger.error('Error saving venue:', error)
       throw error
     }
   }
@@ -273,7 +288,7 @@ class DatabaseService {
         .where(eq(venues.isActive, true))
         .orderBy(asc(venues.name))
     } catch (error) {
-      console.error('Error getting venues:', error)
+      logger.error('Error getting venues:', error)
       throw error
     }
   }
@@ -288,7 +303,7 @@ class DatabaseService {
 
       return result[0]
     } catch (error) {
-      console.error('Error saving analytics:', error)
+      logger.error('Error saving analytics:', error)
       throw error
     }
   }
@@ -326,7 +341,7 @@ class DatabaseService {
 
       return await query
     } catch (error) {
-      console.error('Error getting analytics:', error)
+      logger.error('Error getting analytics:', error)
       throw error
     }
   }
@@ -360,7 +375,7 @@ class DatabaseService {
 
       return result[0]
     } catch (error) {
-      console.error('Error setting cache:', error)
+      logger.error('Error setting cache:', error)
       throw error
     }
   }
@@ -392,7 +407,7 @@ class DatabaseService {
         metadata: cacheEntry.metadata ? JSON.parse(cacheEntry.metadata) : null
       }
     } catch (error) {
-      console.error('Error getting cache:', error)
+      logger.error('Error getting cache:', error)
       return null
     }
   }
@@ -403,7 +418,7 @@ class DatabaseService {
         .delete(cache)
         .where(eq(cache.key, key))
     } catch (error) {
-      console.error('Error deleting cache:', error)
+      logger.error('Error deleting cache:', error)
     }
   }
 
@@ -415,7 +430,7 @@ class DatabaseService {
 
       return result.changes || 0
     } catch (error) {
-      console.error('Error clearing expired cache:', error)
+      logger.error('Error clearing expired cache:', error)
       return 0
     }
   }
@@ -447,7 +462,7 @@ class DatabaseService {
 
       return result[0]
     } catch (error) {
-      console.error('Error setting setting:', error)
+      logger.error('Error setting setting:', error)
       throw error
     }
   }
@@ -486,7 +501,7 @@ class DatabaseService {
         value
       }
     } catch (error) {
-      console.error('Error getting setting:', error)
+      logger.error('Error getting setting:', error)
       return null
     }
   }
@@ -524,7 +539,7 @@ class DatabaseService {
         analytics: analyticsCount.count
       }
     } catch (error) {
-      console.error('Error getting stats:', error)
+      logger.error('Error getting stats:', error)
       return { shows: 0, comedians: 0, venues: 0, analytics: 0 }
     }
   }
