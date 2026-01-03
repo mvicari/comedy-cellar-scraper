@@ -22,11 +22,17 @@ try {
     };
 }
 
+// Helper to fix common URL typos
+function fixWebsiteUrl(url) {
+    if (!url) return null;
+    return url.replace(/instegram\.com/i, 'instagram.com');
+}
+
 function extractWebsite($element) {
     const $link = $element.find('a').first();
     if ($link.length > 0) {
         const href = $link.attr('href');
-        if (href && isWebsiteLink(href)) return href;
+        if (href && isWebsiteLink(href)) return fixWebsiteUrl(href);
     }
     return null;
 }
@@ -90,7 +96,7 @@ function extractTextBio($content, comedianName) {
     afterName = afterName.split('.')[0];
     if (afterName && afterName.length > 10) {
         bioData.bio = cleanBioText(afterName, comedianName);
-        bioData.website = extractWebsiteFromText(afterName);
+        bioData.website = fixWebsiteUrl(extractWebsiteFromText(afterName));
         bioData.socialMedia = extractSocialMediaFromText(afterName);
         bioData.credits = extractCredits(afterName);
         bioData.tags = extractTags(afterName);
@@ -105,7 +111,7 @@ function extractHtmlBio($, $content, comedianName) {
         const $link = $(link);
         const href = $link.attr('href');
         if (href && href !== '#' && href !== 'http://') {
-            if (isWebsiteLink(href)) bioData.website = href;
+            if (isWebsiteLink(href)) bioData.website = fixWebsiteUrl(href);
             else if (isSocialMediaLink(href)) {
                 bioData.socialMedia.push({
                     platform: getSocialPlatform(href),
@@ -143,7 +149,7 @@ function extractBasicBio($content, comedianName) {
     const $link = $content.find('a').first();
     if ($link.length > 0) {
         const href = $link.attr('href');
-        if (href && isWebsiteLink(href)) bioData.website = href;
+        if (href && isWebsiteLink(href)) bioData.website = fixWebsiteUrl(href);
     }
     return bioData;
 }
