@@ -7,6 +7,7 @@
 
 /* Ensure hidden elements never display due to conflicting rules */
 [hidden] { display: none !important; }
+.hidden { display: none !important; }
 
 :root {
     /* Layout dimensions for fixed header/footer */
@@ -85,6 +86,95 @@ html { max-width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
 
 .header-inner .header-controls {
     position: relative;
+}
+
+/* Calendar Popup */
+.calendar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 998;
+}
+
+.calendar-popup {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 8px;
+    background: var(--card-bg, #fff);
+    border: 1px solid var(--border, #e0e0e0);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+    padding: 16px;
+    z-index: 999;
+    min-width: 280px;
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.calendar-header button {
+    background: transparent;
+    border: 1px solid var(--border, #e0e0e0);
+    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--fg, #333);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.calendar-header button:hover {
+    background: var(--hover-bg, #f0f0f0);
+}
+
+.calendar-month-year {
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.calendar-day {
+    padding: 8px;
+    text-align: center;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.calendar-day:hover:not(.disabled):not(.empty) {
+    background: var(--hover-bg, #f0f0f0);
+}
+
+.calendar-day.selected {
+    background: var(--accent, #5c4580);
+    color: #fff;
+}
+
+.calendar-day.today {
+    border: 2px solid var(--accent, #5c4580);
+}
+
+.calendar-day.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.calendar-day.empty {
+    visibility: hidden;
 }
 
 /* Ensure the page header stays above the schedule and visible */
