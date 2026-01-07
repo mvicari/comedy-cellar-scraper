@@ -104,6 +104,18 @@ body.dark-mode header {
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
 }
 
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+body::-webkit-scrollbar {
+    display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+body {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+}
+
 /* Make header layout resilient in very narrow/zoomed viewports */
 .header-inner {
     display: flex;
@@ -141,6 +153,7 @@ body.dark-mode header {
     display: flex;
     gap: 0.5rem;
     align-items: center;
+    flex-wrap: nowrap; /* Prevent icons from wrapping separately */
 }
 
 /* Modern Input & Select Styles */
@@ -210,6 +223,7 @@ body.dark-mode #filter-search {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0; /* Prevent buttons from shrinking */
 }
 
 .header-controls button:hover {
@@ -241,6 +255,7 @@ body.dark-mode #filter-search {
     display: flex;
     align-items: center;
     gap: 0.25rem;
+    flex-shrink: 0; /* Prevent date picker form shrinking */
 }
 
 /* Responsive adjustments */
@@ -248,31 +263,44 @@ body.dark-mode #filter-search {
     .header-inner {
         flex-direction: column;
         align-items: stretch;
-        gap: 0.75rem;
+        gap: 0.5rem; /* Reduced gap */
+        padding: 0.5rem 1rem;
     }
     
     .header-inner h1 {
         text-align: center;
         font-size: 1.25rem;
+        margin-bottom: 0.25rem;
     }
 
     .header-inner .header-controls {
         flex-direction: column;
         width: 100%;
+        gap: 0.5rem;
     }
 
     .header-inner .header-controls .row {
         width: 100%;
-        justify-content: center; /* Center buttons on mobile */
-        flex-wrap: wrap;
+        justify-content: space-between; /* Space out elements evenly */
+        flex-wrap: nowrap; /* Force single row for top controls */
+        gap: 0.5rem;
     }
 
     #filter-search {
         width: 100%; /* Full width search on mobile */
     }
     
-    .header-controls select {
-        flex: 1; /* Allow selects to grow */
+    /* Standardize filter widths on mobile */
+    .header-controls select, 
+    .date-filter-wrapper {
+        flex: 1; /* Equal growth */
+        width: 100%;
+        min-width: 0; /* Allow shrinking if needed */
+    }
+
+    /* Fix stacked icons by ensuring the row they are in has space */
+    #theme-toggle, #favorites-btn {
+        margin-left: 0;
     }
 }
 
