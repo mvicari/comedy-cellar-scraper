@@ -6509,3 +6509,108 @@ main {
   position: relative;
   overflow: visible;
 }
+
+/* ============================================
+   Dark Mode Readability Fixes
+   ============================================ */
+
+/* Fix show card titles (inputs) - was white text on white bg */
+body.dark-mode .show-title {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+}
+
+/* Fix show notes - was blue text on light blue bg */
+body.dark-mode .show-note,
+body.dark-mode .show-note.important {
+    background-color: rgba(60, 100, 255, 0.15) !important;
+    border-color: rgba(60, 100, 255, 0.25) !important;
+    color: #e0e7ff !important;
+}
+
+/* Fix header inputs and selects - was low contrast */
+body.dark-mode .header-controls input,
+body.dark-mode .header-controls select,
+body.dark-mode #filter-search {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+    color: #ffffff !important;
+}
+
+body.dark-mode .header-controls input::placeholder,
+body.dark-mode #filter-search::placeholder {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Fix date filter wrapper */
+body.dark-mode .date-filter-wrapper {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+body.dark-mode .date-filter-wrapper select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23ffffff' d='M2 4l4 4 4-4'/%3E%3C/svg%3E") !important;
+}
+
+/* Fix price tags - was dark text on light bg, needed better integration */
+body.dark-mode .price {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+}
+
+/* Fix header buttons */
+body.dark-mode .tonight-btn,
+body.dark-mode .favorites-btn,
+body.dark-mode .theme-toggle,
+body.dark-mode #calendar-toggle {
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #e4e4e7;
+}
+
+body.dark-mode .tonight-btn:hover,
+body.dark-mode .favorites-btn:hover,
+body.dark-mode .theme-toggle:hover,
+body.dark-mode #calendar-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.4);
+    color: #ffffff;
+}
+
+/* Ensure active states remain visible */
+body.dark-mode .tonight-btn.active,
+body.dark-mode .favorites-btn.active {
+    background-color: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+}
+
+/* Fix calendar popup in dark mode */
+body.dark-mode .calendar-popup {
+    background-color: #1e1e2e !important;
+    border-color: #2e2e41 !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .calendar-month-year {
+    color: #ffffff !important;
+}
+
+body.dark-mode .calendar-header button {
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+body.dark-mode .calendar-header button:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+body.dark-mode .calendar-day:not(.disabled):not(.empty):hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+body.dark-mode .calendar-day.selected {
+    background-color: var(--accent) !important;
+    color: #ffffff !important;
+}
