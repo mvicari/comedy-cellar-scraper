@@ -184,23 +184,30 @@ document.addEventListener('DOMContentLoaded', () => {
   const footerEl = document.querySelector('footer');
   
   const updateLayoutSpacing = () => {
-    try {
-      if (headerEl) {
-        const hHeight = headerEl.getBoundingClientRect().height;
-        document.documentElement.style.setProperty('--header-height-dynamic', `${hHeight}px`);
-        document.documentElement.style.scrollPaddingTop = `${hHeight + 20}px`;
-      }
-      if (footerEl) {
-        const fHeight = footerEl.getBoundingClientRect().height;
-        document.documentElement.style.setProperty('--footer-height-dynamic', `${fHeight}px`);
-        if (mainEl) mainEl.style.paddingBottom = `${fHeight + 20}px`;
-      }
-    } catch (_) {}
+    // Use requestAnimationFrame to ensure we measure AFTER layout reflow
+    requestAnimationFrame(() => {
+      try {
+        if (headerEl) {
+          const hHeight = headerEl.offsetHeight; // offsetHeight is more stable than getBoundingClientRect for simple height
+          document.documentElement.style.setProperty('--header-height-dynamic', `${hHeight}px`);
+          document.documentElement.style.scrollPaddingTop = `${hHeight + 24}px`;
+        }
+        if (footerEl) {
+          const fHeight = footerEl.offsetHeight;
+          document.documentElement.style.setProperty('--footer-height-dynamic', `${fHeight}px`);
+          if (mainEl) mainEl.style.paddingBottom = `${fHeight + 24}px`;
+        }
+      } catch (_) {}
+    });
   };
 
   if (headerEl || footerEl) {
     updateLayoutSpacing();
-    const ro = new ResizeObserver(updateLayoutSpacing);
+    const ro = new ResizeObserver(() => {
+      updateLayoutSpacing();
+      // Double check after a small delay to handle slow reflows/wrapping
+      setTimeout(updateLayoutSpacing, 100);
+    });
     if (headerEl) ro.observe(headerEl);
     if (footerEl) ro.observe(footerEl);
     

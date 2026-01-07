@@ -7012,3 +7012,69 @@ main {
     .tonight-btn { grid-column: span 2; }
     #favorites-btn, #theme-toggle { grid-column: span 1; }
 }
+
+/* ============================================
+   REFINED INTELLIGENT LAYOUT
+   ============================================ */
+
+/* 1. Ensure header is truly flexible and never clips */
+header {
+    height: auto !important;
+    min-height: min-content !important;
+    padding-bottom: 12px !important; /* Add some internal breathing room at the bottom */
+}
+
+/* 2. Fix Dropdown Squishing: give them more space and better text handling */
+.header-controls select,
+.date-filter-wrapper {
+    flex: 1 1 140px !important; /* Increased base width from 110px to 140px */
+    min-width: 130px !important; 
+    text-overflow: ellipsis;
+}
+
+/* Ensure the date select specifically is never too small */
+#filter-date {
+    min-width: 100px !important;
+}
+
+/* 3. Improve Row Wrapping logic */
+.header-controls .row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    align-items: stretch !important; /* Make everything same height in a row */
+}
+
+/* 4. Robust Main Padding */
+main {
+    /* Ensure we have a healthy fallback if JS hasn't run */
+    padding-top: 180px !important; 
+    /* The JS will override this with --header-height-dynamic */
+    padding-top: calc(var(--header-height-dynamic, 180px) + 24px) !important;
+    transition: padding-top 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 5. Fix Mobile Grid alignment */
+@media (max-width: 640px) {
+    .header-controls .row {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important; /* 2 columns is more stable than auto-flex */
+        gap: 8px !important;
+    }
+    
+    /* First row: Tonight & Star/Theme buttons */
+    .tonight-btn { grid-column: span 2 !important; }
+    .favorites-btn, .theme-toggle { grid-column: span 1 !important; }
+    
+    /* Second row: Dropdowns */
+    .date-filter-wrapper,
+    #filter-location,
+    #filter-data-source {
+        grid-column: span 1 !important;
+    }
+    
+    /* If there's an odd one out (3 dropdowns), make the last one full width */
+    #filter-data-source {
+        grid-column: span 2 !important;
+    }
+}
