@@ -91,7 +91,6 @@ class SchedulerService {
                         logger.error(`❌ Isolated refresh process failed with code ${code}`);
                     }
                 });
-
             } catch (error) {
                 console.error('❌ Failed to launch isolated refresh process:', error);
             }
@@ -228,7 +227,7 @@ class SchedulerService {
                 worker.on('exit', (code) => {
                     if (code === 0) {
                         logger.info('✅ Manual isolated refresh completed successfully');
-                        
+
                         // Signal reload
                         if (this.lineupService && this.lineupService.loadStateFromFile) {
                             this.lineupService.loadStateFromFile().then(() => {
@@ -251,7 +250,6 @@ class SchedulerService {
                         reject(new Error(`Refresh process failed with code ${code}`));
                     }
                 });
-
             } catch (error) {
                 console.error('❌ Failed to launch manual isolated refresh process:', error);
                 reject(error);

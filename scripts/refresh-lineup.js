@@ -8,12 +8,12 @@ const logger = require('../utils/logger').child('RefreshJob');
 async function run() {
     logger.info('🚀 Starting standalone lineup refresh...');
     const startTime = Date.now();
-    
+
     try {
         // Initialize service (no need for cache service in standalone run as it writes to disk)
         const lineupService = new LineupService();
         await lineupService.refreshLineup();
-        
+
         const duration = Date.now() - startTime;
         logger.info(`✅ Lineup refresh completed successfully in ${duration}ms`);
         process.exit(0);
