@@ -435,25 +435,112 @@ header {
 
 
 
-    /* Normalize heights */
+        /* Normalize heights */
 
 
-    body .header-controls select,
 
 
-    body .header-controls input,
+
+        body .header-controls select,
 
 
-    body .header-controls button {
 
 
-        height: 34px !important;
+
+        body .header-controls input,
 
 
-        font-size: 0.85rem !important;
 
 
-        padding: 0 0.5rem !important;
+
+        body .header-controls button {
+
+
+
+
+
+            height: 34px !important;
+
+
+
+
+
+            font-size: 0.85rem !important;
+
+
+
+
+
+            padding: 0 0.5rem !important;
+
+
+
+
+
+        }
+
+
+
+
+
+    
+
+
+
+
+
+        body #filter-search {
+
+
+
+
+
+            padding-left: 2rem !important;
+
+
+
+
+
+        }
+
+
+
+
+
+    
+
+
+
+
+
+        /* Fix the gap between header and content on mobile */
+
+
+
+
+
+        body main {
+
+
+
+
+
+            padding-top: 10px !important; /* Override JS calculation if needed, or just tight padding */
+
+
+
+
+
+            margin-top: 0 !important;
+
+
+
+
+
+        }
+
+
+
 
 
     }
@@ -462,51 +549,205 @@ header {
 
 
 
-    body #filter-search {
+    
 
 
-        padding-left: 2rem !important;
+
+
+
+    .app {
+
+
+
+
+
+        min-height: 100vh;
+
+
+
+
+
+        display: flex;
+
+
+
+
+
+        flex-direction: column;
+
+
+
 
 
     }
 
 
-}
 
-.app {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
 
-/* Enhanced Header Styles */
-.header {
-    background: var(--primary-color); /* Fully opaque background to prevent content showing through */
-    border-bottom: 1px solid var(--border-color);
-    position: sticky;
-    top: 0;
-    z-index: 200;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    /* Removed backdrop-filter as it's not needed with opaque background */
-}
 
-.header.scrolled {
-    padding: 0.5rem 0;
-    background: var(--primary-color); /* Fully opaque to prevent content showing through */
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
-}
+    
 
-/* Header Top Section */
-.header-top {
-    padding: 0.75rem 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
 
-.header-content {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 0 clamp(1rem, 4vw, 2.5rem);
-}
+
+
+
+    /* Enhanced Header Styles */
+
+
+
+
+
+    .header {
+
+
+
+
+
+        background: var(--primary-color); /* Fully opaque background to prevent content showing through */
+
+
+
+
+
+        border-bottom: 1px solid var(--border-color);
+
+
+
+
+
+        position: sticky;
+
+
+
+
+
+        top: 0;
+
+
+
+
+
+        z-index: 200;
+
+
+
+
+
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+
+
+
+
+        /* Removed backdrop-filter as it's not needed with opaque background */
+
+
+
+
+
+    }
+
+
+
+
+
+    
+
+
+
+
+
+    /* Header is now defined above with more specific rules */
+
+
+
+
+
+    /* .header styles removed to prevent conflicts with the new header styles */
+
+
+
+
+
+    
+
+
+
+
+
+    /* Header Top Section - Removed as it seems unused in new layout */
+
+
+
+
+
+    .header-top {
+
+
+
+
+
+        padding: 0.75rem 0;
+
+
+
+
+
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+
+
+
+
+        display: none; /* Hide if unused */
+
+
+
+
+
+    }
+
+
+
+
+
+    
+
+
+
+
+
+    .header-content {
+
+
+
+
+
+        max-width: 1400px;
+
+
+
+
+
+        margin: 0 auto;
+
+
+
+
+
+        padding: 0 clamp(1rem, 4vw, 2.5rem);
+
+
+
+
+
+    }
+
+
+
+
+
+    
 
 /* Enhanced Logo */
 .logo {
