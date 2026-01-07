@@ -180,27 +180,32 @@ document.addEventListener('DOMContentLoaded', () => {
   let celebrityPseudonyms = { patterns: [] }; // Celebrity pseudonym database
   let lastUpdatedTimestamp = null; // Store the actual timestamp for dynamic updates
 
-  // Automagic header spacing: Observe the header itself for ANY size change
-  if (headerEl) {
-    const updateHeaderHeight = () => {
-      try {
-        const height = headerEl.getBoundingClientRect().height;
-        document.documentElement.style.setProperty('--header-height-dynamic', `${height}px`);
-        // Also update scroll padding for anchor links
-        document.documentElement.style.scrollPaddingTop = `${height + 20}px`;
-      } catch (_) {}
-    };
+  // Automagic layout: Observe header and footer for any size change
+  const footerEl = document.querySelector('footer');
+  
+  const updateLayoutSpacing = () => {
+    try {
+      if (headerEl) {
+        const hHeight = headerEl.getBoundingClientRect().height;
+        document.documentElement.style.setProperty('--header-height-dynamic', `${hHeight}px`);
+        document.documentElement.style.scrollPaddingTop = `${hHeight + 20}px`;
+      }
+      if (footerEl) {
+        const fHeight = footerEl.getBoundingClientRect().height;
+        document.documentElement.style.setProperty('--footer-height-dynamic', `${fHeight}px`);
+        if (mainEl) mainEl.style.paddingBottom = `${fHeight + 20}px`;
+      }
+    } catch (_) {}
+  };
 
-    // Initial calculation
-    updateHeaderHeight();
-
-    // Observe the header for any dimension changes
-    const ro = new ResizeObserver(updateHeaderHeight);
-    ro.observe(headerEl);
+  if (headerEl || footerEl) {
+    updateLayoutSpacing();
+    const ro = new ResizeObserver(updateLayoutSpacing);
+    if (headerEl) ro.observe(headerEl);
+    if (footerEl) ro.observe(footerEl);
     
-    // Backup: Update on window resize/orientation change just in case
-    window.addEventListener('resize', updateHeaderHeight);
-    window.addEventListener('orientationchange', () => setTimeout(updateHeaderHeight, 100));
+    window.addEventListener('resize', updateLayoutSpacing);
+    window.addEventListener('load', updateLayoutSpacing);
   }
 
   // Create a stable DOM id for a show (aligned with Show.generateId)
