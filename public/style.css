@@ -7078,3 +7078,27 @@ main {
         grid-column: span 2 !important;
     }
 }
+
+/* Ensure the minimal layout always uses dynamic header spacing */
+body.minimal main {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    margin-top: 0 !important;
+    overflow: visible !important;
+    padding-top: calc(var(--header-height-dynamic, 180px) + 12px) !important;
+}
+
+@media (max-width: 768px) {
+    body.minimal main {
+        padding-top: calc(var(--header-height-dynamic, 180px) + 8px) !important;
+    }
+}
+
+@media (max-width: 640px) {
+    body.minimal main {
+        padding-top: calc(var(--header-height-dynamic, 180px) + 12px) !important;
+    }
+}
