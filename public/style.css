@@ -3283,14 +3283,15 @@ button:focus {
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 6px 14px;
+  padding: 0 1rem; /* Match header-controls button padding */
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600; /* Match header-controls button weight */
   color: var(--muted);
   cursor: pointer;
-  transition: var(--transition);
+  transition: all 0.2s ease; /* Match header-controls button transition */
   white-space: nowrap;
-  flex-shrink: 0;
+  width: auto; /* Prevent growing/shrinking */
+  /* Removed flex-shrink to prevent conflict with grid */
 }
 .tonight-btn:hover {
   background: var(--accent);
