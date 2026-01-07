@@ -513,31 +513,55 @@ header {
 
 
 
-        /* Fix the gap between header and content on mobile */
+            /* Fix the gap between header and content on mobile */
 
 
 
 
 
-        body main {
+    
 
 
 
 
 
-            padding-top: 10px !important; /* Override JS calculation if needed, or just tight padding */
+            body main {
 
 
 
 
 
-            margin-top: 0 !important;
+    
 
 
 
 
 
-        }
+                padding-top: 20px !important; /* Provide a little breathing room */
+
+
+
+
+
+    
+
+
+
+
+
+                margin-top: 0 !important;
+
+
+
+
+
+    
+
+
+
+
+
+            }
 
 
 
