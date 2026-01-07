@@ -6789,3 +6789,44 @@ body.dark-mode .calendar-day.selected {
         flex-wrap: nowrap !important;
     }
 }
+
+/* Fix justification of header controls */
+.header-controls .row {
+    justify-content: flex-start !important; /* Align items to the start */
+    width: 100% !important; /* Ensure row takes full width */
+}
+
+/* Allow dropdowns to grow and fill remaining space */
+.header-controls select,
+.date-filter-wrapper {
+    flex-grow: 1 !important;
+}
+
+/* Keep buttons at their natural size */
+.tonight-btn, 
+.favorites-btn, 
+.theme-toggle {
+    flex-grow: 0 !important;
+}
+
+/* Ensure scrolling works on the entire page on desktop */
+@media (min-width: 1024px) {
+    html, body {
+        overflow-y: auto !important; /* Enable vertical scrolling on body */
+        height: auto !important; /* Remove fixed height constraint */
+    }
+
+    main {
+        position: relative !important; /* Let main flow naturally */
+        top: auto !important;
+        bottom: auto !important;
+        height: auto !important;
+        overflow: visible !important; /* Remove internal scroll */
+    }
+    
+    /* Ensure header stays fixed/sticky if desired, or let it scroll */
+    header {
+        position: sticky !important;
+        top: 0 !important;
+    }
+}
