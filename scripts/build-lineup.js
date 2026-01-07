@@ -58,7 +58,7 @@ async function enrichShowsWithAPI(shows) {
 
 (async () => {
     try {
-        const daysAhead = Number(process.env.DAYS_AHEAD || 30);
+        const daysAhead = Number(process.env.DAYS_AHEAD || 365);
         const outFile = path.join(__dirname, '..', 'public', 'lineup.json');
         const Scraper = require('../comprehensive-scraper');
         const scraper = new Scraper();

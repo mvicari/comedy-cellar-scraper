@@ -63,6 +63,8 @@ jobs:
         run: npm ci
       
       - name: Build static lineup JSON
+        env:
+          DAYS_AHEAD: 365
         run: node scripts/build-lineup.js
       
       - name: Detect changes vs live

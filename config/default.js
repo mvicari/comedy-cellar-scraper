@@ -30,7 +30,7 @@ module.exports = {
     },
     scraping: {
         // Extend horizon so we capture far future dates (e.g. Jan 2026)
-        daysAhead: parseInt(process.env.SCRAPE_DAYS_AHEAD) || 90,
+        daysAhead: parseInt(process.env.SCRAPE_DAYS_AHEAD) || 365,
         delayMs: parseInt(process.env.SCRAPE_DELAY_MS) || 50,
         concurrency: parseInt(process.env.SCRAPE_CONCURRENCY) || 10,
         // Optional extra request per show to confirm "Almost sold out"
