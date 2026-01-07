@@ -104,6 +104,20 @@ body.dark-mode header {
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
 }
 
+/* Dark mode inputs/selects */
+body.dark-mode .header-controls select,
+body.dark-mode .header-controls input {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: var(--text-light);
+}
+
+body.dark-mode .header-controls select:hover,
+body.dark-mode .header-controls input:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: var(--accent-color);
+}
+
 
 
 
