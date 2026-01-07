@@ -6614,3 +6614,35 @@ body.dark-mode .calendar-day.selected {
     background-color: var(--accent) !important;
     color: #ffffff !important;
 }
+
+/* Fix comedian chips in dark mode */
+body.dark-mode .comedian {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+    color: #e4e4e7 !important;
+}
+
+body.dark-mode .comedian:hover {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+    color: #ffffff !important;
+}
+
+/* Fix linked comedian names in dark mode */
+body.dark-mode a.comedian {
+    color: #a78bfa !important; /* Lighter purple/accent for dark mode */
+}
+
+body.dark-mode a.comedian:hover {
+    box-shadow: inset 0 0 0 1.5px #a78bfa !important;
+}
+
+/* Fix celebrity pseudonyms in dark mode */
+body.dark-mode .comedian.celebrity-pseudonym {
+    box-shadow: inset 0 0 0 1px #d4af37 !important;
+}
+
+/* Fix favorited comedian wrapper in dark mode */
+body.dark-mode .comedian-wrapper.favorited .comedian {
+    background-color: rgba(255, 221, 0, 0.15) !important;
+    box-shadow: inset 0 0 0 1px #f59e0b !important;
+}
