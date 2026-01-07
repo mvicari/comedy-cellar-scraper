@@ -6679,3 +6679,24 @@ input[type="search"] {
 html {
     -webkit-text-size-adjust: 100%;
 }
+
+/* Fix calendar date contrast in dark mode */
+body.dark-mode .calendar-day {
+    color: #ffffff !important; /* Default text color for enabled dates */
+}
+
+body.dark-mode .calendar-day.disabled {
+    color: rgba(255, 255, 255, 0.2) !important; /* Muted text for disabled dates */
+    cursor: not-allowed;
+}
+
+body.dark-mode .calendar-day.today {
+    border-color: var(--accent) !important;
+}
+
+/* Ensure selected state is visible */
+body.dark-mode .calendar-day.selected {
+    background-color: var(--accent) !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
