@@ -31,8 +31,8 @@ module.exports = {
     scraping: {
         // Extend horizon so we capture far future dates (e.g. Jan 2026)
         daysAhead: parseInt(process.env.SCRAPE_DAYS_AHEAD) || 365,
-        delayMs: parseInt(process.env.SCRAPE_DELAY_MS) || 50,
-        concurrency: parseInt(process.env.SCRAPE_CONCURRENCY) || 10,
+        delayMs: parseInt(process.env.SCRAPE_DELAY_MS) || 200,
+        concurrency: parseInt(process.env.SCRAPE_CONCURRENCY) || 2,
         // Optional extra request per show to confirm "Almost sold out"
         // Disabled by default to speed up refreshes and avoid false positives.
         enrichReservationAlmost: process.env.SCRAPE_ENRICH_RES_ALMOST === 'true'

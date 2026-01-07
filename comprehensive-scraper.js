@@ -91,14 +91,40 @@ class ComprehensiveComedyCellarScraper {
                 dates.push(dateFormatter.format(date));
             }
 
+            // Adaptive Scraping Logic
+            // Stop if we haven't found shows for this many days past the last known show date
+            const MAX_EMPTY_DAYS = 21; 
+            let lastDateWithShows = new Date(); // Initialize to today
+            
+            // Helper to check if we should abort based on empty days
+            const shouldAbort = (currentDateStr) => {
+                const current = new Date(currentDateStr);
+                const diffTime = Math.abs(current - lastDateWithShows);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                return diffDays > MAX_EMPTY_DAYS;
+            };
+
             // Simple bounded concurrency runner over the date list
             const limit = Math.max(1, Number(config.scraping.concurrency || 3));
             const delayMs = Math.max(0, Number(config.scraping.delayMs || 0));
             let idx = 0;
             const runWorker = async () => {
                 while (idx < dates.length) {
+                    // Check if we should stop before picking a new date
+                    // We peek at the next date to decide
+                    if (idx < dates.length && shouldAbort(dates[idx])) {
+                        logger.debug(`Stopping scraper: No shows found for ${MAX_EMPTY_DAYS} days after last confirmed show.`);
+                        // Fast-forward index to end to stop other workers
+                        idx = dates.length; 
+                        break;
+                    }
+
                     const current = idx++;
                     const date = dates[current];
+                    
+                    // Double check in case of race condition
+                    if (!date) break;
+
                     try {
                         let shows = await this.fetchShowsFromApi(date);
                         if (!shows || shows.length === 0) {
@@ -108,6 +134,12 @@ class ComprehensiveComedyCellarScraper {
                         if (shows && shows.length > 0) {
                             logger.debug(`${date}: ${shows.length} shows collected.`);
                             allShows.push(...shows);
+                            
+                            // Update the horizon
+                            const showDate = new Date(date);
+                            if (showDate > lastDateWithShows) {
+                                lastDateWithShows = showDate;
+                            }
                         }
                     } catch (error) {
                         logger.warn(`Error collecting shows for ${date}: ${error.message}`);
