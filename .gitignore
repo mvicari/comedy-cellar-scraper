@@ -114,6 +114,12 @@ logs/
 
 # Data files
 data/analytics/analytics-*.json
+data/*.db-wal
+data/*.db-shm
+data/lineup-cache.json
+
+# Local logs
+npm-logfile.txt
 
 # HAR files (network logs)
 *.har
@@ -128,4 +134,3 @@ nul
 # Local analysis artifacts (do not commit)
 functions.js
 getShow.js
-
