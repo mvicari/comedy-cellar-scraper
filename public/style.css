@@ -1723,9 +1723,14 @@ header {
     backdrop-filter: blur(2px);
     opacity: 0;
     transition: opacity 220ms ease;
+    pointer-events: none; /* Prevent blocking clicks when hidden */
+    z-index: 999; /* Ensure below header but above content */
 }
 
-.filters-overlay.open { opacity: 1; }
+.filters-overlay.open { 
+    opacity: 1; 
+    pointer-events: auto; /* Enable clicks when visible */
+}
 
 @media (max-width: 640px) {
     .filters-toggle { display: inline-flex; }
@@ -4602,9 +4607,14 @@ header, .header-inner { overflow-x: visible; }
     backdrop-filter: blur(2px);
     opacity: 0;
     transition: opacity 220ms ease;
+    pointer-events: none; /* Prevent blocking clicks when hidden */
+    z-index: 999; /* Ensure below header but above content */
 }
 
-.filters-overlay.open { opacity: 1; }
+.filters-overlay.open { 
+    opacity: 1; 
+    pointer-events: auto; /* Enable clicks when visible */
+}
 
 @media (max-width: 640px) {
     .filters-toggle { display: inline-flex; }
