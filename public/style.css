@@ -6646,3 +6646,16 @@ body.dark-mode .comedian-wrapper.favorited .comedian {
     background-color: rgba(255, 221, 0, 0.15) !important;
     box-shadow: inset 0 0 0 1px #f59e0b !important;
 }
+
+/* Fix date headers in dark mode - overriding body.minimal styles */
+body.dark-mode .date-divider .wd {
+    color: #a1a1aa !important; /* Zinc-400 */
+}
+
+body.dark-mode .date-divider .md {
+    color: #ffffff !important; /* White */
+}
+
+body.dark-mode .date-header {
+    color: #ffffff !important;
+}
