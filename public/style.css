@@ -6659,3 +6659,23 @@ body.dark-mode .date-divider .md {
 body.dark-mode .date-header {
     color: #ffffff !important;
 }
+
+/* ============================================
+   Safari & iOS Specific Optimizations
+   ============================================ */
+
+/* Remove default gray tap highlight */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Fix rounded corners on search inputs in Safari */
+input[type="search"] {
+    -webkit-appearance: none;
+    border-radius: 999px; /* Ensure our border-radius wins */
+}
+
+/* Prevent unwanted font resizing on orientation change */
+html {
+    -webkit-text-size-adjust: 100%;
+}
