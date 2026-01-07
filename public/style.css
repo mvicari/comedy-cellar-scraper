@@ -6878,3 +6878,17 @@ body.dark-mode .calendar-day.selected {
         padding-top: var(--header-height);
     }
 }
+
+/* Remove conflicting padding rules */
+@media (min-width: 1024px) {
+    body {
+        padding-top: 0 !important; /* Let main handle the padding */
+    }
+}
+
+/* Ensure main respects the dynamic padding */
+main {
+    box-sizing: border-box;
+    /* Default padding before JS loads to prevent total collapse */
+    padding-top: 140px; 
+}

@@ -184,15 +184,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const updateMainPadding = () => {
     if (!headerEl || !mainEl) return;
     try {
-      const pos = getComputedStyle(headerEl).position;
-      if (pos === 'fixed') {
-        // Use getBoundingClientRect for sub-pixel accuracy and ceil to avoid overlap
-        const h = Math.ceil(headerEl.getBoundingClientRect().height);
-        mainEl.style.paddingTop = (h + 20) + 'px'; // add 20px breathing room
-      } else {
-        // Sticky/relative headers don't need padding
-        mainEl.style.paddingTop = '';
-      }
+      const rect = headerEl.getBoundingClientRect();
+      const height = Math.ceil(rect.height);
+      // Set a CSS variable for the exact header height
+      document.documentElement.style.setProperty('--header-height-dynamic', `${height}px`);
+      
+      // Apply padding directly if needed, but CSS variable is cleaner
+      // Add a small buffer (16px) for breathing room
+      mainEl.style.paddingTop = `${height + 16}px`;
     } catch (_) {}
   };
 
