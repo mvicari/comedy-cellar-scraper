@@ -1132,6 +1132,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const canPull = () => window.scrollY <= 0;
 
+    // Helper for haptic feedback
+    const triggerHaptic = () => {
+      if (navigator.vibrate) navigator.vibrate(10);
+    };
+
     mainEl.addEventListener('touchstart', (e) => {
       if (canPull() && !refreshing) {
         startY = e.touches[0].clientY;
@@ -1154,6 +1159,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (text) {
           text.textContent = progress >= 1 ? 'Release to refresh' : 'Pull to refresh';
         }
+        
+        // Haptic feedback when threshold reached
+        if (progress >= 1 && !pullRefreshEl.classList.contains('ready')) {
+          pullRefreshEl.classList.add('ready');
+          triggerHaptic();
+        } else if (progress < 1) {
+          pullRefreshEl.classList.remove('ready');
+        }
       }
     }, { passive: true });
 
@@ -1161,6 +1174,7 @@ document.addEventListener('DOMContentLoaded', () => {
       pulling = false;
       pullRefreshEl.style.transform = '';
       pullRefreshEl.classList.remove('visible');
+      pullRefreshEl.classList.remove('ready');
     };
 
     mainEl.addEventListener('touchend', async (e) => {
