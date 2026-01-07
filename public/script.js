@@ -180,20 +180,28 @@ document.addEventListener('DOMContentLoaded', () => {
   let celebrityPseudonyms = { patterns: [] }; // Celebrity pseudonym database
   let lastUpdatedTimestamp = null; // Store the actual timestamp for dynamic updates
 
-  // Compute and apply top padding for main so it sits exactly below the fixed header
-  const updateMainPadding = () => {
-    if (!headerEl || !mainEl) return;
-    try {
-      const rect = headerEl.getBoundingClientRect();
-      const height = Math.ceil(rect.height);
-      // Set a CSS variable for the exact header height
-      document.documentElement.style.setProperty('--header-height-dynamic', `${height}px`);
-      
-      // Apply padding directly if needed, but CSS variable is cleaner
-      // Add a small buffer (16px) for breathing room
-      mainEl.style.paddingTop = `${height + 16}px`;
-    } catch (_) {}
-  };
+  // Automagic header spacing: Observe the header itself for ANY size change
+  if (headerEl) {
+    const updateHeaderHeight = () => {
+      try {
+        const height = headerEl.getBoundingClientRect().height;
+        document.documentElement.style.setProperty('--header-height-dynamic', `${height}px`);
+        // Also update scroll padding for anchor links
+        document.documentElement.style.scrollPaddingTop = `${height + 20}px`;
+      } catch (_) {}
+    };
+
+    // Initial calculation
+    updateHeaderHeight();
+
+    // Observe the header for any dimension changes
+    const ro = new ResizeObserver(updateHeaderHeight);
+    ro.observe(headerEl);
+    
+    // Backup: Update on window resize/orientation change just in case
+    window.addEventListener('resize', updateHeaderHeight);
+    window.addEventListener('orientationchange', () => setTimeout(updateHeaderHeight, 100));
+  }
 
   // Create a stable DOM id for a show (aligned with Show.generateId)
   const makeShowId = (show) => {
@@ -372,8 +380,6 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const render = () => {
-    // Ensure main has enough top padding for fixed header
-    updateMainPadding();
     if (allShows && allShows.length) {
       errorEl.hidden = true;
     }
@@ -825,7 +831,6 @@ document.addEventListener('DOMContentLoaded', () => {
       hideSkeleton();
       // Provide shows to autocomplete
       try { if (autoComplete) autoComplete.updateShows(allShows); } catch {}
-      updateMainPadding();
     } catch (e) {
       hideSkeleton();
       errorEl.hidden = false;
@@ -1209,14 +1214,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Recompute after fonts load (to handle late font metric changes)
   try {
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => setTimeout(updateMainPadding, 0));
+      // The ResizeObserver will catch this automatically if dimensions change
     }
   } catch (_) {}
-
-  // Recompute once after first paint
-  requestAnimationFrame(updateMainPadding);
-  setTimeout(updateMainPadding, 300);
-  window.addEventListener('load', updateMainPadding);
 
   // Arc/Chromium BFCache handling: on pageshow from cache, re-render UI
   window.addEventListener('pageshow', (e) => {
@@ -1225,21 +1225,6 @@ document.addEventListener('DOMContentLoaded', () => {
       try { render(); } catch {}
     }
   });
-
-  // Keep main padding synced with header height on resize
-  if (window.ResizeObserver && headerEl && mainEl) {
-    const ro = new ResizeObserver(() => {
-      updateMainPadding();
-    });
-    ro.observe(headerEl);
-    window.addEventListener('orientationchange', () => {
-      setTimeout(updateMainPadding, 200);
-    });
-  } else {
-    window.addEventListener('resize', () => {
-      updateMainPadding();
-    });
-  }
 
   // Simple tooltip for comedian bios (hover/tap)
   const tooltip = document.createElement('div');

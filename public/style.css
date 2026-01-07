@@ -6892,3 +6892,20 @@ main {
     /* Default padding before JS loads to prevent total collapse */
     padding-top: 140px; 
 }
+
+/* Automagic Padding Logic */
+:root {
+    /* Default fallback if JS hasn't run yet */
+    --header-height-dynamic: 140px; 
+}
+
+main {
+    /* Always use the dynamic height + buffer */
+    padding-top: calc(var(--header-height-dynamic) + 16px) !important; 
+    transition: padding-top 0.1s ease-out; /* Smooth adjustment if header resizes */
+}
+
+/* Ensure body doesn't add conflicting padding */
+body {
+    padding-top: 0 !important;
+}
