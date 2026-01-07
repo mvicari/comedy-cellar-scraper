@@ -258,49 +258,72 @@ body.dark-mode #filter-search {
     flex-shrink: 0; /* Prevent date picker form shrinking */
 }
 
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
-    .header-inner {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.5rem; /* Reduced gap */
-        padding: 0.5rem 1rem;
+    /* Header layout - ensure single column stack */
+    body .header-inner {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.5rem !important; /* Force reduced gap */
+        padding: 0.5rem 1rem !important;
     }
     
-    .header-inner h1 {
+    body .header-inner h1 {
         text-align: center;
         font-size: 1.25rem;
         margin-bottom: 0.25rem;
-    }
-
-    .header-inner .header-controls {
-        flex-direction: column;
         width: 100%;
-        gap: 0.5rem;
     }
 
-    .header-inner .header-controls .row {
-        width: 100%;
-        justify-content: space-between; /* Space out elements evenly */
-        flex-wrap: nowrap; /* Force single row for top controls */
-        gap: 0.5rem;
+    /* Controls container */
+    body .header-inner .header-controls {
+        flex-direction: column !important;
+        width: 100% !important;
+        gap: 0.5rem !important;
+        margin-top: 0 !important;
     }
 
-    #filter-search {
-        width: 100%; /* Full width search on mobile */
+    /* Top row: buttons and filters - MUST be single row */
+    body .header-inner .header-controls .row {
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: row !important; /* Force row direction */
+        justify-content: space-between !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important; /* CRITICAL: Prevent wrapping */
+        gap: 0.5rem !important;
+    }
+
+    /* Search bar - full width below */
+    body #filter-search {
+        width: 100% !important;
+        margin-top: 0 !important;
     }
     
-    /* Standardize filter widths on mobile */
-    .header-controls select, 
-    .date-filter-wrapper {
-        flex: 1; /* Equal growth */
-        width: 100%;
-        min-width: 0; /* Allow shrinking if needed */
+    /* Standardize dropdown widths */
+    body .header-controls select, 
+    body .date-filter-wrapper {
+        flex: 1 1 0% !important; /* Grow equally, shrink if needed */
+        width: auto !important;
+        min-width: 0 !important;
     }
 
-    /* Fix stacked icons by ensuring the row they are in has space */
-    #theme-toggle, #favorites-btn {
-        margin-left: 0;
+    /* Buttons - keep fixed size and prevent shrinking */
+    body .header-controls button,
+    body #theme-toggle,
+    body #favorites-btn,
+    body #calendar-toggle {
+        flex: 0 0 36px !important; /* Fixed width */
+        width: 36px !important;
+        margin: 0 !important;
+    }
+
+    /* Specifically target the 'Tonight' button which has text */
+    body #tonight-btn {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        padding: 0 1rem !important;
     }
 }
 
