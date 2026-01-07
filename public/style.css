@@ -10,7 +10,7 @@
 
 :root {
     /* Layout dimensions for fixed header/footer */
-    --header-height: 180px;
+    --header-height: 100px;
     --footer-height: 64px;
 
     /* Quiet Light inspired palette (VS Code) */
@@ -513,7 +513,7 @@ header {
 
 
 
-            /* Fix the gap between header and content on mobile */
+                /* Fix the gap between header and content on mobile */
 
 
 
@@ -525,7 +525,7 @@ header {
 
 
 
-            body main {
+                body main {
 
 
 
@@ -537,7 +537,7 @@ header {
 
 
 
-                padding-top: 20px !important; /* Provide a little breathing room */
+                    padding-top: 20px !important; /* Provide a little breathing room */
 
 
 
@@ -549,7 +549,19 @@ header {
 
 
 
-                margin-top: 0 !important;
+                    margin-top: 0 !important;
+
+
+
+
+
+    
+
+
+
+
+
+                }
 
 
 
@@ -567,7 +579,193 @@ header {
 
 
 
-    }
+    
+
+
+
+
+
+            
+
+
+
+
+
+    
+
+
+
+
+
+            /* Ensure desktop also has breathing room and no excessive gap */
+
+
+
+
+
+    
+
+
+
+
+
+            
+
+
+
+
+
+    
+
+
+
+
+
+            @media (min-width: 769px) {
+
+
+
+
+
+    
+
+
+
+
+
+            
+
+
+
+
+
+    
+
+
+
+
+
+                body.minimal main {
+
+
+
+
+
+    
+
+
+
+
+
+            
+
+
+
+
+
+    
+
+
+
+
+
+                    top: 0 !important;
+
+
+
+
+
+    
+
+
+
+
+
+            
+
+
+
+
+
+    
+
+
+
+
+
+                    /* Padding handled by dynamic script calculation in script.js */
+
+
+
+
+
+    
+
+
+
+
+
+            
+
+
+
+
+
+    
+
+
+
+
+
+                    margin-top: 0 !important;
+
+
+
+
+
+    
+
+
+
+
+
+            
+
+
+
+
+
+    
+
+
+
+
+
+                }
+
+
+
+
+
+    
+
+
+
+
+
+            
+
+
+
+
+
+    
+
+
+
+
+
+            }
 
 
 
@@ -3504,7 +3702,7 @@ button:focus {
 
 :root {
     /* Layout dimensions for fixed header/footer */
-    --header-height: 180px;
+    --header-height: 100px;
     --footer-height: 64px;
 
     /* Quiet Light inspired palette (VS Code) */

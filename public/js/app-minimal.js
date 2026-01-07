@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (pos === 'fixed') {
         // Use getBoundingClientRect for sub-pixel accuracy and ceil to avoid overlap
         const h = Math.ceil(headerEl.getBoundingClientRect().height);
-        mainEl.style.paddingTop = (h + 2) + 'px'; // tiny buffer to avoid 1px seams
+        mainEl.style.paddingTop = (h + 20) + 'px'; // add 20px breathing room
       } else {
         // Sticky/relative headers don't need padding
         mainEl.style.paddingTop = '';
