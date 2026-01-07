@@ -105,226 +105,372 @@ body.dark-mode header {
 }
 
 
-/* Hide scrollbar for Chrome, Safari and Opera */
-body::-webkit-scrollbar {
-    display: none;
+
+
+
+/* Hide scrollbars globally */
+
+
+* {
+
+
+    scrollbar-width: none !important;
+
+
+    -ms-overflow-style: none !important;
+
+
 }
 
-/* Hide scrollbar for IE, Edge and Firefox */
-body {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+
+*::-webkit-scrollbar {
+
+
+    display: none !important;
+
+
 }
 
-/* Make header layout resilient in very narrow/zoomed viewports */
-.header-inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    max-width: 1200px; /* Constrain width for large screens */
-    margin: 0 auto;
-    padding: 0.75rem 1rem;
+
+
+
+
+/* Ensure the page header stays above the schedule and visible */
+
+
+header {
+
+
+    position: sticky;
+
+
+    top: 0;
+
+
+    z-index: 1000;
+
+
+    background: rgba(245, 245, 245, 0.9); /* More opaque for better readability */
+
+
+    backdrop-filter: blur(16px);
+
+
+    -webkit-backdrop-filter: blur(16px);
+
+
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+
+
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+
+
+    transition: background-color 0.3s ease;
+
+
 }
 
-.header-inner h1 {
-    margin: 0;
-    flex: 0 0 auto;
-    font-size: clamp(1.2rem, 4vw, 1.5rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    background: linear-gradient(135deg, var(--text-light), var(--accent-color));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
 
-.header-inner .header-controls {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 0.75rem;
-    flex: 1 1 auto;
-    justify-content: flex-end;
-}
 
-.header-inner .header-controls .row {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    flex-wrap: nowrap; /* Prevent icons from wrapping separately */
-}
-
-/* Modern Input & Select Styles */
-.header-controls select,
-.header-controls input {
-    appearance: none;
-    background-color: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 20px;
-    padding: 0.5rem 1rem;
-    font-size: 0.9rem;
-    color: var(--text-light);
-    transition: all 0.2s ease;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-    height: 36px; /* Uniform height */
-}
-
-.header-controls select:hover,
-.header-controls input:hover {
-    border-color: var(--accent-color);
-    background-color: var(--hover-bg);
-}
-
-.header-controls select:focus,
-.header-controls input:focus {
-    outline: none;
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 3px rgba(189, 147, 249, 0.25);
-}
-
-.header-inner .header-controls select {
-    padding-right: 2rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23595959' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.75rem center;
-    min-width: 130px;
-}
-
-body.dark-mode .header-inner .header-controls select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23a1a1aa' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
-}
-
-#filter-search {
-    width: 200px;
-    min-width: 150px;
-    padding-left: 2.25rem; /* Space for icon */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%23595959' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: left 0.75rem center;
-}
-
-body.dark-mode #filter-search {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%23a1a1aa' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
-}
-
-/* Button Styles */
-.header-controls button {
-    height: 36px;
-    border-radius: 18px;
-    border: 1px solid var(--border-color);
-    background: var(--card-bg);
-    color: var(--text-light);
-    font-weight: 600;
-    padding: 0 1rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0; /* Prevent buttons from shrinking */
-}
-
-.header-controls button:hover {
-    background: var(--hover-bg);
-    border-color: var(--accent-color);
-    transform: translateY(-1px);
-}
-
-.header-controls button.active {
-    background: var(--accent-color);
-    color: #fff;
-    border-color: var(--accent-color);
-}
-
-/* Icon-only buttons (Favorites, Theme, Calendar) */
-#favorites-btn, #theme-toggle, #calendar-toggle {
-    width: 36px;
-    padding: 0;
-    border-radius: 50%;
-}
-
-#favorites-btn svg, #theme-toggle svg, #calendar-toggle svg {
-    width: 18px;
-    height: 18px;
-}
-
-/* Date Filter Wrapper */
-.date-filter-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    flex-shrink: 0; /* Prevent date picker form shrinking */
-}
 
 
 /* Responsive adjustments */
+
+
 @media (max-width: 768px) {
-    /* Header layout - ensure single column stack */
+
+
     body .header-inner {
+
+
         flex-direction: column !important;
+
+
         align-items: stretch !important;
-        gap: 0.5rem !important; /* Force reduced gap */
-        padding: 0.5rem 1rem !important;
+
+
+        gap: 0.5rem !important;
+
+
+        padding: 0.5rem 0.75rem !important;
+
+
     }
+
+
     
+
+
     body .header-inner h1 {
-        text-align: center;
-        font-size: 1.25rem;
-        margin-bottom: 0.25rem;
-        width: 100%;
+
+
+        text-align: left;
+
+
+        font-size: 1.1rem;
+
+
+        margin-bottom: 0.1rem;
+
+
+        padding-left: 0.25rem;
+
+
     }
 
-    /* Controls container */
+
+
+
+
     body .header-inner .header-controls {
+
+
         flex-direction: column !important;
+
+
         width: 100% !important;
+
+
         gap: 0.5rem !important;
-        margin-top: 0 !important;
+
+
     }
 
-    /* Top row: buttons and filters - MUST be single row */
+
+
+
+
+    /* Grid for filters and buttons */
+
+
     body .header-inner .header-controls .row {
+
+
         width: 100% !important;
-        display: flex !important;
-        flex-direction: row !important; /* Force row direction */
-        justify-content: space-between !important;
-        align-items: center !important;
-        flex-wrap: nowrap !important; /* CRITICAL: Prevent wrapping */
-        gap: 0.5rem !important;
+
+
+        display: grid !important;
+
+
+        grid-template-columns: repeat(6, 1fr) !important;
+
+
+        grid-template-rows: auto auto !important;
+
+
+        gap: 0.4rem !important;
+
+
+        flex-wrap: wrap !important; /* fallback */
+
+
     }
 
-    /* Search bar - full width below */
-    body #filter-search {
-        width: 100% !important;
-        margin-top: 0 !important;
-    }
-    
-    /* Standardize dropdown widths */
-    body .header-controls select, 
-    body .date-filter-wrapper {
-        flex: 1 1 0% !important; /* Grow equally, shrink if needed */
-        width: auto !important;
-        min-width: 0 !important;
-    }
 
-    /* Buttons - keep fixed size and prevent shrinking */
-    body .header-controls button,
-    body #theme-toggle,
-    body #favorites-btn,
-    body #calendar-toggle {
-        flex: 0 0 36px !important; /* Fixed width */
-        width: 36px !important;
-        margin: 0 !important;
-    }
 
-    /* Specifically target the 'Tonight' button which has text */
+
+
+    /* First row: Buttons & Icons */
+
+
     body #tonight-btn {
-        flex: 0 0 auto !important;
-        width: auto !important;
-        padding: 0 1rem !important;
+
+
+        grid-column: span 3 !important;
+
+
+        width: 100% !important;
+
+
+        font-size: 0.8rem !important;
+
+
     }
+
+
+    body #favorites-btn {
+
+
+        grid-column: span 1 !important;
+
+
+        width: 100% !important;
+
+
+    }
+
+
+    body #theme-toggle {
+
+
+        grid-column: span 1 !important;
+
+
+        width: 100% !important;
+
+
+    }
+
+
+    /* Calendar toggle attached to date filter in the HTML structure, 
+
+
+       but we can style the wrapper */
+
+
+    body .date-filter-wrapper {
+
+
+        grid-column: span 1 !important; /* Just for the calendar icon if we split it */
+
+
+        display: contents !important; /* allow children to participate in grid */
+
+
+    }
+
+
+
+
+
+    /* Second row: The 3 Main Filters */
+
+
+    body .date-filter-wrapper select {
+
+
+        grid-row: 2 !important;
+
+
+        grid-column: span 2 !important;
+
+
+        width: 100% !important;
+
+
+        min-width: 0 !important;
+
+
+    }
+
+
+    /* Move calendar icon to first row if possible via grid positioning */
+
+
+    body #calendar-toggle {
+
+
+        grid-row: 1 !important;
+
+
+        grid-column: 6 !important;
+
+
+        width: 100% !important;
+
+
+    }
+
+
+
+
+
+    body #filter-location {
+
+
+        grid-row: 2 !important;
+
+
+        grid-column: span 2 !important;
+
+
+        width: 100% !important;
+
+
+        min-width: 0 !important;
+
+
+    }
+
+
+
+
+
+    body #filter-data-source {
+
+
+        grid-row: 2 !important;
+
+
+        grid-column: span 2 !important;
+
+
+        width: 100% !important;
+
+
+        min-width: 0 !important;
+
+
+    }
+
+
+
+
+
+    /* Search bar below the grid */
+
+
+    body #filter-search {
+
+
+        width: 100% !important;
+
+
+        margin-top: 0 !important;
+
+
+    }
+
+
+
+
+
+    /* Normalize heights */
+
+
+    body .header-controls select,
+
+
+    body .header-controls input,
+
+
+    body .header-controls button {
+
+
+        height: 34px !important;
+
+
+        font-size: 0.85rem !important;
+
+
+        padding: 0 0.5rem !important;
+
+
+    }
+
+
+
+
+
+    body #filter-search {
+
+
+        padding-left: 2rem !important;
+
+
+    }
+
+
 }
 
 .app {
