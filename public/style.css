@@ -6768,3 +6768,24 @@ body.dark-mode .calendar-day.selected {
     background: rgba(255, 255, 255, 0.15) !important;
     color: #fff !important;
 }
+
+/* Increase max-width to allow more breathing room for filters */
+.header-content, 
+.main-content {
+    max-width: 1600px !important;
+}
+
+/* Ensure filter dropdowns don't get crushed */
+.header-controls select,
+.date-filter-wrapper {
+    min-width: 140px !important; /* Ensure readable minimum width */
+    flex-shrink: 1; /* Allow shrinking but constrained by min-width */
+}
+
+/* On smaller screens, allow the row to wrap gracefully if needed, 
+   but try to keep them on one line as much as possible on desktop */
+@media (min-width: 1024px) {
+    .header-controls .row {
+        flex-wrap: nowrap !important;
+    }
+}
