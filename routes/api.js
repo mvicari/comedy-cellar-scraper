@@ -3,9 +3,14 @@
  * Handles all REST API endpoints
  */
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const logger = require('../utils/logger').child('ApiRoutes');
 const ValidationService = require('../services/ValidationService');
+
+function generateETag(data) {
+    return crypto.createHash('md5').update(JSON.stringify(data)).digest('hex');
+}
 
 // Store references to services
 let lineupService = null;
@@ -60,7 +65,8 @@ router.get('/lineup', async (req, res) => {
         }
 
         logger.debug(`Lineup fetched with filters: date=${date || 'none'}, location=${location || 'all'}`);
-        res.json({
+
+        const responseData = {
             shows: lineupData.shows,
             totalShows: lineupData.totalShows,
             lastUpdated: lineupData.lastUpdated,
@@ -68,7 +74,18 @@ router.get('/lineup', async (req, res) => {
                 date: date || null,
                 location: location || null
             }
-        });
+        };
+
+        const etag = `"${generateETag(responseData)}"`;
+        const clientEtag = req.get('If-None-Match');
+
+        if (clientEtag === etag) {
+            return res.status(304).end();
+        }
+
+        res.set('ETag', etag);
+        res.set('Cache-Control', 'private, max-age=60');
+        res.json(responseData);
     } catch (error) {
         logger.error('Error fetching lineup:', error);
         res.status(500).json({

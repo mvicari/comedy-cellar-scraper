@@ -28,5 +28,8 @@ USER nodejs
 # Expose port
 EXPOSE 3000
 
+# Persist data directory
+VOLUME ["/app/data"]
+
 # Start the application
 CMD ["npm", "start"]

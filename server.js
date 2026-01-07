@@ -120,14 +120,31 @@ app.use((req, res, next) => {
 app.use(express.static('public', {
     setHeaders: (res, filePath) => {
         const basename = path.basename(filePath);
+        const ext = path.extname(filePath).toLowerCase();
+
         if (basename === 'sw.js') {
             res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
             res.setHeader('Pragma', 'no-cache');
             res.setHeader('Expires', '0');
+            return;
         }
-        if (basename === 'index.html') {
-            res.setHeader('Cache-Control', 'no-store');
+
+        if (basename === 'index.html' || basename === 'admin.html' || ext === '.html') {
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+            return;
         }
+
+        if (['.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.woff', '.woff2', '.ttf', '.eot'].includes(ext)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            return;
+        }
+
+        if (ext === '.json') {
+            res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+            return;
+        }
+
+        res.setHeader('Cache-Control', 'public, max-age=3600');
     }
 }));
 
@@ -169,8 +186,8 @@ const adminPageAuth = (req, res, next) => {
 
     // If no key configured, allow access but log warning
     if (!expectedKey) {
-        logger.warn('ADMIN_API_KEY not configured - /admin page is OPEN');
-        return next();
+        logger.error('ADMIN_API_KEY not configured - denying access to /admin');
+        return res.status(500).json({ error: 'Server configuration error: Admin access not configured' });
     }
 
     // Check if key matches

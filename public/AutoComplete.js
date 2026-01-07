@@ -83,17 +83,24 @@ class AutoComplete {
     createDropdown() {
         this.dropdown = document.createElement('div');
         this.dropdown.className = 'autocomplete-dropdown';
+        this.dropdown.id = 'autocomplete-listbox';
+        this.dropdown.setAttribute('role', 'listbox');
+        this.dropdown.setAttribute('aria-label', 'Search suggestions');
         this.dropdown.style.display = 'none';
         this.dropdown.style.position = 'fixed';
         this.dropdown.style.zIndex = '10000';
         this.dropdown.style.maxWidth = '100vw';
         this.dropdown.style.right = 'auto';
-        // Start offscreen to prevent blocking
         this.dropdown.style.top = '-9999px';
         this.dropdown.style.left = '-9999px';
         this.dropdown.style.pointerEvents = 'none';
 
-        // Render dropdown at the document level to avoid clipping under headers/overflow
+        this.searchInput.setAttribute('role', 'combobox');
+        this.searchInput.setAttribute('aria-autocomplete', 'list');
+        this.searchInput.setAttribute('aria-expanded', 'false');
+        this.searchInput.setAttribute('aria-controls', 'autocomplete-listbox');
+        this.searchInput.setAttribute('aria-haspopup', 'listbox');
+
         document.body.appendChild(this.dropdown);
     }
 
@@ -256,8 +263,17 @@ class AutoComplete {
     updateSelection() {
         const items = this.dropdown.querySelectorAll('.autocomplete-item');
         items.forEach((item, index) => {
-            item.classList.toggle('selected', index === this.selectedIndex);
+            const isSelected = index === this.selectedIndex;
+            item.classList.toggle('selected', isSelected);
+            item.setAttribute('aria-selected', isSelected ? 'true' : 'false');
         });
+
+        if (this.selectedIndex >= 0) {
+            const selectedId = `autocomplete-option-${this.selectedIndex}`;
+            this.searchInput.setAttribute('aria-activedescendant', selectedId);
+        } else {
+            this.searchInput.removeAttribute('aria-activedescendant');
+        }
     }
 
     /**
@@ -355,15 +371,21 @@ class AutoComplete {
             return acc;
         }, {});
 
+        // Track global index for ARIA IDs across all categories
+        let globalIndex = 0;
+
         // Render each category
         Object.entries(grouped).forEach(([category, items]) => {
             const categoryDiv = document.createElement('div');
             categoryDiv.className = 'autocomplete-category';
             categoryDiv.innerHTML = `<div class="category-header">${category}</div>`;
 
-            items.forEach((suggestion, index) => {
+            items.forEach((suggestion) => {
                 const item = document.createElement('div');
                 item.className = 'autocomplete-item';
+                item.id = `autocomplete-option-${globalIndex}`;
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', 'false');
                 item.innerHTML = `
                     <div class="suggestion-text">${this.highlightMatch(suggestion.text, this.searchInput.value)}</div>
                     <div class="suggestion-meta">${this.getSuggestionMeta(suggestion)}</div>
@@ -374,6 +396,7 @@ class AutoComplete {
                 });
 
                 categoryDiv.appendChild(item);
+                globalIndex++;
             });
 
             this.dropdown.appendChild(categoryDiv);
@@ -498,6 +521,7 @@ class AutoComplete {
         this.dropdown.style.display = 'block';
         this.dropdown.style.pointerEvents = 'auto';
         this.isVisible = true;
+        this.searchInput.setAttribute('aria-expanded', 'true');
     }
 
     /**
@@ -510,6 +534,8 @@ class AutoComplete {
         this.dropdown.style.left = '-9999px';
         this.isVisible = false;
         this.selectedIndex = -1;
+        this.searchInput.setAttribute('aria-expanded', 'false');
+        this.searchInput.removeAttribute('aria-activedescendant');
     }
 
     /**

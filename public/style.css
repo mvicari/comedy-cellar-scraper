@@ -16,9 +16,9 @@
     /* Quiet Light inspired palette (VS Code) */
     --primary-color: #F5F5F5;      /* Base background */
     --secondary-color: #F2F2F2;    /* Subtle surface */
-    --accent-color: #705697;       /* Purple accent */
+    --accent-color: #5c4580;       /* Darker purple for WCAG AA */
     --text-light: #333333;         /* Primary text */
-    --text-muted: #6c6c6c;         /* Muted text */
+    --text-muted: #595959;         /* WCAG AA compliant muted */
     --border-color: #e0e0e0;       /* Neutral borders */
     --card-bg: #FFFFFF;            /* Card background */
     --hover-bg: #e0e0e0;           /* Hover background */
@@ -34,10 +34,29 @@
     color-scheme: light;
 }
 
+body.dark-mode {
+    --primary-color: #1a1a2e;      /* Deep blue/purple bg */
+    --secondary-color: #16213e;    /* Slightly lighter bg */
+    --card-bg: #252538;            /* Card bg */
+    --text-light: #e4e4e7;         /* Light gray text */
+    --text-muted: #a1a1aa;         /* Muted gray text */
+    --border-color: #2e2e41;       /* Dark border */
+    --hover-bg: #2e2e41;           /* Dark hover */
+    
+    /* Minimal theme variables */
+    --bg: #1a1a2e;
+    --fg: #e4e4e7;
+    --muted: #a1a1aa;
+    --border: #2e2e41;
+    
+    color-scheme: dark;
+}
+
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background: var(--primary-color);
     color: var(--text-light);
+    transition: background-color 0.3s, color 0.3s;
     line-height: 1.6;
     font-size: clamp(14px, 1.8vw, 16px);
     -webkit-font-smoothing: antialiased;
@@ -1201,14 +1220,14 @@ header, .header-inner { overflow-x: visible; }
 
 /* Flash highlight when jumping to a show */
 @keyframes flashHighlight {
-    0% { background-color: rgba(112, 86, 151, 0.18); }
-    60% { background-color: rgba(112, 86, 151, 0.10); }
+    0% { background-color: rgba(92, 69, 128, 0.18); }
+    60% { background-color: rgba(92, 69, 128, 0.10); }
     100% { background-color: transparent; }
 }
 
 li.show.flash-highlight {
     animation: flashHighlight 1.2s ease-out 1;
-    outline: 2px solid rgba(112, 86, 151, 0.25);
+    outline: 2px solid rgba(92, 69, 128, 0.25);
     outline-offset: -2px;
     border-radius: var(--border-radius);
 }
@@ -2248,20 +2267,19 @@ button:focus {
     border: 0;
 }
 
-/* Skip link for keyboard navigation */
 .skip-link {
     position: absolute;
-    top: -40px;
-    left: 6px;
-    background: #ff6b35;
+    top: -50px;
+    left: 10px;
+    background: var(--accent-color);
     color: white;
-    padding: 8px;
+    padding: 10px 16px; border-radius: 4px; font-weight: 600; font-size: 14px;
     text-decoration: none;
-    z-index: 1000;
+    z-index: 10000; transition: top 0.2s ease;
 }
 
 .skip-link:focus {
-    top: 6px;
+    top: 10px; outline: 2px solid white; outline-offset: 2px;
 }
 
 /* (Removed duplicate tooltip styles - using the primary definition above) */
@@ -2375,9 +2393,9 @@ button:focus {
 :root {
   --bg: #F5F5F5;          /* editor.background */
   --fg: #0f172a;          /* default foreground (stronger for readability) */
-  --muted: #6c6c6c;       /* list.activeSelectionForeground */
+  --muted: #595959;       /* Darker for WCAG AA (4.74:1) on light bg */
   --border: #e0e0e0;      /* list.hoverBackground as border */
-  --accent: #705697;      /* statusBar/background */
+  --accent: #5c4580;      /* Darker purple for better contrast (4.7:1 with white) */
 }
 
 /* Explicit theme overrides via JS-applied classes */
@@ -2424,9 +2442,9 @@ button:focus {
 /* Controls always stack below title for simplicity */
 .header-controls { display: grid; gap: 8px; grid-template-columns: 1fr; }
 .header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
-.header-controls input { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+.header-controls input { background: var(--card-bg); color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
 .header-controls select {
-  background: #ffffff;
+  background: var(--card-bg);
   color: var(--fg);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -2448,7 +2466,7 @@ button:focus {
   position: relative;
   display: flex;
   align-items: stretch;
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
@@ -2486,6 +2504,150 @@ button:focus {
 }
 #calendar-toggle:focus-visible { outline: 3px solid color-mix(in oklab, var(--accent), white 30%); outline-offset: 2px; }
 
+.tonight-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tonight-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.tonight-btn:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--accent), white 30%);
+  outline-offset: 2px;
+}
+.tonight-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.tonight-btn.no-shows {
+  animation: shake 0.4s ease-in-out;
+  border-color: var(--error-color);
+  color: var(--error-color);
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+.favorites-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: var(--transition);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.favorites-btn:hover {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #b45309;
+}
+.favorites-btn:hover svg {
+  fill: #fbbf24;
+}
+.favorites-btn:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--accent), white 30%);
+  outline-offset: 2px;
+}
+.favorites-btn.active {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #b45309;
+}
+.favorites-btn.active svg {
+  fill: #f59e0b;
+}
+
+.theme-toggle {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: var(--transition);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.theme-toggle:hover {
+  background: var(--secondary-color);
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+.theme-toggle:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--accent), white 30%);
+  outline-offset: 2px;
+}
+
+.comedian-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.fav-star {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 2px;
+  color: #d1d5db;
+  transition: var(--transition);
+  line-height: 1;
+}
+.fav-star:hover {
+  color: #fbbf24;
+  transform: scale(1.2);
+}
+.fav-star.favorited {
+  color: #f59e0b;
+}
+.comedian-wrapper.favorited .comedian {
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+
+.time-period {
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-top: 4px;
+}
+.time-period.afternoon {
+  background: #fef3c7;
+  color: #92400e;
+}
+.time-period.evening {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.time-period.late-night {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
 /* Calendar backdrop */
 .calendar-backdrop {
   position: fixed;
@@ -2505,7 +2667,7 @@ button:focus {
   top: 120px;
   left: 50%;
   transform: translateX(-50%);
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 8px 32px rgba(0,0,0,0.15);
@@ -2599,7 +2761,7 @@ button:focus {
 .btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--accent), white 30%); outline-offset: 2px; }
 .error { color: #b42318; background: #ffefef; border: 1px solid #f3d2cf; padding: 10px 12px; margin: 12px 16px; border-radius: 10px; }
 .list { list-style: none; padding: 16px max(env(safe-area-inset-left, 16px), 16px) 56px max(env(safe-area-inset-right, 16px), 16px); margin: 0; }
-.show { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: center; }
+.show { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: center; contain: content; }
 .show-time { color: #fff; font-variant-numeric: tabular-nums; background: var(--accent); border-radius: 999px; padding: 6px 10px; text-align: center; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.06); display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; flex-shrink: 0; }
 .show-time .t { font-weight: 800; }
 .show-time .d { font-size: 12px; font-weight: 600; opacity: 0.95; margin-top: 2px; }
@@ -2612,6 +2774,7 @@ button:focus {
 .show-comedians { color: var(--muted); font-size: 14px; margin-top: 4px; margin-bottom: 8px; }
 .badge { display: inline-block; margin-left: 8px; padding: 2px 6px; border-radius: 999px; font-size: 12px; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; vertical-align: middle; font-weight: 600; }
 .badge.mint { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.badge.available { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; font-weight: 500; }
 .badge.almost { background: #fff7ed; color: #9a3412; border-color: #fed7aa; font-weight: 600; }
 .badge.nye { background: #fef3c7; color: #92400e; border-color: #fcd34d; font-weight: 600; }
 .badge.holiday { background: #fce7f3; color: #9d174d; border-color: #fbcfe8; font-weight: 600; }
@@ -2770,9 +2933,9 @@ button:focus {
     /* Quiet Light inspired palette (VS Code) */
     --primary-color: #F5F5F5;      /* Base background */
     --secondary-color: #F2F2F2;    /* Subtle surface */
-    --accent-color: #705697;       /* Purple accent */
+    --accent-color: #5c4580;       /* Darker purple for WCAG AA */
     --text-light: #333333;         /* Primary text */
-    --text-muted: #6c6c6c;         /* Muted text */
+    --text-muted: #595959;         /* WCAG AA compliant muted */
     --border-color: #e0e0e0;       /* Neutral borders */
     --card-bg: #FFFFFF;            /* Card background */
     --hover-bg: #e0e0e0;           /* Hover background */
@@ -3935,14 +4098,14 @@ header, .header-inner { overflow-x: visible; }
 
 /* Flash highlight when jumping to a show */
 @keyframes flashHighlight {
-    0% { background-color: rgba(112, 86, 151, 0.18); }
-    60% { background-color: rgba(112, 86, 151, 0.10); }
+    0% { background-color: rgba(92, 69, 128, 0.18); }
+    60% { background-color: rgba(92, 69, 128, 0.10); }
     100% { background-color: transparent; }
 }
 
 li.show.flash-highlight {
     animation: flashHighlight 1.2s ease-out 1;
-    outline: 2px solid rgba(112, 86, 151, 0.25);
+    outline: 2px solid rgba(92, 69, 128, 0.25);
     outline-offset: -2px;
     border-radius: var(--border-radius);
 }
@@ -4954,20 +5117,19 @@ button:focus {
     border: 0;
 }
 
-/* Skip link for keyboard navigation */
 .skip-link {
     position: absolute;
-    top: -40px;
-    left: 6px;
-    background: #ff6b35;
+    top: -50px;
+    left: 10px;
+    background: var(--accent-color);
     color: white;
-    padding: 8px;
+    padding: 10px 16px; border-radius: 4px; font-weight: 600; font-size: 14px;
     text-decoration: none;
-    z-index: 1000;
+    z-index: 10000; transition: top 0.2s ease;
 }
 
 .skip-link:focus {
-    top: 6px;
+    top: 10px; outline: 2px solid white; outline-offset: 2px;
 }
 
 /* (Removed duplicate tooltip styles - using the primary definition above) */
@@ -5081,9 +5243,9 @@ button:focus {
 :root {
   --bg: #F5F5F5;          /* editor.background */
   --fg: #0f172a;          /* default foreground (stronger for readability) */
-  --muted: #6c6c6c;       /* list.activeSelectionForeground */
+  --muted: #595959;       /* Darker for WCAG AA (4.74:1) on light bg */
   --border: #e0e0e0;      /* list.hoverBackground as border */
-  --accent: #705697;      /* statusBar/background */
+  --accent: #5c4580;      /* Darker purple for better contrast (4.7:1 with white) */
 }
 
 /* Explicit theme overrides via JS-applied classes */
@@ -5130,7 +5292,7 @@ button:focus {
 /* Controls always stack below title for simplicity */
 .header-controls { display: grid; gap: 8px; grid-template-columns: 1fr; }
 .header-controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
-.header-controls input, .header-controls select { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.header-controls input, .header-controls select { background: var(--card-bg); color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
 .header-controls input::placeholder { color: var(--muted); }
 .header-controls input:focus-visible, .header-controls select:focus-visible,
 .btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--accent), white 30%); outline-offset: 2px; }
@@ -5138,13 +5300,13 @@ button:focus {
 /* Retain legacy .controls styles if used elsewhere */
 .controls { display: grid; gap: 10px; grid-template-columns: 1fr; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .controls .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
-.controls input, .controls select { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.controls input, .controls select { background: var(--card-bg); color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
 .controls input::placeholder { color: var(--muted); }
 .controls input:focus-visible, .controls select:focus-visible,
 .btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--accent), white 30%); outline-offset: 2px; }
 .error { color: #b42318; background: #ffefef; border: 1px solid #f3d2cf; padding: 10px 12px; margin: 12px 16px; border-radius: 10px; }
 .list { list-style: none; padding: 16px max(env(safe-area-inset-left, 16px), 16px) 56px max(env(safe-area-inset-right, 16px), 16px); margin: 0; }
-.show { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: center; }
+.show { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: center; contain: content; }
 .show-time { color: #fff; font-variant-numeric: tabular-nums; background: var(--accent); border-radius: 999px; padding: 6px 10px; text-align: center; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.06); display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; flex-shrink: 0; }
 .show-time .t { font-weight: 800; }
 .show-time .d { font-size: 12px; font-weight: 600; opacity: 0.95; margin-top: 2px; }
@@ -5267,7 +5429,7 @@ button:focus {
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 10px;
 }
@@ -5337,7 +5499,7 @@ button:focus {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 10px;
   white-space: nowrap;
@@ -5393,9 +5555,9 @@ a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #705697;
+  outline: 2px solid #5c4580;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(112, 86, 151, 0.1);
+  box-shadow: 0 0 0 4px rgba(92, 69, 128, 0.1);
 }
 
 /* Ensure button focus is visible */
@@ -5403,20 +5565,20 @@ button:focus,
 a:focus,
 select:focus,
 input:focus {
-  outline: 2px solid #705697;
+  outline: 2px solid #5c4580;
   outline-offset: 2px;
 }
 
 /* Calendar days keyboard navigation */
 .calendar-day:focus-visible {
-  outline: 2px solid #705697;
+  outline: 2px solid #5c4580;
   outline-offset: 1px;
   border-radius: 4px;
 }
 
 /* Dropdown items */
 .autocomplete-item:focus-visible {
-  outline: 2px solid #705697;
+  outline: 2px solid #5c4580;
   outline-offset: 0;
 }
 
@@ -5485,7 +5647,7 @@ select, input[type="checkbox"], input[type="radio"] {
 }
 
 .scroll-to-top:focus-visible {
-  outline: 2px solid #705697;
+  outline: 2px solid #5c4580;
   outline-offset: 2px;
 }
 
@@ -5493,4 +5655,57 @@ select, input[type="checkbox"], input[type="radio"] {
   opacity: 0;
   pointer-events: none;
   transform: translateY(20px);
+}
+
+/* ============================================
+   Pull-to-Refresh
+   ============================================ */
+
+.pull-refresh {
+  position: absolute;
+  top: -60px;
+  left: 0;
+  right: 0;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.pull-refresh.visible {
+  opacity: 1;
+}
+
+.pull-refresh.refreshing .pull-refresh-text {
+  display: none;
+}
+
+.pull-refresh-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--accent-color);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.pull-refresh.refreshing .pull-refresh-spinner {
+  opacity: 1;
+  animation: ptr-spin 0.8s linear infinite;
+}
+
+@keyframes ptr-spin {
+  to { transform: rotate(360deg); }
+}
+
+main {
+  position: relative;
+  overflow: visible;
 }

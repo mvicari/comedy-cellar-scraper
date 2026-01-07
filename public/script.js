@@ -1,3 +1,16 @@
+// Debounce utility - delays execution until after wait milliseconds of no calls
+const debounce = (func, wait) => {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func(...args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+};
+
 document.addEventListener('DOMContentLoaded', () => {
   const headerEl = document.querySelector('header');
   const mainEl = document.querySelector('main');
@@ -5,6 +18,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const locationSelect = document.getElementById('filter-location');
   const dataSourceSelect = document.getElementById('filter-data-source');
   const searchInput = document.getElementById('filter-search');
+  const tonightBtn = document.getElementById('tonight-btn');
+  const favoritesBtn = document.getElementById('favorites-btn');
+  const themeToggle = document.getElementById('theme-toggle');
   const listEl = document.getElementById('shows');
   const errorEl = document.getElementById('error');
   let pendingScrollToShowId = null;
@@ -39,6 +55,72 @@ document.addEventListener('DOMContentLoaded', () => {
     listEl.querySelectorAll('.skeleton-card').forEach(n => n.remove());
   };
   const lastUpdatedEl = document.getElementById('last-updated');
+
+  const FAVORITES_KEY = 'comedy-cellar-favorites';
+  let favoriteComedians = new Set(JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'));
+  let showFavoritesOnly = false;
+
+  const saveFavorites = () => {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoriteComedians]));
+  };
+
+  // Theme logic
+  const THEME_KEY = 'comedy-cellar-theme';
+  
+  const applyTheme = (isDark) => {
+    document.body.classList.toggle('dark-mode', isDark);
+    if (themeToggle) {
+      const sun = themeToggle.querySelector('.sun-icon');
+      const moon = themeToggle.querySelector('.moon-icon');
+      if (sun && moon) {
+        sun.style.display = isDark ? 'block' : 'none';
+        moon.style.display = isDark ? 'none' : 'block';
+      }
+      const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+      themeToggle.setAttribute('aria-label', label);
+      themeToggle.setAttribute('title', label);
+    }
+  };
+
+  // Initialize theme
+  const storedTheme = localStorage.getItem(THEME_KEY);
+  const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  
+  if (storedTheme === 'dark' || (!storedTheme && systemPrefersDark)) {
+    applyTheme(true);
+  } else {
+    applyTheme(false);
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+      const isDark = document.body.classList.contains('dark-mode');
+      applyTheme(!isDark);
+      localStorage.setItem(THEME_KEY, !isDark ? 'dark' : 'light');
+    });
+  }
+
+  // Listen for system changes if no override is set
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    if (!localStorage.getItem(THEME_KEY)) {
+      applyTheme(e.matches);
+    }
+  });
+
+  const toggleFavorite = (comedianName) => {
+    const normalized = comedianName.toLowerCase().trim();
+    if (favoriteComedians.has(normalized)) {
+      favoriteComedians.delete(normalized);
+    } else {
+      favoriteComedians.add(normalized);
+    }
+    saveFavorites();
+    render();
+  };
+
+  const isFavorite = (comedianName) => {
+    return favoriteComedians.has(comedianName.toLowerCase().trim());
+  };
 
   // Format last updated timestamp as human-readable text
   const formatLastUpdated = (isoString) => {
@@ -130,6 +212,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const venueKey = (s) => String(s || '')
     .toLowerCase()
     .replace(/[^a-z]/g, '');
+
+  const getTimePeriod = (timeStr) => {
+    if (!timeStr) return null;
+    const match = timeStr.match(/(\d{1,2}):?(\d{2})?\s*(am|pm)?/i);
+    if (!match) return null;
+    let hour = parseInt(match[1], 10);
+    const ampm = (match[3] || '').toLowerCase();
+    if (ampm === 'pm' && hour !== 12) hour += 12;
+    if (ampm === 'am' && hour === 12) hour = 0;
+    if (hour >= 12 && hour < 17) return { label: 'Afternoon', class: 'afternoon' };
+    if (hour >= 17 && hour < 21) return { label: 'Evening', class: 'evening' };
+    if (hour >= 21 || hour < 4) return { label: 'Late Night', class: 'late-night' };
+    return null;
+  };
 
   // Friendly label for known keys
   const friendlyVenueLabel = (key, fallback = '') => {
@@ -329,6 +425,16 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    if (showFavoritesOnly && favoriteComedians.size > 0) {
+      filtered = filtered.filter(s => {
+        const comedians = Array.isArray(s.comedians) ? s.comedians : [];
+        return comedians.some(c => {
+          const name = (typeof c === 'string' ? c : c.name || '').toLowerCase().trim();
+          return favoriteComedians.has(name);
+        });
+      });
+    }
+
     listEl.innerHTML = '';
     if (!filtered.length) {
       listEl.innerHTML = '<li class="empty">No shows match your filters.</li>';
@@ -401,6 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const mintBadge = show.mint ? '<span class="badge mint" title="Streaming on Mint Comedy">Mint</span>' : '';
         const almostBadge = show.almostSoldOut ? '<span class="badge almost" title="This show is almost sold out">Almost sold out</span>' : '';
+        const availableBadge = (!show.soldout && !show.almostSoldOut) ? '<span class="badge available" title="Seats available">Available</span>' : '';
         // New Year's Eve badge for Dec 31 shows
         const isNYE = ds.endsWith('-12-31');
         const nyeBadge = isNYE ? '<span class="badge nye" title="New Year\'s Eve Show">New Year\'s Eve</span>' : '';
@@ -437,20 +544,19 @@ document.addEventListener('DOMContentLoaded', () => {
           const safeTooltip = String(tooltipText).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           const pseudoClass = isPseudo ? ' celebrity-pseudonym' : '';
           const tooltipAttr = tooltipText ? `data-bio="${safeTooltip}" aria-label="${safeTooltip}"` : '';
+          const isFav = isFavorite(name);
+          const favClass = isFav ? ' favorited' : '';
+          const favStar = `<button class="fav-star${favClass}" data-comedian="${name.replace(/"/g, '&quot;')}" aria-label="${isFav ? 'Remove from favorites' : 'Add to favorites'}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">★</button>`;
 
-          // If comedian has a website, make the badge clickable
           if (website) {
-            // Fix common typos in URLs (e.g. instegram -> instagram)
             website = website.replace(/instegram\.com/i, 'instagram.com');
-
-            // Ensure URL has a protocol; if it starts with www or is missing protocol, prepend https://
             if (!website.match(/^https?:\/\//)) {
               website = 'https://' + website;
             }
-            return `<a href="${website}" target="_blank" rel="noopener noreferrer" class="comedian${pseudoClass}" ${tooltipAttr}>${name}</a>`;
+            return `<span class="comedian-wrapper${favClass}">${favStar}<a href="${website}" target="_blank" rel="noopener noreferrer" class="comedian${pseudoClass}" ${tooltipAttr}>${name}</a></span>`;
           }
 
-          return `<span class="comedian${pseudoClass}" ${tooltipAttr}>${name}</span>`;
+          return `<span class="comedian-wrapper${favClass}">${favStar}<span class="comedian${pseudoClass}" ${tooltipAttr}>${name}</span></span>`;
         }).filter(Boolean).join(' ');
 
         const dateLabel = (() => {
@@ -464,13 +570,14 @@ document.addEventListener('DOMContentLoaded', () => {
           return `${wd} ${mo}/${dy}`;
         })();
 
-        // External event URL if present
         const extUrl = show.forwardUrl || show.website || show.externalUrl || show.url || '';
+        const timePeriod = getTimePeriod(show.time);
+        const timePeriodBadge = timePeriod ? `<div class="time-period ${timePeriod.class}">${timePeriod.label}</div>` : '';
 
         li.innerHTML = `
-          <div class="show-time"><div class="t">${show.time || ''}</div>${dateLabel ? `<div class="d">${dateLabel}</div>` : ''}</div>
+          <div class="show-time"><div class="t">${show.time || ''}</div>${dateLabel ? `<div class="d">${dateLabel}</div>` : ''}${timePeriodBadge}</div>
           <div class="show-main">
-            <div class="show-venue">${displayVenue} ${sold} ${mintBadge} ${almostBadge} ${nyeBadge} ${holidayBadge} ${brunchBadge}</div>
+            <div class="show-venue">${displayVenue} ${sold} ${availableBadge} ${mintBadge} ${almostBadge} ${nyeBadge} ${holidayBadge} ${brunchBadge}</div>
             ${eventTitle && !isBrunch ? `<div class="show-title">${eventTitle}</div>` : ''}
             ${seriesName ? `<div class="show-series">${seriesName}</div>` : ''}
             ${rawNote ? `<div class="${noteClass}">${rawNote}</div>` : ''}
@@ -507,6 +614,18 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   };
+
+  listEl.addEventListener('click', (e) => {
+    const star = e.target.closest('.fav-star');
+    if (star) {
+      e.preventDefault();
+      e.stopPropagation();
+      const comedianName = star.dataset.comedian;
+      if (comedianName) {
+        toggleFavorite(comedianName);
+      }
+    }
+  });
 
   const populateLocations = async (shows) => {
     try {
@@ -717,7 +836,54 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Wire events
   [dateSelect, locationSelect].forEach(el => el.addEventListener('change', render));
-  searchInput.addEventListener('input', render);
+  searchInput.addEventListener('input', debounce(render, 150));
+
+  // Tonight button - quick filter to today's shows
+  if (tonightBtn) {
+    tonightBtn.addEventListener('click', () => {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+      
+      // Check if today is in the available dates
+      if (dateSelect) {
+        const options = Array.from(dateSelect.options).map(opt => opt.value);
+        if (options.includes(todayStr)) {
+          dateSelect.value = todayStr;
+          tonightBtn.classList.add('active');
+          render();
+        } else {
+          // Show subtle feedback that there are no shows tonight
+          tonightBtn.classList.add('no-shows');
+          setTimeout(() => tonightBtn.classList.remove('no-shows'), 1500);
+        }
+      }
+    });
+
+    // Remove active state when date changes to something else
+    dateSelect.addEventListener('change', () => {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+      if (dateSelect.value !== todayStr) {
+        tonightBtn.classList.remove('active');
+      }
+    });
+  }
+
+  if (favoritesBtn) {
+    favoritesBtn.addEventListener('click', () => {
+      showFavoritesOnly = !showFavoritesOnly;
+      favoritesBtn.classList.toggle('active', showFavoritesOnly);
+      favoritesBtn.setAttribute('aria-pressed', showFavoritesOnly);
+      render();
+    });
+  }
+
   if (dataSourceSelect) {
     // When data source changes, update date dropdown, calendar, and re-render
     dataSourceSelect.addEventListener('change', () => {
@@ -956,6 +1122,72 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Pull-to-refresh for mobile
+  const pullRefreshEl = document.getElementById('pull-refresh');
+  if (pullRefreshEl && mainEl && 'ontouchstart' in window) {
+    let startY = 0;
+    let pulling = false;
+    let refreshing = false;
+    const threshold = 80;
+
+    const canPull = () => window.scrollY <= 0;
+
+    mainEl.addEventListener('touchstart', (e) => {
+      if (canPull() && !refreshing) {
+        startY = e.touches[0].clientY;
+        pulling = true;
+      }
+    }, { passive: true });
+
+    mainEl.addEventListener('touchmove', (e) => {
+      if (!pulling || refreshing) return;
+      const currentY = e.touches[0].clientY;
+      const pullDistance = Math.max(0, currentY - startY);
+      
+      if (pullDistance > 0 && canPull()) {
+        const progress = Math.min(pullDistance / threshold, 1);
+        const translateY = Math.min(pullDistance * 0.5, 60);
+        pullRefreshEl.style.transform = `translateY(${translateY}px)`;
+        pullRefreshEl.classList.toggle('visible', progress > 0.2);
+        
+        const text = pullRefreshEl.querySelector('.pull-refresh-text');
+        if (text) {
+          text.textContent = progress >= 1 ? 'Release to refresh' : 'Pull to refresh';
+        }
+      }
+    }, { passive: true });
+
+    const resetPull = () => {
+      pulling = false;
+      pullRefreshEl.style.transform = '';
+      pullRefreshEl.classList.remove('visible');
+    };
+
+    mainEl.addEventListener('touchend', async (e) => {
+      if (!pulling || refreshing) return;
+      const endY = e.changedTouches[0].clientY;
+      const pullDistance = endY - startY;
+
+      if (pullDistance >= threshold && canPull()) {
+        refreshing = true;
+        pullRefreshEl.classList.add('refreshing', 'visible');
+        pullRefreshEl.style.transform = 'translateY(60px)';
+        
+        try {
+          await load();
+        } finally {
+          refreshing = false;
+          pullRefreshEl.classList.remove('refreshing');
+          resetPull();
+        }
+      } else {
+        resetPull();
+      }
+    }, { passive: true });
+
+    mainEl.addEventListener('touchcancel', resetPull, { passive: true });
+  }
+
   load();
 
   // Update the "Last updated" timestamp every 30 seconds
@@ -1113,7 +1345,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Scroll-to-top button functionality
   const scrollToTopBtn = document.getElementById('scroll-to-top');
-  const mainEl = document.querySelector('main');
   if (scrollToTopBtn && mainEl) {
     // Show/hide button on scroll - use main element as scroll container
     mainEl.addEventListener('scroll', () => {
