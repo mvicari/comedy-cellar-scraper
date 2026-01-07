@@ -6859,3 +6859,22 @@ body.dark-mode .calendar-day.selected {
 .theme-toggle {
     flex-shrink: 0 !important;
 }
+
+/* Fix persistent header on desktop */
+@media (min-width: 1024px) {
+    header {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        z-index: 1000;
+    }
+    
+    /* Add padding to body/main to prevent content being hidden behind fixed header */
+    /* The JS script updateMainPadding() should handle main padding, 
+       but we can set a safe default here just in case */
+    body {
+        padding-top: var(--header-height);
+    }
+}
