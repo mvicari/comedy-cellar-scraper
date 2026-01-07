@@ -6700,3 +6700,71 @@ body.dark-mode .calendar-day.selected {
     color: #ffffff !important;
     font-weight: 700;
 }
+
+/* ============================================
+   Layout & Aesthetic Refinements
+   ============================================ */
+
+/* 1. Compact Filter Row: Squish dropdowns together */
+.header-controls .row {
+    display: flex !important;
+    gap: 8px !important;
+    flex-wrap: wrap; /* allow wrapping on very small screens if needed */
+}
+
+/* Ensure dropdowns take available space but don't force new lines */
+.header-controls select,
+.date-filter-wrapper {
+    flex: 1;
+    min-width: 0; /* allow shrinking */
+    width: auto !important; /* override 100% width if set */
+}
+
+/* Adjust the buttons container (first row elements) to sit nicely if mixed */
+/* If the buttons are in the same .row container as selects in HTML, flex handles it. */
+/* Based on index.html: buttons are in the same .row div. */
+/* We want buttons to be auto width and selects to share remaining space */
+.tonight-btn, .favorites-btn, .theme-toggle {
+    flex: 0 0 auto; /* don't grow */
+}
+
+/* 2. Refined Show Time Badge */
+/* Targeting .show-time to make it cleaner */
+.show-time {
+    border-radius: 8px !important; /* Less rounded corners (was 20px/999px) */
+    padding: 6px 10px !important;
+    min-width: 64px; /* Ensure consistent width */
+    background: linear-gradient(135deg, var(--accent-color), #4a3b69) !important; /* Subtle gradient */
+    box-shadow: 0 2px 8px rgba(92, 69, 128, 0.25);
+}
+
+.show-time .t {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+}
+
+.show-time .d {
+    font-size: 0.75rem !important;
+    opacity: 0.9;
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+.time-period {
+    font-size: 0.65rem !important;
+    padding: 1px 6px !important;
+    margin-top: 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.15) !important; /* Translucent white instead of colored backgrounds */
+    color: #fff !important;
+    backdrop-filter: blur(4px);
+}
+
+/* Override existing time-period colors to unify the look */
+.time-period.afternoon,
+.time-period.evening,
+.time-period.late-night {
+    background: rgba(255, 255, 255, 0.15) !important;
+    color: #fff !important;
+}
