@@ -226,11 +226,10 @@ const server = app.listen(PORT, () => {
     // Start scheduler
     schedulerService.start();
 
-    // Initial data fetch (handled by Scheduler Service or Lineup Service initialization if preferred,
-    // but Scheduler has scheduleDataRefresh which waits for cron, so let's trigger one manually or rely on LineupService lazy loading)
-
-    // LineupService is lazy-loaded on request, but we can warm it up
-    lineupService.refreshLineup().catch(err => {
+    // Initial data fetch (Isolated process)
+    // We trigger this via the scheduler so it runs in a separate process
+    // and doesn't block the API startup
+    schedulerService.triggerManualRefresh().catch(err => {
         logger.error('Initial data refresh failed:', err);
     });
 });

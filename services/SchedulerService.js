@@ -60,44 +60,48 @@ class SchedulerService {
      * Schedule automatic data refresh
      */
     scheduleDataRefresh() {
+        const { fork } = require('child_process');
+        const path = require('path');
+
         const job = cron.schedule(config.cron.dataRefresh, async () => {
             try {
-                logger.info('🔄 Scheduled data refresh starting...');
+                logger.info('🔄 Scheduled data refresh starting (Isolated Process)...');
 
-                const startTime = Date.now();
-                await this.lineupService.refreshLineup();
-                const duration = Date.now() - startTime;
+                const scriptPath = path.join(__dirname, '..', 'scripts', 'refresh-lineup.js');
+                const worker = fork(scriptPath);
 
-                logger.info(`✅ Scheduled data refresh completed in ${duration}ms`);
+                worker.on('exit', (code) => {
+                    if (code === 0) {
+                        logger.info('✅ Isolated refresh process completed successfully');
+                        // Signal the lineup service to reload its state from disk
+                        if (this.lineupService && this.lineupService.loadStateFromFile) {
+                            this.lineupService.loadStateFromFile().then(() => {
+                                // Broadcast update to WebSocket clients
+                                if (this.wsServer) {
+                                    const lineupData = {
+                                        shows: this.lineupService.getAllShows(),
+                                        lastUpdated: this.lineupService.state.lastUpdated,
+                                        stats: this.lineupService.getStats()
+                                    };
+                                    this.wsServer.broadcastLineupUpdate(lineupData);
+                                }
+                            });
+                        }
+                    } else {
+                        logger.error(`❌ Isolated refresh process failed with code ${code}`);
+                    }
+                });
 
-                // Broadcast update to WebSocket clients
-                if (this.wsServer) {
-                    const lineupData = {
-                        shows: this.lineupService.getAllShows(),
-                        lastUpdated: this.lineupService.state.lastUpdated,
-                        stats: this.lineupService.getStats()
-                    };
-                    this.wsServer.broadcastLineupUpdate(lineupData);
-                }
             } catch (error) {
-                console.error('❌ Scheduled data refresh failed:', error);
-
-                // Broadcast error to WebSocket clients
-                if (this.wsServer) {
-                    this.wsServer.broadcast({
-                        type: 'refreshError',
-                        error: error.message,
-                        timestamp: new Date().toISOString()
-                    });
-                }
+                console.error('❌ Failed to launch isolated refresh process:', error);
             }
         }, {
-            scheduled: false // Don't start immediately
+            scheduled: false
         });
 
         this.jobs.set('dataRefresh', job);
         job.start();
-        logger.info('📅 Data refresh job scheduled');
+        logger.info('📅 Data refresh job scheduled (Isolated)');
     }
 
     /**
@@ -207,41 +211,52 @@ class SchedulerService {
     }
 
     /**
-     * Manually trigger data refresh
+     * Manually trigger data refresh (Isolated Process)
      * @returns {Promise<Object>} Refresh result
      */
     async triggerManualRefresh() {
-        try {
-            logger.info('🔄 Manual data refresh triggered');
+        const { fork } = require('child_process');
+        const path = require('path');
 
-            const startTime = Date.now();
-            await this.lineupService.refreshLineup();
-            const duration = Date.now() - startTime;
+        return new Promise((resolve, reject) => {
+            try {
+                logger.info('🔄 Manual data refresh triggered (Isolated Process)');
 
-            const result = {
-                success: true,
-                duration,
-                lastUpdated: this.lineupService.state.lastUpdated,
-                showsCount: this.lineupService.getAllShows().length
-            };
+                const scriptPath = path.join(__dirname, '..', 'scripts', 'refresh-lineup.js');
+                const worker = fork(scriptPath);
 
-            logger.info(`✅ Manual refresh completed in ${duration}ms`);
+                worker.on('exit', (code) => {
+                    if (code === 0) {
+                        logger.info('✅ Manual isolated refresh completed successfully');
+                        
+                        // Signal reload
+                        if (this.lineupService && this.lineupService.loadStateFromFile) {
+                            this.lineupService.loadStateFromFile().then(() => {
+                                // Broadcast update
+                                if (this.wsServer) {
+                                    const lineupData = {
+                                        shows: this.lineupService.getAllShows(),
+                                        lastUpdated: this.lineupService.state.lastUpdated,
+                                        stats: this.lineupService.getStats()
+                                    };
+                                    this.wsServer.broadcastLineupUpdate(lineupData);
+                                }
+                                resolve({ success: true, lastUpdated: this.lineupService.state.lastUpdated });
+                            });
+                        } else {
+                            resolve({ success: true });
+                        }
+                    } else {
+                        logger.error(`❌ Manual isolated refresh process failed with code ${code}`);
+                        reject(new Error(`Refresh process failed with code ${code}`));
+                    }
+                });
 
-            // Broadcast update
-            if (this.wsServer) {
-                const lineupData = {
-                    shows: this.lineupService.getAllShows(),
-                    lastUpdated: this.lineupService.state.lastUpdated,
-                    stats: this.lineupService.getStats()
-                };
-                this.wsServer.broadcastLineupUpdate(lineupData);
+            } catch (error) {
+                console.error('❌ Failed to launch manual isolated refresh process:', error);
+                reject(error);
             }
-
-            return result;
-        } catch (error) {
-            console.error('❌ Manual refresh failed:', error);
-            throw error;
-        }
+        });
     }
 
     /**
