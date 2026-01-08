@@ -1929,6 +1929,44 @@ li.show.flash-highlight {
     flex-wrap: wrap;
 }
 
+.comedian-wrapper {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fav-star {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.fav-star:hover {
+    color: var(--accent);
+    background: #e9e9f5;
+}
+
+.fav-star.favorited {
+    color: var(--accent);
+    background: rgba(92, 69, 128, 0.12);
+}
+
+.fav-star:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--accent), white 30%);
+    outline-offset: 2px;
+}
+
 .comedian {
     background: #f0f0f7;
     color: var(--fg);
@@ -3513,7 +3551,7 @@ html, body {
 }
 
 /* 2. Consistent Container Widths */
-.header-inner,
+body:not(.minimal) .header-inner,
 .main-content,
 .footer-content {
     max-width: 1600px !important;
