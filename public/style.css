@@ -1958,8 +1958,8 @@ li.show.flash-highlight {
 }
 
 .fav-star.favorited {
-    color: var(--accent);
-    background: rgba(92, 69, 128, 0.12);
+    color: #f2b01e;
+    background: rgba(242, 176, 30, 0.15);
 }
 
 .fav-star:focus-visible {
@@ -2770,7 +2770,7 @@ button:focus {
 .minimal .header-controls .row {
   display: grid;
   gap: 8px;
-  align-items: center;
+  align-items: stretch;
   grid-template-columns: auto auto auto minmax(160px, 1fr) minmax(160px, 1fr) minmax(160px, 1fr);
 }
 .minimal .header-controls input,
@@ -2785,6 +2785,7 @@ button:focus {
 }
 .minimal .header-controls input { padding: 0 12px; }
 .minimal .header-controls button { padding: 0 10px; }
+.minimal .header-controls .row > * { width: 100%; }
 .minimal .header-controls select {
   padding: 0 36px 0 12px;
   appearance: none;
@@ -2805,6 +2806,17 @@ button:focus {
   outline-offset: 2px;
 }
 
+.minimal #tonight-btn,
+.minimal #favorites-btn,
+.minimal #theme-toggle,
+.minimal #calendar-toggle {
+  background: #f7f5fb;
+}
+
+.minimal #favorites-btn { background: #fff6db; }
+.minimal #theme-toggle { background: #e9f6f4; }
+.minimal #calendar-toggle { background: #eef3fb; }
+
 .minimal .tonight-btn {
   font-weight: 600;
 }
@@ -2813,6 +2825,18 @@ button:focus {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+
+.minimal #favorites-btn.active {
+  background: #f2b01e;
+  border-color: #f2b01e;
+  color: #1f2937;
+}
+
+.minimal #theme-toggle.active {
+  background: #0ea5a4;
+  border-color: #0ea5a4;
+  color: #ffffff;
 }
 
 /* Retain legacy .controls styles if used elsewhere */
@@ -2890,6 +2914,19 @@ button:focus {
 
 /* Responsive header layout */
 @media (max-width: 1023px) {
+  .minimal .header-controls .row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .minimal #tonight-btn { grid-column: span 2; }
+  .minimal #favorites-btn { grid-column: span 1; }
+  .minimal #theme-toggle { grid-column: span 1; }
+  .minimal .date-filter-wrapper { grid-column: span 2; }
+  .minimal #filter-location { grid-column: span 3; }
+  .minimal #filter-data-source { grid-column: span 3; }
+}
+
+@media (max-width: 1280px) {
   .minimal .header-controls .row {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -3474,18 +3511,15 @@ body.dark-mode .calendar-day.selected {
     padding: 1px 6px !important;
     margin-top: 4px;
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.15) !important; /* Translucent white instead of colored backgrounds */
+    background: rgba(255, 255, 255, 0.12) !important;
     color: #fff !important;
     backdrop-filter: blur(4px);
 }
 
 /* Override existing time-period colors to unify the look */
-.time-period.afternoon,
-.time-period.evening,
-.time-period.late-night {
-    background: rgba(255, 255, 255, 0.15) !important;
-    color: #fff !important;
-}
+.time-period.afternoon { background: rgba(245, 158, 11, 0.25) !important; }
+.time-period.evening { background: rgba(79, 70, 229, 0.28) !important; }
+.time-period.late-night { background: rgba(14, 116, 144, 0.28) !important; }
 
 /* Increase max-width to allow more breathing room for filters */
 .header-content, 
