@@ -22,10 +22,40 @@ try {
     };
 }
 
-// Helper to fix common URL typos
+// Helper to fix common URL typos from Comedy Cellar's data
 function fixWebsiteUrl(url) {
     if (!url) return null;
-    return url.replace(/instegram\.com/i, 'instagram.com');
+
+    let fixed = url.trim();
+
+    // Aggressive protocol cleanup
+    // Collapse any combination of "https://", "http://", "http//", "https//", "https:/" at the start
+    fixed = fixed.replace(/^(?:(?:https?|ftp):\/\/|https?:\/\/|https?\/\/)+/i, 'https://');
+
+    // Fix missing protocol for www
+    if (!/^https?:\/\//i.test(fixed) && /^www\./i.test(fixed)) {
+        fixed = 'https://' + fixed;
+    }
+
+    // Fix common domain typos
+    fixed = fixed.replace(/instegram\.com/gi, 'instagram.com');
+    fixed = fixed.replace(/instagran\.com/gi, 'instagram.com');
+    fixed = fixed.replace(/twtter\.com/gi, 'twitter.com');
+    fixed = fixed.replace(/yotube\.com/gi, 'youtube.com');
+    fixed = fixed.replace(/youutbe\.com/gi, 'youtube.com');
+
+    // Attempt to use URL object to normalize (lowercases host, fixes slashes)
+    try {
+        const u = new URL(fixed);
+        // Enforce HTTPS
+        if (u.protocol === 'http:') {
+            u.protocol = 'https:';
+        }
+        return u.href;
+    } catch (e) {
+        // Fallback or just return sanitized string
+        return fixed.replace(/\/+$/, '');
+    }
 }
 
 function extractWebsite($element) {

@@ -80,7 +80,7 @@ app.use(helmet({
             styleSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
             scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
             imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'ws:', 'wss:'],
+            connectSrc: ["'self'", 'ws:', 'wss:', 'https://cdn.jsdelivr.net'],
             fontSrc: ["'self'", 'https://cdnjs.cloudflare.com', 'https://r2cdn.perplexity.ai']
         }
     }
@@ -112,7 +112,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use((req, res, next) => {
     try {
         res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
-    } catch (_) {}
+    } catch (_) { }
     next();
 });
 

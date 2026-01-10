@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Theme logic
   const THEME_KEY = 'comedy-cellar-theme';
-  
+
   const applyTheme = (isDark) => {
     document.body.classList.toggle('dark-mode', isDark);
     if (themeToggle) {
@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize theme
   const storedTheme = localStorage.getItem(THEME_KEY);
   const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  
+
   if (storedTheme === 'dark' || (!storedTheme && systemPrefersDark)) {
     applyTheme(true);
   } else {
@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Automagic layout: Observe header and footer for any size change
   const footerEl = document.querySelector('footer');
-  
+
   const updateLayoutSpacing = () => {
     // Use requestAnimationFrame to ensure we measure AFTER layout reflow
     requestAnimationFrame(() => {
@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
           document.documentElement.style.setProperty('--footer-height-dynamic', `${fHeight}px`);
           if (mainEl) mainEl.style.paddingBottom = `${fHeight + 24}px`;
         }
-      } catch (_) {}
+      } catch (_) { }
     });
   };
 
@@ -210,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     if (headerEl) ro.observe(headerEl);
     if (footerEl) ro.observe(footerEl);
-    
+
     window.addEventListener('resize', updateLayoutSpacing);
     window.addEventListener('load', updateLayoutSpacing);
   }
@@ -320,22 +320,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!parts.length) return '';
     const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || ''));
     const comediansSet = new Set(comedians.map(n => n.toLowerCase()));
-    const triggers = ['show','series','special','live','podcast','tour','recording','debate'];
+    const triggers = ['show', 'series', 'special', 'live', 'podcast', 'tour', 'recording', 'debate'];
     const triggerRe = new RegExp(`\\b(${triggers.join('|')})\\b`, 'i');
     const candidates = [];
     const isDisclaimer = (t) => /important\s*note|not\s+a\s+regular\s+comedy\s+cellar\s+show/i.test(t);
-    const add = (txt, w=0) => {
-      const t = String(txt||'').trim();
+    const add = (txt, w = 0) => {
+      const t = String(txt || '').trim();
       if (!t) return;
       if (comediansSet.has(t.toLowerCase())) return;
       if (isDisclaimer(t)) return; // ignore generic disclaimer text
-      candidates.push({t, w});
+      candidates.push({ t, w });
     };
     for (const raw of parts) {
       const text = String(raw);
       let m;
       // quoted
-      const qre = /["“”'‘’]\s*([^"“”'‘’]+?)\s*["“”'‘’]/g; 
+      const qre = /["“”'‘’]\s*([^"“”'‘’]+?)\s*["“”'‘’]/g;
       while ((m = qre.exec(text)) !== null) add(m[1], 2);
       // after descriptors
       const are = /(show|series|special|live|podcast|tour|recording|presents|present)[:\---]\s*([A-Za-z0-9'&][^\.;\n\r]+?)(?=[\.;\n\r]|$)/gi;
@@ -345,20 +345,20 @@ document.addEventListener('DOMContentLoaded', () => {
       while ((m = tre.exec(text)) !== null) add(m[2], 1);
     }
     if (!candidates.length) return '';
-    const score = ({t,w}) => {
+    const score = ({ t, w }) => {
       const words = t.split(/\s+/);
       let s = w;
-      if (words.length>=2 && words.length<=8) s+=2; else if (words.length<=12) s+=1;
-      if (triggerRe.test(t)) s+=2;
-      if (isDisclaimer(t)) s-=5;
+      if (words.length >= 2 && words.length <= 8) s += 2; else if (words.length <= 12) s += 1;
+      if (triggerRe.test(t)) s += 2;
+      if (isDisclaimer(t)) s -= 5;
       // Boost clean Title Case phrases without trailing generic words like 'show' unless part of title
-      const titleCase = words.every(x=>/^(?:[A-Z][\w'&]+|in|of|the|and|with|to|for|a|an)$/i.test(x));
-      if (titleCase) s+=2;
-      const tc = words.filter(x=>/^(?:[A-Z][a-z]+|[A-Z]{2,})$/.test(x)).length;
-      if (tc/Math.max(1,words.length) > 0.6) s+=1;
+      const titleCase = words.every(x => /^(?:[A-Z][\w'&]+|in|of|the|and|with|to|for|a|an)$/i.test(x));
+      if (titleCase) s += 2;
+      const tc = words.filter(x => /^(?:[A-Z][a-z]+|[A-Z]{2,})$/.test(x)).length;
+      if (tc / Math.max(1, words.length) > 0.6) s += 1;
       return s;
     };
-    candidates.sort((a,b)=>score(b)-score(a));
+    candidates.sort((a, b) => score(b) - score(a));
     const best = candidates[0];
     return score(best) >= 2 ? best.t : '';
   };
@@ -374,7 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const ap = m[3].toLowerCase();
       if (ap === 'pm' && h < 12) h += 12;
       if (ap === 'am' && h === 12) h = 0;
-      return `${String(h).padStart(2,'0')}:${min.padStart(2,'0')}`;
+      return `${String(h).padStart(2, '0')}:${min.padStart(2, '0')}`;
     } catch (_) {
       return '';
     }
@@ -385,10 +385,33 @@ document.addEventListener('DOMContentLoaded', () => {
     const hhmm = to24h(t);
     if (!hhmm) return '9999';
     if (hhmm < '06:00') {
-      const h = parseInt(hhmm.slice(0,2), 10) + 24;
-      return `${String(h).padStart(2,'0')}${hhmm.slice(3)}`;
+      const h = parseInt(hhmm.slice(0, 2), 10) + 24;
+      return `${String(h).padStart(2, '0')}${hhmm.slice(3)}`;
     }
-    return hhmm.replace(':','');
+    return hhmm.replace(':', '');
+  };
+
+  // Robust URL fixer for client-side sanitization
+  const fixUrlClient = (url) => {
+    if (!url) return '';
+    let fixed = url.trim();
+    // Aggressive protocol cleanup
+    fixed = fixed.replace(/^(?:(?:https?|ftp):\/\/|https?:\/\/|https?\/\/)+/i, 'https://');
+    // Fix missing protocol
+    if (!/^https?:\/\//i.test(fixed) && /^www\./i.test(fixed)) {
+      fixed = 'https://' + fixed;
+    }
+    // Typo fixes
+    fixed = fixed.replace(/instegram\.com/gi, 'instagram.com')
+      .replace(/twtter\.com/gi, 'twitter.com')
+      .replace(/yotube\.com/gi, 'youtube.com');
+
+    // Basic URL object attempt
+    try {
+      const u = new URL(fixed);
+      if (u.protocol === 'http:') u.protocol = 'https:';
+      return u.href;
+    } catch (e) { return fixed; }
   };
 
   const render = () => {
@@ -513,7 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
             price = `$${Math.round(num)}`;
           }
         }
-        const sold = show.soldout ? '<span class="badge" title="Sold out">Sold out</span>' : '';
+        const sold = show.soldout ? '<span class="badge sold-out" title="Sold out">Sold out</span>' : '';
         // Venue display with Mint/VU override
         let displayVenue = (show.location && String(show.location).trim())
           ? show.location
@@ -566,11 +589,9 @@ document.addEventListener('DOMContentLoaded', () => {
           const favStar = `<button class="fav-star${favClass}" data-comedian="${name.replace(/"/g, '&quot;')}" aria-label="${isFav ? 'Remove from favorites' : 'Add to favorites'}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">★</button>`;
 
           if (website) {
-            website = website.replace(/instegram\.com/i, 'instagram.com');
-            if (!website.match(/^https?:\/\//)) {
-              website = 'https://' + website;
-            }
+            website = fixUrlClient(website); // Robust client-side fix
             return `<span class="comedian-wrapper${favClass}">${favStar}<a href="${website}" target="_blank" rel="noopener noreferrer" class="comedian${pseudoClass}" ${tooltipAttr}>${name}</a></span>`;
+
           }
 
           return `<span class="comedian-wrapper${favClass}">${favStar}<span class="comedian${pseudoClass}" ${tooltipAttr}>${name}</span></span>`;
@@ -624,7 +645,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const rect = el.getBoundingClientRect();
             const relativeY = rect.top - mainRect.top + mainElScroll.scrollTop - 8;
             mainElScroll.scrollTo({ top: Math.max(0, relativeY), behavior: 'smooth' });
-          } catch (_) {}
+          } catch (_) { }
           el.classList.add('flash-highlight');
           setTimeout(() => el.classList.remove('flash-highlight'), 1600);
         }
@@ -659,7 +680,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
     } catch (_) { /* fall back to deriving from shows */ }
-    
+
     // Extract unique locations from shows (using location field only to avoid duplicates)
     const locationMap = new Map();
     shows.forEach(show => {
@@ -675,14 +696,14 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (baseLocation.includes('Village Underground')) {
           baseLocation = 'Village Underground';
         }
-        
+
         const locationKey = venueKey(baseLocation);
         if (locationKey && !locationMap.has(locationKey)) {
           locationMap.set(locationKey, baseLocation);
         }
       }
     });
-    
+
     const options = ['<option value="all">All locations</option>']
       .concat([...locationMap.entries()]
         .sort((a, b) => a[1].localeCompare(b[1]))
@@ -750,9 +771,9 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           // The search input already contains the comedian name from selectSuggestion
           // Just need to trigger render to apply the search
-        } catch (_) {}
+        } catch (_) { }
         // Render immediately to show all shows for this comedian
-        try { render(); } catch (_) {}
+        try { render(); } catch (_) { }
       }, {
         minLength: 2,
         maxSuggestions: 8,
@@ -842,7 +863,7 @@ document.addEventListener('DOMContentLoaded', () => {
       render();
       hideSkeleton();
       // Provide shows to autocomplete
-      try { if (autoComplete) autoComplete.updateShows(allShows); } catch {}
+      try { if (autoComplete) autoComplete.updateShows(allShows); } catch { }
     } catch (e) {
       hideSkeleton();
       errorEl.hidden = false;
@@ -862,7 +883,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const mm = String(today.getMonth() + 1).padStart(2, '0');
       const dd = String(today.getDate()).padStart(2, '0');
       const todayStr = `${yyyy}-${mm}-${dd}`;
-      
+
       // Check if today is in the available dates
       if (dateSelect) {
         const options = Array.from(dateSelect.options).map(opt => opt.value);
@@ -1091,9 +1112,11 @@ document.addEventListener('DOMContentLoaded', () => {
         buildCalendar(currentCalendarMonth, currentCalendarYear);
         calendarPopup.classList.remove('hidden');
         calendarBackdrop.classList.remove('hidden');
+        document.body.classList.add('calendar-open'); // Add blur to lineup
       } else {
         calendarPopup.classList.add('hidden');
         calendarBackdrop.classList.add('hidden');
+        document.body.classList.remove('calendar-open'); // Remove blur
       }
     });
 
@@ -1129,12 +1152,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!calendarPopup.contains(e.target) && e.target !== calendarToggle) {
         calendarPopup.classList.add('hidden');
         calendarBackdrop.classList.add('hidden');
+        document.body.classList.remove('calendar-open'); // Remove blur
       }
     });
 
     calendarBackdrop.addEventListener('click', () => {
       calendarPopup.classList.add('hidden');
       calendarBackdrop.classList.add('hidden');
+      document.body.classList.remove('calendar-open'); // Remove blur
     });
   }
 
@@ -1164,18 +1189,18 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!pulling || refreshing) return;
       const currentY = e.touches[0].clientY;
       const pullDistance = Math.max(0, currentY - startY);
-      
+
       if (pullDistance > 0 && canPull()) {
         const progress = Math.min(pullDistance / threshold, 1);
         const translateY = Math.min(pullDistance * 0.5, 60);
         pullRefreshEl.style.transform = `translateY(${translateY}px)`;
         pullRefreshEl.classList.toggle('visible', progress > 0.2);
-        
+
         const text = pullRefreshEl.querySelector('.pull-refresh-text');
         if (text) {
           text.textContent = progress >= 1 ? 'Release to refresh' : 'Pull to refresh';
         }
-        
+
         // Haptic feedback when threshold reached
         if (progress >= 1 && !pullRefreshEl.classList.contains('ready')) {
           pullRefreshEl.classList.add('ready');
@@ -1202,7 +1227,7 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshing = true;
         pullRefreshEl.classList.add('refreshing', 'visible');
         pullRefreshEl.style.transform = 'translateY(60px)';
-        
+
         try {
           await load();
         } finally {
@@ -1228,13 +1253,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.fonts && document.fonts.ready) {
       // The ResizeObserver will catch this automatically if dimensions change
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // Arc/Chromium BFCache handling: on pageshow from cache, re-render UI
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) {
-      try { populateDates(allShows); } catch {}
-      try { render(); } catch {}
+      try { populateDates(allShows); } catch { }
+      try { render(); } catch { }
     }
   });
 
@@ -1245,12 +1270,12 @@ document.addEventListener('DOMContentLoaded', () => {
   let tooltipVisible = false;
   let currentComedian = null;
   let isTouch = false;
-  
+
   // Detect if this is a touch device
   const isTouchDevice = () => {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   };
-  
+
   const showTip = (text, x, y) => {
     tooltip.textContent = text;
     tooltip.classList.remove('hidden');
@@ -1266,8 +1291,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     tooltipVisible = true;
   };
-  const hideTip = () => { 
-    tooltip.classList.add('hidden'); 
+  const hideTip = () => {
+    tooltip.classList.add('hidden');
     tooltipVisible = false;
     currentComedian = null;
   };
@@ -1296,8 +1321,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Removed isTouch check to ensure mouse always works even if touch was recently detected elsewhere
     const el = e.target.closest('.comedian');
     if (el) {
-        // Debug info to verify bio presence
-        // console.log('Hovered comedian:', el.textContent, 'Bio:', el.dataset.bio);
+      // Debug info to verify bio presence
+      // console.log('Hovered comedian:', el.textContent, 'Bio:', el.dataset.bio);
     }
     if (el && el.dataset.bio) {
       currentComedian = el;
@@ -1312,7 +1337,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tooltip.style.left = (e.clientX + 8) + 'px';
     tooltip.style.top = (e.clientY + 8) + 'px';
   });
-  
+
   // Fallback click handler for non-touch devices or if touch events aren't working
   document.addEventListener('click', (e) => {
     if (isTouch) return; // Skip on touch devices since we handle touchstart
@@ -1328,7 +1353,7 @@ document.addEventListener('DOMContentLoaded', () => {
       hideTip();
     }
   });
-  
+
   // Reset touch flag after a delay to allow for mixed input
   document.addEventListener('touchend', () => {
     setTimeout(() => { isTouch = false; }, 500);
@@ -1349,8 +1374,8 @@ document.addEventListener('DOMContentLoaded', () => {
           reloaded = true;
           window.location.reload();
         });
-      }).catch(() => {});
-    } catch {}
+      }).catch(() => { });
+    } catch { }
   }
 
   // Scroll-to-top button functionality
