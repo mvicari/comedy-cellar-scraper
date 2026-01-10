@@ -70,7 +70,8 @@
     --danger-fg: #AA0000;
     /* Red */
     --info-bg: #dcebf9;
-    --info-fg: #4B69C6;
+    --info-fg: #1e3a8a;
+    /* High contrast blue */
     /* Blue */
 
     color-scheme: light;
@@ -319,14 +320,14 @@ body.dark-mode header {
 body.dark-mode .header-controls select,
 body.dark-mode .header-controls input {
     background-color: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.1);
+    border-color: transparent;
     color: var(--text-light);
 }
 
 body.dark-mode .header-controls select:hover,
 body.dark-mode .header-controls input:hover {
     background-color: rgba(255, 255, 255, 0.1);
-    border-color: var(--accent-color);
+    border-color: transparent;
 }
 
 
@@ -1706,12 +1707,15 @@ li.show.flash-highlight {
     outline: 2px solid rgba(92, 69, 128, 0.25);
     outline-offset: -2px;
     border-radius: var(--border-radius);
+    position: relative;
+    /* Ensure it sits above siblings */
+    z-index: 10;
 }
 
 .filter-group select {
     padding: clamp(0.375rem, 1.5vw, 0.75rem) clamp(0.625rem, 2vw, 1rem);
     background: var(--card-bg);
-    border: 1px solid var(--border-color);
+    border: none;
     border-radius: 999px;
     color: var(--text-light);
     font-size: clamp(0.85rem, 2vw, 0.9rem);
@@ -2054,15 +2058,20 @@ li.show.flash-highlight {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-bottom: 0.75rem;
-    padding: 0.5rem 0.75rem;
-    background: #E6F3FF;
-    /* subtle info background */
-    border: 1px solid #CFE8FF;
-    border-radius: 8px;
+    margin-bottom: 6px;
+    /* Slightly more vertical gap */
+    padding: 0 0 0 12px;
+    /* Left indent for accent */
+    background: none;
+    border: none;
+    border-left: 3px solid var(--muted);
+    /* Accent bar */
     font-size: 0.95rem;
-    line-height: 1.5;
-    color: var(--fg);
+    font-style: italic;
+    color: var(--muted);
+    overflow-wrap: break-word;
+    word-break: break-word;
+    /* padding-right removed */
 }
 
 .show-note i {
@@ -2142,8 +2151,9 @@ li.show.flash-highlight {
 .fav-star {
     background: transparent;
     border: none;
-    color: #d1d5db;
-    /* Gray 300 - more visible */
+    color: #9ca3af;
+    /* Gray 400 - Darker default for better visibility */
+    transition: color 0.2s ease;
     width: 24px;
     height: 24px;
     padding: 0;
@@ -2358,12 +2368,7 @@ a.comedian:active {
     }
 }
 
-/* Special show title separate from chips */
-.show-title {
-    font-weight: 700;
-    color: var(--text-light);
-    margin: 0.5rem 0 0.25rem 0;
-}
+/* [REMOVED] Duplicate .show-title definition */
 
 /* No Shows State */
 .no-shows {
@@ -2453,12 +2458,14 @@ a.comedian:active {
 }
 
 .date-header {
-    font-size: clamp(1.1rem, 4.5vw, 1.5rem);
-    font-weight: 700;
-    color: var(--text-light);
-    margin-bottom: 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 2px solid var(--pink);
+    font-size: clamp(1.2rem, 5vw, 1.6rem);
+    font-weight: 800;
+    color: var(--fg);
+    margin: 2rem 0 1rem 0;
+    padding: 0.75rem 1rem;
+    background: linear-gradient(135deg, rgba(92, 69, 128, 0.08), rgba(92, 69, 128, 0.02));
+    border-left: 4px solid var(--accent-color);
+    border-radius: 0 8px 8px 0;
 }
 
 /* Minimal list: date breaks between days */
@@ -2468,11 +2475,14 @@ a.comedian:active {
 }
 
 .date-divider {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.25rem 0;
-    border-bottom: 2px solid var(--pink);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    margin: 1.5rem 0 1rem 0;
+    background: linear-gradient(135deg, rgba(92, 69, 128, 0.08), rgba(92, 69, 128, 0.02));
+    border-left: 4px solid var(--accent-color);
+    border-radius: 0 8px 8px 0;
 }
 
 .date-divider .wd {
@@ -2980,13 +2990,13 @@ body.minimal .skeleton-btn {
     }
 }
 
-/* Focus styles for keyboard navigation */
-.comedian:focus,
-.show-card:focus,
-.reservation-btn:focus,
-input:focus,
-select:focus,
-button:focus {
+/* Focus styles for keyboard navigation only */
+.comedian:focus-visible,
+.show-card:focus-visible,
+.reservation-btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
     outline: 2px solid #ff6b35;
     outline-offset: 2px;
 }
@@ -3019,26 +3029,6 @@ button:focus {
     border: 0;
 }
 
-.skip-link {
-    position: absolute;
-    top: -50px;
-    left: 10px;
-    background: var(--accent-color);
-    color: white;
-    padding: 10px 16px;
-    border-radius: 4px;
-    font-weight: 600;
-    font-size: 14px;
-    text-decoration: none;
-    z-index: 10000;
-    transition: top 0.2s ease;
-}
-
-.skip-link:focus {
-    top: 10px;
-    outline: 2px solid white;
-    outline-offset: 2px;
-}
 
 /* (Removed duplicate tooltip styles - using the primary definition above) */
 
@@ -3256,7 +3246,7 @@ main {
 .minimal .header-controls button {
     height: 38px;
     border-radius: 10px;
-    border: 1px solid var(--border);
+    border: none;
     background: var(--control-bg);
     color: var(--fg);
     font-size: 14px;
@@ -3285,20 +3275,43 @@ main {
 }
 
 /* Date filter wrapper is a flex container itself */
+/* Date filter wrapper is a flex container with shared background */
 .minimal .date-filter-wrapper {
     display: flex;
-    gap: 4px;
+    gap: 0 !important;
     flex: 1 1 140px;
-    min-width: 120px;
+    min-width: 140px;
+    background: var(--control-bg, #ebebeb) !important;
+    /* Unified background */
+    border-radius: 20px !important;
+    /* Pill shape for container */
+    align-items: center !important;
 }
 
 .minimal .date-filter-wrapper select {
     flex: 1 1 auto;
-    min-width: 100px;
+    min-width: 110px;
+    /* Prevent truncation of 'All dates' */
+    height: 40px !important;
+    border: none !important;
+    background: transparent !important;
+    /* Transparent to show wrapper bg */
+    border-radius: 20px 0 0 20px !important;
+    /* For focus ring shape */
+    padding-left: 16px !important;
+    z-index: 1;
 }
 
 .minimal .date-filter-wrapper button {
-    flex: 0 0 38px;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    background: transparent !important;
+    /* Transparent to show wrapper bg */
+    border: none !important;
+    margin: 0 !important;
+    border-radius: 0 20px 20px 0 !important;
+    /* Right side rounded */
 }
 
 /* Selects grow to fill space */
@@ -3404,7 +3417,7 @@ main {
 .controls select {
     background: var(--card-bg);
     color: var(--fg);
-    border: 1px solid var(--border);
+    border: none;
     border-radius: 10px;
     padding: 10px 12px;
 }
@@ -3461,6 +3474,8 @@ main {
 
 .show-venue {
     font-weight: 700;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .show-series {
@@ -3470,22 +3485,41 @@ main {
 }
 
 .show-title {
-    background: var(--info-bg);
-    border: 1px solid var(--info-fg);
+    background: none;
+    border: none;
+    border-left: 3px solid var(--info-fg);
+    /* Blue Accent Bar */
     color: var(--info-fg);
-    padding: 8px 12px;
-    border-radius: 10px;
-    margin-top: 4px;
+    padding: 2px 0 2px 12px;
+    /* Left indent */
+    border-radius: 0;
+    margin-top: 6px;
+    margin-bottom: 4px;
+    /* Ensure spacing below */
     font-weight: 700;
+    font-size: 1.1rem;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 /* Important notes */
+/* Important notes - retained but subtle */
+/* Important notes - Accent Bar Variant */
 .show-note.important {
-    background: var(--warning-bg);
-    border: 1px solid var(--warning-fg);
+    background: rgba(251, 191, 36, 0.05);
+    /* Extremely subtle tint */
+    border: none;
+    border-left: 3px solid var(--warning-fg);
+    /* Yellow Accent Bar */
     color: var(--warning-fg);
-    padding: 10px 12px;
-    border-radius: 10px;
+    padding: 4px 12px 4px 12px;
+    border-radius: 0 4px 4px 0;
+    font-style: normal;
+    padding-right: 0;
+}
+
+
+/* Matches spacing */
 }
 
 .show-comedians {
@@ -3558,20 +3592,14 @@ main {
     border: 1px solid var(--border-color);
 }
 
-color: var(--action-color);
-margin-right: 8px;
-border: 1px solid rgba(13, 148, 136, 0.3);
-font-variant-numeric: tabular-nums;
-font-weight: 600;
-}
 
 .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    background: #059669;
-    /* Solid Emerald 600 - high contrast */
+    background: color-mix(in srgb, var(--action-color), #888 25%);
+    /* Muted version of theme action color */
     color: #fff;
     border: 0;
     border-radius: 12px;
@@ -3583,7 +3611,7 @@ font-weight: 600;
     cursor: pointer;
     text-decoration: none;
     letter-spacing: 0.01em;
-    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.4);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     min-width: 100px;
 }
 
@@ -3593,14 +3621,13 @@ font-weight: 600;
 }
 
 .btn:hover {
-    background: #047857;
-    /* Emerald 700 */
+    background: color-mix(in srgb, var(--action-hover), #888 20%);
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(5, 150, 105, 0.5);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
 }
 
 .btn:focus-visible {
-    outline: 3px solid #10b981;
+    outline: 3px solid var(--action-color);
     outline-offset: 2px;
 }
 
@@ -3688,6 +3715,51 @@ font-weight: 600;
     box-shadow: 0 0 15px rgba(245, 230, 163, 0.5);
 }
 
+/* Filter toggle and header icons base styling */
+.filter-toggle,
+.favorites-btn,
+.theme-toggle {
+    background: transparent;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    color: var(--fg);
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    width: 40px !important;
+    height: 40px !important;
+    transition: var(--transition);
+}
+
+.filter-toggle:focus,
+.favorites-btn:focus,
+.theme-toggle:focus,
+.filter-toggle:active,
+.favorites-btn:active,
+.theme-toggle:active {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.filter-toggle:hover,
+.favorites-btn:hover,
+.theme-toggle:hover {
+    background: var(--hover-bg);
+    color: var(--accent-color);
+}
+
+.filter-toggle.active {
+    color: var(--accent-color);
+    background: var(--control-bg);
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
 /* Tooltip for comedian bios */
 .tooltip {
     position: fixed;
@@ -3699,7 +3771,30 @@ font-weight: 600;
     border-radius: 8px;
     font-size: 13px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
-    z-index: 100;
+    z-index: 9999;
+    /* Higher than everything */
+    pointer-events: auto;
+    /* Allow clicking inside tooltip */
+    max-width: 250px;
+    line-height: 1.4;
+}
+
+.tooltip a.tooltip-btn {
+    display: block;
+    margin-top: 8px;
+    background: var(--accent-color);
+    color: #fff;
+    text-align: center;
+    padding: 6px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.tooltip a.tooltip-btn:hover {
+    background: var(--accent-hover);
+    text-decoration: none;
 }
 
 .tooltip.hidden {
@@ -3721,8 +3816,8 @@ font-weight: 600;
     }
 
     .minimal .header-controls .row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        display: flex !important;
+        flex-wrap: wrap !important;
         gap: 8px;
     }
 
@@ -3796,12 +3891,10 @@ font-weight: 600;
     }
 
     /* 2-row Grid for Filters */
+    /* Flexible layout for smaller screens */
     .minimal .header-controls .row {
-        display: grid !important;
-        grid-template-columns: 1fr 1fr;
-        grid-template-areas:
-            "date location"
-            "source search";
+        display: flex !important;
+        flex-wrap: wrap !important;
         gap: 8px;
     }
 
@@ -3883,7 +3976,8 @@ font-weight: 600;
     align-items: stretch;
     gap: 8px;
     width: 100%;
-    min-width: 120px;
+    min-width: 0;
+    flex-wrap: wrap;
 }
 
 /* Consistent Header Icons */
@@ -3993,6 +4087,20 @@ font-weight: 600;
     gap: 10px;
     grid-template-columns: 1fr;
     padding-top: 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    max-height: 500px;
+    /* Large enough to fit content */
+    opacity: 1;
+    overflow: hidden;
+}
+
+.header-controls.collapsed {
+    max-height: 0;
+    padding-top: 0;
+    opacity: 0;
+    margin-top: -8px;
+    /* Offset gap */
+    pointer-events: none;
 }
 
 .header-controls .row {
@@ -4005,7 +4113,7 @@ font-weight: 600;
 .header-controls select {
     background: #ffffff;
     color: var(--fg);
-    border: 1px solid var(--border);
+    border: none;
     border-radius: 10px;
     padding: 10px 12px;
 }
@@ -4149,13 +4257,21 @@ textarea:focus-visible {
     box-shadow: 0 0 0 4px rgba(92, 69, 128, 0.1);
 }
 
-/* Ensure button focus is visible */
-button:focus,
-a:focus,
-select:focus,
-input:focus {
+/* Ensure button focus is visible - only for keyboard navigation */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
     outline: 2px solid #5c4580;
     outline-offset: 2px;
+}
+
+/* Remove mouse-click focus outlines */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+input:focus:not(:focus-visible) {
+    outline: none;
 }
 
 /* Calendar days keyboard navigation */
@@ -4213,8 +4329,8 @@ input:focus {
 
 .scroll-to-top {
     position: fixed;
-    /* Position above the footer */
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--footer-height) + 16px);
+    /* Position above the footer - use fallback of 60px for footer height */
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 60px + 16px);
     right: max(20px, env(safe-area-inset-right, 0px));
     width: 44px;
     height: 44px;
@@ -4239,12 +4355,89 @@ input:focus {
     transform: translateY(-2px);
 }
 
+/* Comedian chips container: Flexible wrapping list (Flexbox > Grid for variable text) */
+.show-comedians {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px 12px !important;
+    /* Reduced gap slightly for tighter packing */
+    justify-content: center !important;
+    align-items: center !important;
+    text-align: center !important;
+    padding: 12px 0 !important;
+    width: 100% !important;
+}
+
+.comedian-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    /* Force auto width to prevent truncation */
+    max-width: 100% !important;
+    /* Ensure it doesn't overflow container */
+    /* Allow natural sizing but wrap evenly */
+}
+
+/* Comedian chips redesign */
+.comedian {
+    background: var(--card-bg) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 8px !important;
+    padding: 6px 12px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    color: var(--fg) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+    transition: var(--transition) !important;
+}
+
+body.dark-mode .comedian {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.comedian:hover {
+    background: var(--hover-bg) !important;
+    border-color: var(--accent) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+}
+
+.comedian-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 2px 0;
+}
+
+.fav-star {
+    font-size: 16px !important;
+    opacity: 0.3;
+    transition: var(--transition);
+}
+
+.fav-star:hover,
+.fav-star.favorited {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
 .scroll-to-top:focus-visible {
     outline: 2px solid #5c4580;
     outline-offset: 2px;
 }
 
+.scroll-to-top.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
 .scroll-to-top.hidden {
+    display: flex !important;
+    /* Override global .hidden { display: none } */
     opacity: 0;
     pointer-events: none;
     transform: translateY(20px);
@@ -4396,6 +4589,7 @@ body.dark-mode .price {
 
 /* Fix header buttons - make transparent in dark mode */
 body.dark-mode .favorites-btn,
+body.dark-mode .filter-toggle,
 body.dark-mode .theme-toggle,
 body.dark-mode #calendar-toggle,
 body.dark-mode #favorites-btn,
@@ -4406,6 +4600,7 @@ body.dark-mode #theme-toggle {
 }
 
 body.dark-mode .favorites-btn:hover,
+body.dark-mode .filter-toggle:hover,
 body.dark-mode .theme-toggle:hover,
 body.dark-mode #calendar-toggle:hover,
 body.dark-mode #favorites-btn:hover,
@@ -4417,6 +4612,7 @@ body.dark-mode #theme-toggle:hover {
 
 /* Ensure active states remain visible */
 body.dark-mode .favorites-btn.active,
+body.dark-mode .filter-toggle.active,
 body.dark-mode #favorites-btn.active {
     background-color: var(--accent) !important;
     border-color: var(--accent) !important;
@@ -4578,7 +4774,7 @@ body.dark-mode .show-time {
 }
 
 .show-time .t {
-    font-size: 0.95rem !important;
+    font-size: 0.85rem !important;
     font-weight: 700 !important;
     letter-spacing: -0.02em;
     color: #fff !important;
@@ -4608,11 +4804,11 @@ body.dark-mode .show-time {
 }
 
 .time-period.evening {
-    background: rgba(32, 29, 248, 0.28) !important;
+    background: rgba(30, 64, 175, 0.4) !important;
 }
 
 .time-period.late-night {
-    background: rgba(77, 75, 255, 0.28) !important;
+    background: rgba(107, 33, 168, 0.4) !important;
 }
 
 /* Increase max-width to allow more breathing room for filters */
@@ -4697,119 +4893,216 @@ body:not(.minimal) .header-inner,
 }
 
 /* =========================================
-   Show List Layout Overrides (Final Fix)
+   Show List Layout Overrides (Definitive Fix)
    ========================================= */
 
-/* Desktop / Base Layout */
 .minimal .show {
     display: grid !important;
-    grid-template-columns: auto 1fr minmax(100px, auto) !important;
-    grid-template-areas: "time main ctas" !important;
-    align-items: center !important;
-    gap: 16px !important;
+    grid-template-columns: 120px 1fr 120px !important;
+    /* 3 Columns: Time | Main | CTAs */
+    grid-template-rows: auto !important;
+    grid-template-areas:
+        "time main ctas" !important;
+    align-items: start !important;
+    gap: 16px 20px !important;
+    padding: 20px !important;
+    /* Symmetrical padding (20px all around) */
+    border: none !important;
+    border-bottom: 1px solid var(--border) !important;
+    transition: var(--transition);
+}
+
+.minimal .show:hover {
+    box-shadow: inset 0 0 0 1px var(--accent-color) !important;
+    background: rgba(0, 0, 0, 0.02) !important;
+}
+
+body.dark-mode .minimal .show:hover {
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Darken stars on card hover for better visibility */
+.minimal .show:hover .fav-star:not(:hover):not(.favorited) {
+    color: #6b7280;
+    /* Gray 500 */
+}
+
+@media (max-width: 768px) {
+
+    /* Mobile adjustments for accent bars */
+    .show-title,
+    .show-note,
+    .show-note.important {
+        padding-right: 0 !important;
+        /* Reset any legacy padding */
+    }
 }
 
 .minimal .show-time {
     grid-area: time !important;
-    position: static !important;
-    /* Prevent absolute positioning issues */
-    width: auto !important;
-    padding: 6px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 16px 8px !important;
+    background: rgba(124, 90, 227, 0.08) !important;
+    border: 1px solid rgba(124, 90, 227, 0.15) !important;
+    border-radius: 14px !important;
+    width: 100% !important;
+    text-align: center !important;
+}
+
+body.dark-mode.minimal .show-time {
+    background: #1e1e24 !important;
+    /* Deep Charcoal */
+    border-color: #2d2d38 !important;
+}
+
+.minimal .show-time .t {
+    font-size: 0.95rem !important;
+    font-weight: 800 !important;
+    color: var(--fg) !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+}
+
+.minimal .show-time .d {
+    font-size: 0.8rem !important;
+    color: var(--muted) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600 !important;
+}
+
+body.dark-mode.minimal .show-time .d {
+    color: #ececec !important;
+    /* Bright Mist for Date Visibility */
+    font-weight: 700 !important;
+    opacity: 0.9;
+}
+
+/* Fix the overlapping period badge */
+.minimal .time-period {
+    position: relative !important;
+    display: inline-block !important;
+    margin-top: 8px !important;
+    z-index: 10 !important;
 }
 
 .minimal .show-main {
     grid-area: main !important;
+    /* grid-row removed, auto-placement in center column */
     display: flex !important;
     flex-direction: column !important;
-    position: static !important;
+    gap: 16px !important;
+    align-self: start !important;
+    /* Align top */
+    padding: 4px 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    /* Allow flex shrinking if needed */
+    flex: 1 1 0% !important;
+    /* Ensure it grows/shrinks properly */
 }
 
 .minimal .show-ctas {
     grid-area: ctas !important;
     display: flex !important;
     flex-direction: column !important;
-    align-items: flex-end !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    grid-column: auto !important;
-    /* Reset any rogue grid-column */
-    width: auto !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin-top: 0 !important;
+    padding: 10px 4px !important;
+    /* Match Time column spacing: 12px 4px padding in .show-time */
+    align-items: center !important;
+
 }
 
-/* Mobile Layout Overrides (2-Row Stack: Time/CTAs Left, Main Right) */
-@media (max-width: 640px) {
+/* Mobile: definitive overrides */
+@media (max-width: 768px) {
     .minimal .show {
-        grid-template-columns: auto 1fr !important;
+        grid-template-columns: 85px 1fr !important;
+        grid-template-rows: auto auto !important;
         grid-template-areas:
             "time main"
             "ctas main" !important;
-        align-items: start !important;
-        gap: 8px 12px !important;
-    }
-
-    .minimal .show-main {
-        grid-area: main !important;
-        grid-row: 1 / span 2 !important;
-        /* Spans full height of Time + CTAs */
-        align-self: center !important;
-    }
-
-    .minimal .show-ctas {
-        grid-area: ctas !important;
-        justify-self: start !important;
-        /* Align left under Time */
-        align-items: flex-start !important;
-        flex-direction: column !important;
-        width: auto !important;
-        margin-top: 4px !important;
-        padding-left: 12px !important;
-        /* Match Time padding */
+        gap: 12px 14px !important;
+        padding: 20px 0 20px 12px !important;
     }
 
     .minimal .show-time {
-        margin-bottom: 0 !important;
+        padding: 12px 4px !important;
+    }
+
+    .minimal .primary-ctas {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .minimal .primary-ctas .btn {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        justify-content: center !important;
+    }
+
+    /* Force 2-column grid on mobile (up to 768px) for readability */
+    .show-comedians {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 6px 8px !important;
+    }
+
+    .comedian {
+        padding: 5px 8px !important;
+        font-size: 13px !important;
     }
 }
+
+
 
 /* ============================================
    FORCED RESERVE BUTTON VISIBILITY
    Charcoal with centered text
    ============================================ */
-a.btn,
-.btn,
-.primary-ctas .btn,
-.primary-ctas a.btn,
-.show-ctas .btn,
-.show-ctas a.btn {
-    background-color: #5a6fa3 !important;
-    /* Muted Cobalt */
-    background: #5a6fa3 !important;
-    color: #ffffff !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
+/* Unified Button and Price Styling */
+.minimal .price {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     text-align: center !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    padding: 12px 24px !important;
-    border-radius: 10px !important;
+    background: var(--control-bg) !important;
+    border: 1px solid var(--border) !important;
+    padding: 6px 4px !important;
+    border-radius: 8px !important;
+    font-size: 0.85rem !important;
     font-weight: 600 !important;
-    font-size: 14px !important;
-    box-shadow: none !important;
-    min-width: 100px !important;
-    text-decoration: none !important;
+    color: var(--fg) !important;
 }
 
-/* Monokai Dimmed theme overrides for buttons */
-body.dark-mode a.btn,
-body.dark-mode .btn,
-body.dark-mode .primary-ctas .btn,
-body.dark-mode .show-ctas .btn {
-    background: #9876aa !important;
-    /* Monokai Dimmed Purple (Unchanged) */
-    background-color: #9876aa !important;
-    color: #f8f8f2 !important;
-    /* White text */
+body.dark-mode.minimal .price {
+    background: #2a2a35 !important;
+    /* Dark Slate */
+    color: #ffffff !important;
+    border-color: #3f3f4e !important;
+}
+
+.minimal .btn {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    padding: 10px 4px !important;
+    font-size: 0.85rem !important;
+    border-radius: 8px !important;
+}
+
+.minimal .btn-secondary {
+    padding: 8px 4px !important;
+    font-size: 0.8rem !important;
+    border-width: 1px !important;
+    margin-top: 4px !important;
 }
 
 a.btn:hover,
@@ -4825,9 +5118,20 @@ a.btn:hover,
 body.dark-mode a.btn:hover,
 body.dark-mode .btn:hover,
 body.dark-mode .primary-ctas .btn:hover {
-    background: #ae81ff !important;
-    /* Bright Purple on Hover */
-    background-color: #ae81ff !important;
+    background: #4b56b2 !important;
+    /* Darker Indigo on Hover */
+    background-color: #4b56b2 !important;
+    transform: translateY(-1px);
+}
+
+/* Vibrant Indigo for Reserve Button in Dark Mode */
+body.dark-mode.minimal .btn,
+body.dark-mode.minimal .primary-ctas .btn {
+    background: #5e6ad2 !important;
+    background-color: #5e6ad2 !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 4px 12px rgba(94, 106, 210, 0.3) !important;
 }
 
 /* Ensure btn-secondary stays distinct */
@@ -4872,4 +5176,19 @@ body.dark-mode .show-ctas a.btn.btn-secondary:hover {
     background: #66d9ef !important;
     color: #222222 !important;
     /* Dark text on bright Cyan */
+}
+
+/* Aggressive removal of focus borders/outlines for filters as requested */
+.header-controls input:focus,
+.header-controls select:focus,
+.header-controls button:focus,
+.minimal .header-controls input:focus,
+.minimal .header-controls select:focus,
+.minimal .header-controls button:focus,
+.controls input:focus,
+.controls select:focus,
+.filter-group select:focus {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
 }

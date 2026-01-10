@@ -23,6 +23,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const themeToggle = document.getElementById('theme-toggle');
   const listEl = document.getElementById('shows');
   const errorEl = document.getElementById('error');
+  const filterToggle = document.getElementById('filter-toggle');
+  const headerControls = document.querySelector('.header-controls');
   let pendingScrollToShowId = null;
   // Simple skeleton loader shown before first render
   const showSkeleton = () => {
@@ -106,6 +108,29 @@ document.addEventListener('DOMContentLoaded', () => {
       applyTheme(e.matches);
     }
   });
+
+  // Filter Toggle Logic
+  const FILTER_COLLAPSED_KEY = 'comedy-cellar-filter-collapsed';
+
+  const applyFilterCollapse = (isCollapsed) => {
+    if (headerControls && filterToggle) {
+      headerControls.classList.toggle('collapsed', isCollapsed);
+      filterToggle.classList.toggle('active', !isCollapsed);
+    }
+  };
+
+  // Initialize filter collapse state
+  const isFilterCollapsed = localStorage.getItem(FILTER_COLLAPSED_KEY) === 'true';
+  applyFilterCollapse(isFilterCollapsed);
+
+  if (filterToggle) {
+    filterToggle.addEventListener('click', () => {
+      const isCurrentlyCollapsed = headerControls.classList.contains('collapsed');
+      const newState = !isCurrentlyCollapsed;
+      applyFilterCollapse(newState);
+      localStorage.setItem(FILTER_COLLAPSED_KEY, newState);
+    });
+  }
 
   const toggleFavorite = (comedianName) => {
     const normalized = comedianName.toLowerCase().trim();
@@ -583,13 +608,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
           const safeTooltip = String(tooltipText).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           const pseudoClass = isPseudo ? ' celebrity-pseudonym' : '';
-          const tooltipAttr = tooltipText ? `data-bio="${safeTooltip}" aria-label="${safeTooltip}"` : '';
+
+          // Add data-website attribute
+          // Encoded for safety in attribute
+          const websiteAttr = website ? `data-website="${website.replace(/"/g, '&quot;')}"` : '';
+
+          const tooltipAttr = tooltipText ? `data-bio="${safeTooltip}" ${websiteAttr} aria-label="${safeTooltip}"` : '';
           const isFav = isFavorite(name);
           const favClass = isFav ? ' favorited' : '';
           const favStar = `<button class="fav-star${favClass}" data-comedian="${name.replace(/"/g, '&quot;')}" aria-label="${isFav ? 'Remove from favorites' : 'Add to favorites'}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">★</button>`;
 
           if (website) {
-            website = fixUrlClient(website); // Robust client-side fix
+            // website is already fixed by fixUrlClient above
             return `<span class="comedian-wrapper${favClass}">${favStar}<a href="${website}" target="_blank" rel="noopener noreferrer" class="comedian${pseudoClass}" ${tooltipAttr}>${name}</a></span>`;
 
           }
@@ -619,7 +649,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${eventTitle && !isBrunch ? `<div class="show-title">${eventTitle}</div>` : ''}
             ${seriesName ? `<div class="show-series">${seriesName}</div>` : ''}
             ${rawNote ? `<div class="${noteClass}">${rawNote}</div>` : ''}
-            <div class="show-comedians">${comediansHtml}</div>
+            ${comediansHtml ? `<div class="show-comedians">${comediansHtml}</div>` : ''}
           </div>
           <div class="show-ctas">
             <div class="primary-ctas">
@@ -1028,6 +1058,7 @@ document.addEventListener('DOMContentLoaded', () => {
             dateSelect.value = dateStr;
             calendarPopup.classList.add('hidden');
             calendarBackdrop.classList.add('hidden');
+            document.body.classList.remove('calendar-open'); // Remove blur
             render();
           });
         }
@@ -1276,13 +1307,23 @@ document.addEventListener('DOMContentLoaded', () => {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   };
 
-  const showTip = (text, x, y) => {
-    tooltip.textContent = text;
+  const showTip = (text, x, y, websiteUrl = null) => {
+    // Basic text content (replace newlines with <br>)
+    let htmlContent = text.replace(/\n/g, '<br>');
+
+    // If website is available, append a button
+    if (websiteUrl) {
+      htmlContent += `<a href="${websiteUrl}" target="_blank" rel="noopener noreferrer" class="tooltip-btn">Visit Website</a>`;
+    }
+
+    tooltip.innerHTML = htmlContent;
     tooltip.classList.remove('hidden');
     // Position after text content paints to get offsetWidth
     requestAnimationFrame(() => {
       const pad = 8;
       let left = x + pad;
+      // Center align for mobile feel if we have width info, or just keep existing logic
+      // existing logic:
       if (left + tooltip.offsetWidth + 8 > window.innerWidth) {
         left = window.innerWidth - tooltip.offsetWidth - 8;
       }
@@ -1298,22 +1339,35 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // Handle touch events to prevent mouse events from interfering
+  // Handle touch events
   document.addEventListener('touchstart', (e) => {
     isTouch = true;
+
+    // Check if tapping inside the tooltip
+    if (tooltipVisible && tooltip.contains(e.target)) {
+      // Allow the event to proceed (e.g. clicking the link inside)
+      return;
+    }
+
     const el = e.target.closest('.comedian');
     if (el && el.dataset.bio) {
-      e.preventDefault(); // Prevent mouse events from firing
+      // If it's a link, prevent navigation on first tap
+      if (el.tagName === 'A') {
+        e.preventDefault();
+      }
+
       if (currentComedian === el && tooltipVisible) {
         hideTip();
       } else {
         currentComedian = el;
         const rect = el.getBoundingClientRect();
-        showTip(el.dataset.bio, rect.left + rect.width / 2, rect.top);
+        // Pass website URL to showTip if available
+        showTip(el.dataset.bio, rect.left + rect.width / 2, rect.top, el.dataset.website);
       }
     } else if (tooltipVisible) {
       hideTip();
     }
-  });
+  }, { passive: false }); // passive: false needed for preventDefault
 
   // Handle mouse events (works alongside touch logic for hybrid devices)
   document.addEventListener('mouseover', (e) => {
@@ -1380,19 +1434,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Scroll-to-top button functionality
   const scrollToTopBtn = document.getElementById('scroll-to-top');
-  if (scrollToTopBtn && mainEl) {
-    // Show/hide button on scroll - use main element as scroll container
-    mainEl.addEventListener('scroll', () => {
-      if (mainEl.scrollTop > 300) {
-        scrollToTopBtn.classList.remove('hidden');
-      } else {
-        scrollToTopBtn.classList.add('hidden');
-      }
-    }, { passive: true });
+  if (scrollToTopBtn) {
+    // Detect scroll amount from whichever container is actually scrolling
+    const getScrollY = () => {
+      // Check both window scroll and main scroll
+      const windowScroll = window.scrollY || window.pageYOffset || 0;
+      const mainScroll = mainEl ? mainEl.scrollTop : 0;
+      return Math.max(windowScroll, mainScroll);
+    };
 
-    // Scroll to top on button click
+    // Toggle button visibility based on scroll position
+    const toggleScrollBtn = debounce(() => {
+      const scrollY = getScrollY();
+      if (scrollY > 300) {
+        scrollToTopBtn.classList.remove('hidden');
+        scrollToTopBtn.classList.add('visible');
+      } else {
+        scrollToTopBtn.classList.remove('visible');
+        setTimeout(() => {
+          if (!scrollToTopBtn.classList.contains('visible')) {
+            scrollToTopBtn.classList.add('hidden');
+          }
+        }, 300);
+      }
+    }, 100);
+
+    // Listen to both possible scroll containers
+    window.addEventListener('scroll', toggleScrollBtn, { passive: true });
+    if (mainEl) {
+      mainEl.addEventListener('scroll', toggleScrollBtn, { passive: true });
+    }
+
+    // Scroll to top - scroll both containers to be safe
     scrollToTopBtn.addEventListener('click', () => {
-      mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (mainEl) {
+        mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     });
   }
 });
