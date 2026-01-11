@@ -1393,6 +1393,8 @@ document.addEventListener('DOMContentLoaded', () => {
   tooltip.addEventListener('click', (e) => {
     const favBtn = e.target.closest('.tooltip-fav-btn');
     if (favBtn) {
+      e.preventDefault();
+      e.stopPropagation();
       const comedianName = favBtn.dataset.comedian;
       if (comedianName) {
         toggleFavorite(comedianName);
