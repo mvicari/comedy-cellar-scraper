@@ -5146,22 +5146,23 @@ body.dark-mode.minimal .show-time .d {
     .show-comedians {
         display: flex !important;
         flex-wrap: wrap !important;
-        gap: 4px 6px !important;
+        gap: 3px 4px !important;
         justify-content: flex-start !important;
+        padding: 4px 0 !important;
     }
 
     .comedian-wrapper {
-        gap: 4px !important;
+        gap: 2px !important;
     }
 
     .comedian {
-        padding: 4px 8px !important;
-        font-size: 11px !important;
-        border-radius: 6px !important;
+        padding: 3px 6px !important;
+        font-size: 10px !important;
+        border-radius: 5px !important;
     }
 
     .fav-star {
-        font-size: 12px !important;
+        font-size: 10px !important;
     }
 }
 
