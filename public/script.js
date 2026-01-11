@@ -1441,6 +1441,12 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    // Check if tapping inside the calendar popup - don't interfere
+    const calendarPopup = document.getElementById('calendar-popup');
+    if (calendarPopup && calendarPopup.contains(e.target)) {
+      return;
+    }
+
     const el = e.target.closest('.comedian');
     if (el && el.dataset.bio) {
       // If it's a link, prevent navigation on first tap

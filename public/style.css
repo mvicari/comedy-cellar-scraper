@@ -3930,12 +3930,18 @@ body::after {
     }
 
     .minimal .date-filter-wrapper,
-    .minimal #filter-location,
-    .minimal #filter-data-source,
     .minimal #filter-search {
-        flex: auto;
+        flex: 1 1 100%;
         min-width: 0;
-        width: auto;
+        width: 100%;
+    }
+
+    /* Location and Shows dropdowns on same row */
+    .minimal #filter-location,
+    .minimal #filter-data-source {
+        flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+        max-width: calc(50% - 4px);
     }
 }
 
