@@ -3852,7 +3852,8 @@ body::after {
 }
 
 .tooltip a.tooltip-btn {
-    display: inline-block;
+    display: block;
+    width: fit-content;
     margin-top: 6px;
     background: var(--accent-color);
     color: #fff;
