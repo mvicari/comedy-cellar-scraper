@@ -3855,16 +3855,18 @@ body::after {
 }
 
 .tooltip a.tooltip-btn {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     margin-top: 8px;
     background: var(--accent-color);
     color: #fff;
     text-align: center;
-    padding: 6px 12px;
+    padding: 5px 14px;
     border-radius: 6px;
     text-decoration: none;
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: 0.75rem;
 }
 
 .tooltip a.tooltip-btn:hover {
