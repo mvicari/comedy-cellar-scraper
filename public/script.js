@@ -619,7 +619,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const rawNote = (show.showDescription || show.note || '').trim();
         const noteClass = /important\s*note/i.test(rawNote) ? 'show-note important' : 'show-note';
         // Build per-comedian spans with bio tooltips
-        const comediansHtml = (show.comedians || []).map(c => {
+        // Sort by name length for optimal packing (shorter names together)
+        const sortedComedians = (show.comedians || []).slice().sort((a, b) => {
+          const nameA = typeof a === 'string' ? a : (a.name || '');
+          const nameB = typeof b === 'string' ? b : (b.name || '');
+          return nameA.length - nameB.length;
+        });
+        const comediansHtml = sortedComedians.map(c => {
           if (!c) return '';
           const name = typeof c === 'string' ? c : (c.name || 'Unknown');
           const bio = typeof c === 'string' ? '' : (c.bio || '');
