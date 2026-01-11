@@ -1389,9 +1389,11 @@ document.addEventListener('DOMContentLoaded', () => {
     currentComedian = null;
   };
 
-  // Handle clicks on tooltip favorite button
-  tooltip.addEventListener('click', (e) => {
+  // Handle clicks/taps on tooltip buttons (both click and touchend for mobile)
+  const handleTooltipButtonInteraction = (e) => {
     const favBtn = e.target.closest('.tooltip-fav-btn');
+    const websiteBtn = e.target.closest('.tooltip-btn');
+
     if (favBtn) {
       e.preventDefault();
       e.stopPropagation();
@@ -1414,8 +1416,15 @@ document.addEventListener('DOMContentLoaded', () => {
           star.classList.toggle('favorited', isFav);
         });
       }
+    } else if (websiteBtn && websiteBtn.href) {
+      // Let the link work naturally - don't prevent default
+      // But stop propagation so tooltip stays open
+      e.stopPropagation();
     }
-  });
+  };
+
+  tooltip.addEventListener('click', handleTooltipButtonInteraction);
+  tooltip.addEventListener('touchend', handleTooltipButtonInteraction);
 
   // Handle touch events to prevent mouse events from interfering
   // Handle touch events
