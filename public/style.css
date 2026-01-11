@@ -3838,35 +3838,30 @@ body::after {
 /* Tooltip for comedian bios */
 .tooltip {
     position: fixed;
-    max-width: min(320px, 80vw);
+    max-width: 200px;
     background: #111827;
     color: #f9fafb;
     border: 1px solid rgba(255, 255, 255, .1);
-    padding: 8px 10px;
-    border-radius: 8px;
-    font-size: 13px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
     z-index: 9999;
-    /* Higher than everything */
     pointer-events: auto;
-    /* Allow clicking inside tooltip */
-    max-width: 250px;
-    line-height: 1.4;
+    line-height: 1.35;
 }
 
 .tooltip a.tooltip-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: 8px;
+    display: block;
+    margin-top: 6px;
     background: var(--accent-color);
     color: #fff;
     text-align: center;
-    padding: 5px 14px;
-    border-radius: 6px;
+    padding: 4px 10px;
+    border-radius: 4px;
     text-decoration: none;
     font-weight: 600;
-    font-size: 0.75rem;
+    font-size: 10px;
 }
 
 .tooltip a.tooltip-btn:hover {
