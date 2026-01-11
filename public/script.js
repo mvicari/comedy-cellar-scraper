@@ -1189,8 +1189,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // Navigate months
-    calendarPrevMonth.addEventListener('click', (e) => {
+    // Navigate months - handle both click and touch
+    const handlePrevMonth = (e) => {
+      e.preventDefault();
       e.stopPropagation();
       // Don't navigate before min month
       if (minShowMonth && currentCalendarYear === minShowMonth.year && currentCalendarMonth === minShowMonth.month) {
@@ -1202,9 +1203,10 @@ document.addEventListener('DOMContentLoaded', () => {
         currentCalendarYear--;
       }
       buildCalendar(currentCalendarMonth, currentCalendarYear);
-    });
+    };
 
-    calendarNextMonth.addEventListener('click', (e) => {
+    const handleNextMonth = (e) => {
+      e.preventDefault();
       e.stopPropagation();
       // Don't navigate past max month
       if (maxShowMonth && currentCalendarYear === maxShowMonth.year && currentCalendarMonth === maxShowMonth.month) {
@@ -1216,7 +1218,12 @@ document.addEventListener('DOMContentLoaded', () => {
         currentCalendarYear++;
       }
       buildCalendar(currentCalendarMonth, currentCalendarYear);
-    });
+    };
+
+    calendarPrevMonth.addEventListener('click', handlePrevMonth);
+    calendarPrevMonth.addEventListener('touchend', handlePrevMonth);
+    calendarNextMonth.addEventListener('click', handleNextMonth);
+    calendarNextMonth.addEventListener('touchend', handleNextMonth);
 
     // Close calendar when clicking outside or on backdrop
     document.addEventListener('click', (e) => {
