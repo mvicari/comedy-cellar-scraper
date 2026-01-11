@@ -675,9 +675,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const timePeriodBadge = timePeriod ? `<div class="time-period ${timePeriod.class}">${timePeriod.label}</div>` : '';
 
         li.innerHTML = `
-          <div class="show-time"><div class="t">${show.time || ''}</div>${dateLabel ? `<div class="d">${dateLabel}</div>` : ''}${timePeriodBadge}</div>
+          <div class="show-time"><div class="t">${show.time || ''}</div>${dateLabel ? `<div class="d">${dateLabel}</div>` : ''}${timePeriodBadge}${sold}${availableBadge}${almostBadge}</div>
           <div class="show-main">
-            <div class="show-venue">${displayVenue} ${sold} ${availableBadge} ${mintBadge} ${almostBadge} ${nyeBadge} ${holidayBadge} ${brunchBadge}</div>
+            <div class="show-venue">${displayVenue} ${mintBadge} ${nyeBadge} ${holidayBadge} ${brunchBadge}</div>
             ${eventTitle && !isBrunch ? `<div class="show-title">${eventTitle}</div>` : ''}
             ${seriesName ? `<div class="show-series">${seriesName}</div>` : ''}
             ${rawNote ? `<div class="${noteClass}">${rawNote}</div>` : ''}
