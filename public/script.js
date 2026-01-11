@@ -1417,9 +1417,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       }
     } else if (websiteBtn && websiteBtn.href) {
-      // Let the link work naturally - don't prevent default
-      // But stop propagation so tooltip stays open
+      // On touch devices, programmatically open the link since native click may be blocked
+      e.preventDefault();
       e.stopPropagation();
+      window.open(websiteBtn.href, '_blank', 'noopener,noreferrer');
+      hideTip();
     }
   };
 
