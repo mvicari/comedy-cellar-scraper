@@ -119,8 +119,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  // Initialize filter collapse state
-  const isFilterCollapsed = localStorage.getItem(FILTER_COLLAPSED_KEY) === 'true';
+  // Initialize filter collapse state (default to collapsed)
+  const storedFilterState = localStorage.getItem(FILTER_COLLAPSED_KEY);
+  const isFilterCollapsed = storedFilterState === null ? true : storedFilterState === 'true';
   applyFilterCollapse(isFilterCollapsed);
 
   if (filterToggle) {
