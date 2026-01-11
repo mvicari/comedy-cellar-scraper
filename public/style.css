@@ -3243,8 +3243,22 @@ body::after {
     z-index: 1000;
     padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 12px;
     border-bottom: 1px solid var(--border-color);
-    background: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color), transparent 15%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     box-shadow: var(--shadow);
+}
+
+/* Solid cover for the safe-area/notch region above header content */
+.minimal header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--primary-color);
+    z-index: 1;
 }
 
 .minimal .header-inner {
@@ -3722,6 +3736,18 @@ body::after {
     justify-content: space-between;
     gap: 12px;
     box-shadow: 0 -1px 0 rgba(0, 0, 0, .02);
+}
+
+/* Solid cover for the bottom safe-area/home indicator region */
+.minimal .footer::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-bottom, 0px);
+    background: var(--bg);
+    z-index: 1;
 }
 
 .minimal .footer a {
