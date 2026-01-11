@@ -3243,9 +3243,7 @@ body::after {
     z-index: 1000;
     padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 12px;
     border-bottom: 1px solid var(--border-color);
-    background: color-mix(in srgb, var(--primary-color), transparent 15%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--primary-color);
     box-shadow: var(--shadow);
 }
 
