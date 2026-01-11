@@ -1397,8 +1397,16 @@ document.addEventListener('DOMContentLoaded', () => {
       e.stopPropagation();
       const comedianName = favBtn.dataset.comedian;
       if (comedianName) {
-        toggleFavorite(comedianName);
-        const isFav = isFavorite(comedianName);
+        // Toggle favorite directly without calling render() to keep tooltip open
+        const normalized = comedianName.toLowerCase().trim();
+        if (favoriteComedians.has(normalized)) {
+          favoriteComedians.delete(normalized);
+        } else {
+          favoriteComedians.add(normalized);
+        }
+        saveFavorites();
+
+        const isFav = favoriteComedians.has(normalized);
         favBtn.textContent = isFav ? '★ Favorited' : '☆ Favorite';
         favBtn.classList.toggle('favorited', isFav);
         // Also update the main list star if visible
