@@ -1345,13 +1345,26 @@ document.addEventListener('DOMContentLoaded', () => {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   };
 
-  const showTip = (text, x, y, websiteUrl = null) => {
+  const showTip = (text, x, y, websiteUrl = null, comedianName = null) => {
     // Basic text content (replace newlines with <br>)
     let htmlContent = text.replace(/\n/g, '<br>');
 
-    // If website is available, append a button in its own container
-    if (websiteUrl) {
-      htmlContent += `<div class="tooltip-btn-wrapper"><a href="${websiteUrl}" target="_blank" rel="noopener noreferrer" class="tooltip-btn">Visit Website</a></div>`;
+    // Add buttons row (favorite + website)
+    const hasFavorite = comedianName && isTouchDevice();
+    const hasWebsite = websiteUrl;
+
+    if (hasFavorite || hasWebsite) {
+      const isFav = comedianName ? isFavorite(comedianName) : false;
+      const safeName = comedianName ? comedianName.replace(/"/g, '&quot;') : '';
+
+      htmlContent += `<div class="tooltip-btn-row">`;
+      if (hasWebsite) {
+        htmlContent += `<a href="${websiteUrl}" target="_blank" rel="noopener noreferrer" class="tooltip-btn">Visit Website</a>`;
+      }
+      if (hasFavorite) {
+        htmlContent += `<button class="tooltip-fav-btn${isFav ? ' favorited' : ''}" data-comedian="${safeName}">${isFav ? '★ Favorited' : '☆ Favorite'}</button>`;
+      }
+      htmlContent += `</div>`;
     }
 
     tooltip.innerHTML = htmlContent;
@@ -1375,6 +1388,24 @@ document.addEventListener('DOMContentLoaded', () => {
     tooltipVisible = false;
     currentComedian = null;
   };
+
+  // Handle clicks on tooltip favorite button
+  tooltip.addEventListener('click', (e) => {
+    const favBtn = e.target.closest('.tooltip-fav-btn');
+    if (favBtn) {
+      const comedianName = favBtn.dataset.comedian;
+      if (comedianName) {
+        toggleFavorite(comedianName);
+        const isFav = isFavorite(comedianName);
+        favBtn.textContent = isFav ? '★ Favorited' : '☆ Favorite';
+        favBtn.classList.toggle('favorited', isFav);
+        // Also update the main list star if visible
+        document.querySelectorAll(`.fav-star[data-comedian="${comedianName}"]`).forEach(star => {
+          star.classList.toggle('favorited', isFav);
+        });
+      }
+    }
+  });
 
   // Handle touch events to prevent mouse events from interfering
   // Handle touch events
@@ -1400,7 +1431,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentComedian = el;
         const rect = el.getBoundingClientRect();
         // Pass website URL to showTip if available
-        showTip(el.dataset.bio, rect.left + rect.width / 2, rect.top, el.dataset.website);
+        showTip(el.dataset.bio, rect.left + rect.width / 2, rect.top, el.dataset.website, el.textContent.trim());
       }
     } else if (tooltipVisible) {
       hideTip();
@@ -1418,7 +1449,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (el && el.dataset.bio) {
       currentComedian = el;
-      showTip(el.dataset.bio, e.clientX, e.clientY);
+      showTip(el.dataset.bio, e.clientX, e.clientY, el.dataset.website, el.textContent.trim());
     } else if (tooltipVisible) {
       hideTip();
     }
@@ -1439,7 +1470,7 @@ document.addEventListener('DOMContentLoaded', () => {
         hideTip();
       } else {
         currentComedian = el;
-        showTip(el.dataset.bio, e.clientX || el.getBoundingClientRect().x, e.clientY || el.getBoundingClientRect().y);
+        showTip(el.dataset.bio, e.clientX || el.getBoundingClientRect().x, e.clientY || el.getBoundingClientRect().y, el.dataset.website, el.textContent.trim());
       }
     } else if (tooltipVisible) {
       hideTip();
