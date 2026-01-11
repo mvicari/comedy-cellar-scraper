@@ -1190,7 +1190,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Navigate months
-    calendarPrevMonth.addEventListener('click', () => {
+    calendarPrevMonth.addEventListener('click', (e) => {
+      e.stopPropagation();
       // Don't navigate before min month
       if (minShowMonth && currentCalendarYear === minShowMonth.year && currentCalendarMonth === minShowMonth.month) {
         return;
@@ -1203,7 +1204,8 @@ document.addEventListener('DOMContentLoaded', () => {
       buildCalendar(currentCalendarMonth, currentCalendarYear);
     });
 
-    calendarNextMonth.addEventListener('click', () => {
+    calendarNextMonth.addEventListener('click', (e) => {
+      e.stopPropagation();
       // Don't navigate past max month
       if (maxShowMonth && currentCalendarYear === maxShowMonth.year && currentCalendarMonth === maxShowMonth.month) {
         return;
