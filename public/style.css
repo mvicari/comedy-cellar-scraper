@@ -157,6 +157,8 @@ html {
     max-width: 100%;
     overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
+    background: var(--primary-color);
+    overscroll-behavior: none;
 }
 
 /* Prevent iOS Safari auto-zoom on inputs (requires >=16px) */
@@ -4617,9 +4619,9 @@ body.dark-mode #filter-search::placeholder {
     color: rgba(255, 255, 255, 0.5) !important;
 }
 
-/* Fix date filter wrapper */
+/* Fix date filter wrapper - match dropdown styling */
 body.dark-mode .date-filter-wrapper {
-    background-color: transparent !important;
+    background-color: var(--control-bg) !important;
     border-color: rgba(255, 255, 255, 0.15) !important;
 }
 
