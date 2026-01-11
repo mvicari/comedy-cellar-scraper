@@ -3863,10 +3863,11 @@ body::after {
 /* Tooltip button row - Visit Website + Favorite side by side */
 .tooltip-btn-row {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: center;
     gap: 6px;
     margin-top: 6px;
+    clear: both;
 }
 
 .tooltip a.tooltip-btn,
