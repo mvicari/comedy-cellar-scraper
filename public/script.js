@@ -1352,15 +1352,15 @@ document.addEventListener('DOMContentLoaded', () => {
     tooltip.classList.remove('hidden');
     // Position after text content paints to get offsetWidth
     requestAnimationFrame(() => {
-      const pad = 8;
+      const pad = 12;
+      const edgeMargin = 16;
       let left = x + pad;
-      // Center align for mobile feel if we have width info, or just keep existing logic
-      // existing logic:
-      if (left + tooltip.offsetWidth + 8 > window.innerWidth) {
-        left = window.innerWidth - tooltip.offsetWidth - 8;
+      // Push tooltip away from right edge with more breathing room
+      if (left + tooltip.offsetWidth + edgeMargin > window.innerWidth) {
+        left = window.innerWidth - tooltip.offsetWidth - edgeMargin;
       }
-      tooltip.style.left = Math.max(8, left) + 'px';
-      tooltip.style.top = Math.max(8, y + pad) + 'px';
+      tooltip.style.left = Math.max(edgeMargin, left) + 'px';
+      tooltip.style.top = Math.max(edgeMargin, y + pad) + 'px';
     });
     tooltipVisible = true;
   };
