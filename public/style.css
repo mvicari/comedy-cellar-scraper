@@ -3101,6 +3101,53 @@ main {
     }
 }
 
+/* Orion Browser Safe Area Covers */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--primary-color);
+    z-index: 9999;
+    pointer-events: none;
+}
+
+body::after {
+    content: '';
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-bottom, 0px);
+    background: var(--primary-color);
+    z-index: 9999;
+    pointer-events: none;
+}
+
+body.dark-mode::before,
+body.dark-mode::after {
+    background: var(--primary-color);
+    /* #1e1e1e in dark mode */
+}
+
+/* Ensure safe area covers are above everything but don't interfere */
+body::before,
+body::after {
+    display: block !important;
+}
+
+/* Additional fallback for extreme safe areas */
+@media (max-width: 640px) {
+
+    body::before,
+    body::after {
+        /* Ensure minimum height doesn't cause issues */
+        min-height: 0;
+    }
+}
+
 
 /* Important Message Icon */
 .important-message-icon {
@@ -3326,7 +3373,7 @@ main {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236c6c6c' d='M2 4l4 4 4-4'/%3E%3Csvg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236c6c6c' d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
     cursor: pointer;
@@ -4578,6 +4625,8 @@ body.dark-mode .date-filter-wrapper {
 
 body.dark-mode .date-filter-wrapper select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23ffffff' d='M2 4l4 4 4-4'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 12px center !important;
 }
 
 /* Fix price tags - was dark text on light bg, needed better integration */
