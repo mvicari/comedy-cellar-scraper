@@ -3851,11 +3851,12 @@ body::after {
     line-height: 1.35;
 }
 
-.tooltip a.tooltip-btn {
-    display: block;
-    width: fit-content;
-    height: fit-content;
+.tooltip-btn-wrapper {
     margin-top: 6px;
+}
+
+.tooltip a.tooltip-btn {
+    display: inline-block;
     background: var(--accent-color);
     color: #fff;
     text-align: center;

@@ -1343,9 +1343,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Basic text content (replace newlines with <br>)
     let htmlContent = text.replace(/\n/g, '<br>');
 
-    // If website is available, append a button
+    // If website is available, append a button in its own container
     if (websiteUrl) {
-      htmlContent += `<a href="${websiteUrl}" target="_blank" rel="noopener noreferrer" class="tooltip-btn">Visit Website</a>`;
+      htmlContent += `<div class="tooltip-btn-wrapper"><a href="${websiteUrl}" target="_blank" rel="noopener noreferrer" class="tooltip-btn">Visit Website</a></div>`;
     }
 
     tooltip.innerHTML = htmlContent;
