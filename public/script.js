@@ -11,6 +11,37 @@ const debounce = (func, wait) => {
   };
 };
 
+// Service Worker auto-update: detect new versions and reload automatically
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').then(registration => {
+    // Check for updates immediately and periodically
+    registration.update();
+    setInterval(() => registration.update(), 60 * 60 * 1000); // Check hourly
+
+    // When a new service worker is waiting, activate it and reload
+    registration.addEventListener('updatefound', () => {
+      const newWorker = registration.installing;
+      if (newWorker) {
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            // New version available - tell it to take over and reload
+            newWorker.postMessage({ action: 'skipWaiting' });
+          }
+        });
+      }
+    });
+  }).catch(err => console.log('SW registration failed:', err));
+
+  // When the new service worker takes control, reload the page
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!refreshing) {
+      refreshing = true;
+      window.location.reload();
+    }
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const headerEl = document.querySelector('header');
   const mainEl = document.querySelector('main');
