@@ -5142,15 +5142,26 @@ body.dark-mode.minimal .show-time .d {
         justify-content: center !important;
     }
 
-    /* Force 2-column grid on mobile (up to 768px) for readability */
+    /* Smaller comedian chips on mobile for 2-column flow */
     .show-comedians {
-        grid-template-columns: repeat(2, 1fr) !important;
-        gap: 6px 8px !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 4px 6px !important;
+        justify-content: flex-start !important;
+    }
+
+    .comedian-wrapper {
+        gap: 4px !important;
     }
 
     .comedian {
-        padding: 5px 8px !important;
-        font-size: 13px !important;
+        padding: 4px 8px !important;
+        font-size: 11px !important;
+        border-radius: 6px !important;
+    }
+
+    .fav-star {
+        font-size: 12px !important;
     }
 }
 
