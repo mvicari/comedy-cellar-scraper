@@ -679,7 +679,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${eventTitle && !isBrunch ? `<div class="show-title">${eventTitle}</div>` : ''}
             ${seriesName ? `<div class="show-series">${seriesName}</div>` : ''}
             ${rawNote ? `<div class="${noteClass}">${rawNote}</div>` : ''}
-            ${comediansHtml ? `<div class="show-comedians">${comediansHtml}</div>` : ''}
+            ${comediansHtml ? `<div class="show-comedians">${comediansHtml}</div>` : (!eventTitle && !seriesName && !isNYE && !isHoliday && !isBrunch ? '<div class="show-comedians no-lineup"><em>no comedians listed yet</em></div>' : '')}
           </div>
           <div class="show-ctas">
             <div class="primary-ctas">
@@ -1186,10 +1186,20 @@ document.addEventListener('DOMContentLoaded', () => {
       buildCalendar(currentCalendarMonth, currentCalendarYear);
     };
 
+    // Desktop click handlers
     calendarPrevMonth.addEventListener('click', handlePrevMonth);
-    calendarPrevMonth.addEventListener('touchend', handlePrevMonth);
     calendarNextMonth.addEventListener('click', handleNextMonth);
-    calendarNextMonth.addEventListener('touchend', handleNextMonth);
+
+    // Mobile touch handlers - need to handle touchstart to prevent synthetic click events
+    const preventSyntheticClick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    calendarPrevMonth.addEventListener('touchstart', preventSyntheticClick, { passive: false });
+    calendarPrevMonth.addEventListener('touchend', handlePrevMonth, { passive: false });
+    calendarNextMonth.addEventListener('touchstart', preventSyntheticClick, { passive: false });
+    calendarNextMonth.addEventListener('touchend', handleNextMonth, { passive: false });
 
     // Close calendar when clicking outside or on backdrop
     document.addEventListener('click', (e) => {
