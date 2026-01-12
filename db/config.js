@@ -9,19 +9,31 @@ const fs = require('fs');
 const DB_PATH = process.env.DATABASE_URL || path.join(process.cwd(), 'data', 'comedy-cellar.db');
 const MIGRATIONS_PATH = path.join(__dirname, './migrations');
 
-// Ensure data directory exists
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Ensure data directory exists with appropriate permissions
 const dataDir = path.dirname(DB_PATH);
 if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
+    fs.mkdirSync(dataDir, { recursive: true, mode: isProduction ? 0o700 : undefined });
 }
 
 // Create SQLite connection
 const sqlite = new Database(DB_PATH);
 
+// Set secure file permissions in production
+if (isProduction) {
+    try {
+        fs.chmodSync(DB_PATH, 0o600);
+    } catch (error) {
+        console.warn('Failed to set database file permissions:', error.message);
+    }
+}
+
 // Enable WAL mode for better concurrent performance
 sqlite.pragma('journal_mode = WAL');
 sqlite.pragma('synchronous = NORMAL');
-sqlite.pragma('cache_size = 10000'); // ~40MB cache (10000 * 4KB page size)
+// Use larger cache in production
+sqlite.pragma(`cache_size = ${isProduction ? 1000000 : 10000}`);
 sqlite.pragma('foreign_keys = ON');
 sqlite.pragma('temp_store = MEMORY');
 sqlite.pragma('mmap_size = 268435456'); // 256MB mmap

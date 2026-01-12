@@ -199,51 +199,6 @@ class LineupService {
         }
     }
 
-    async fetchAPIDataForAllDates(webData) {
-        try {
-            if (!webData || !webData.shows || webData.shows.length === 0) {
-                return null;
-            }
-
-            const uniqueDates = [...new Set(webData.shows.map(show => show.date))].sort();
-            logger.debug(`Found ${uniqueDates.length} unique dates to fetch API data for`);
-
-            const apiDataPromises = uniqueDates.map(async (date, index) => {
-                // Add delay between requests
-                if (index > 0) {
-                    await new Promise(resolve => setTimeout(resolve, 2000));
-                }
-
-                try {
-                    return await this.apiClient.getShowsForDate(date);
-                } catch (error) {
-                    logger.warn(`Failed to fetch API data for ${date}:`, error.message);
-                    return null;
-                }
-            });
-
-            const apiResults = await Promise.all(apiDataPromises);
-            const allApiShows = [];
-
-            apiResults.forEach((result) => {
-                if (result && result.shows && result.shows.length > 0) {
-                    allApiShows.push(...result.shows);
-                }
-            });
-
-            if (allApiShows.length > 0) {
-                return {
-                    shows: allApiShows,
-                    lastUpdated: new Date().toISOString()
-                };
-            }
-            return null;
-        } catch (error) {
-            logger.error('Error fetching API data for all dates:', error);
-            return null;
-        }
-    }
-
     mergeAPIDataWithWebData(apiData, webData) {
         try {
             if (!apiData?.shows || !webData?.shows) {
@@ -334,38 +289,6 @@ class LineupService {
             timestamp: now,
             showId: show.id || show.timestamp
         });
-    }
-
-    detectPricingInconsistencies(apiData, webData) {
-        const inconsistencies = [];
-        if (!apiData || !webData) return inconsistencies;
-
-        const apiShowsMap = new Map();
-        const webShowsMap = new Map();
-
-        apiData.shows.forEach(show => {
-            apiShowsMap.set(`${show.date}_${show.time}_${show.venue}`, show);
-        });
-
-        webData.shows.forEach(show => {
-            webShowsMap.set(`${show.date}_${show.time}_${show.venue}`, show);
-        });
-
-        for (const [key, apiShow] of apiShowsMap) {
-            const webShow = webShowsMap.get(key);
-            if (webShow && apiShow.cover !== webShow.cover && apiShow.cover && webShow.cover) {
-                inconsistencies.push({
-                    key,
-                    apiPrice: apiShow.cover,
-                    webPrice: webShow.cover,
-                    difference: Math.abs(apiShow.cover - webShow.cover),
-                    timestamp: new Date().toISOString()
-                });
-            }
-        }
-
-        this.state.pricingData.inconsistencies = inconsistencies;
-        return inconsistencies;
     }
 
     clearStalePricingData() {

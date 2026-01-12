@@ -11,6 +11,15 @@ const debounce = (func, wait) => {
   };
 };
 
+// Filter shows by data source (confirmed/available/all)
+const filterShowsByDataSource = (shows, dataSource) => {
+  if (dataSource === 'all') return shows;
+  return shows.filter(s => {
+    const hasComedians = Array.isArray(s.comedians) && s.comedians.length > 0;
+    return dataSource === 'confirmed' ? hasComedians : !hasComedians;
+  });
+};
+
 // Service Worker auto-update: detect new versions and reload automatically
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').then(registration => {
@@ -480,24 +489,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const date = dateSelect.value;
     const dataSource = dataSourceSelect ? dataSourceSelect.value : 'all';
 
-    let filtered = allShows.slice();
-
-    // Data source filter (apply first to affect date dropdown)
-    if (dataSource !== 'all') {
-      filtered = filtered.filter(s => {
-        const hasComedians = Array.isArray(s.comedians) && s.comedians.length > 0;
-        switch (dataSource) {
-          case 'confirmed':
-            // Shows with confirmed comedians (lineup API)
-            return hasComedians;
-          case 'available':
-            // Available reservation slots without confirmed comedians
-            return !hasComedians;
-          default:
-            return true;
-        }
-      });
-    }
+    let filtered = filterShowsByDataSource(allShows, dataSource);
 
     if (date) filtered = filtered.filter(s => (s.displayDate || s.date) === date);
     if (loc && loc !== 'all') {
@@ -780,23 +772,8 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const populateDates = (shows) => {
-    // Filter shows based on current data source selection
     const dataSource = dataSourceSelect ? dataSourceSelect.value : 'all';
-    let filteredShows = shows;
-
-    if (dataSource !== 'all') {
-      filteredShows = shows.filter(s => {
-        const hasComedians = Array.isArray(s.comedians) && s.comedians.length > 0;
-        switch (dataSource) {
-          case 'confirmed':
-            return hasComedians;
-          case 'available':
-            return !hasComedians;
-          default:
-            return true;
-        }
-      });
-    }
+    const filteredShows = filterShowsByDataSource(shows, dataSource);
 
     const set = new Set(filteredShows.map(s => (s.displayDate || s.date)).filter(Boolean));
     availableDates = [...set].sort();
@@ -1025,6 +1002,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let minShowMonth = null; // { month, year }
     let maxShowMonth = null; // { month, year }
 
+    // Close calendar popup helper
+    const closeCalendar = () => {
+      calendarPopup.classList.add('hidden');
+      calendarBackdrop.classList.add('hidden');
+      document.body.classList.remove('calendar-open');
+    };
+
     // Build calendar grid for a given month/year
     const buildCalendar = (month, year) => {
       const firstDay = new Date(year, month, 1);
@@ -1094,9 +1078,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (hasShows) {
           dayEl.addEventListener('click', () => {
             dateSelect.value = dateStr;
-            calendarPopup.classList.add('hidden');
-            calendarBackdrop.classList.add('hidden');
-            document.body.classList.remove('calendar-open'); // Remove blur
+            closeCalendar();
             render();
           });
         }
@@ -1117,21 +1099,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Update available show dates based on current filter
     const updateAvailableShowDates = () => {
       const dataSource = dataSourceSelect ? dataSourceSelect.value : 'all';
-      let filteredShows = allShows;
-
-      if (dataSource !== 'all') {
-        filteredShows = allShows.filter(s => {
-          const hasComedians = Array.isArray(s.comedians) && s.comedians.length > 0;
-          switch (dataSource) {
-            case 'confirmed':
-              return hasComedians;
-            case 'available':
-              return !hasComedians;
-            default:
-              return true;
-          }
-        });
-      }
+      const filteredShows = filterShowsByDataSource(allShows, dataSource);
 
       const parsedDates = filteredShows.map(s => {
         const dateStr = s.date || s.displayDate;
@@ -1183,9 +1151,7 @@ document.addEventListener('DOMContentLoaded', () => {
         calendarBackdrop.classList.remove('hidden');
         document.body.classList.add('calendar-open'); // Add blur to lineup
       } else {
-        calendarPopup.classList.add('hidden');
-        calendarBackdrop.classList.add('hidden');
-        document.body.classList.remove('calendar-open'); // Remove blur
+        closeCalendar();
       }
     });
 
@@ -1228,17 +1194,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Close calendar when clicking outside or on backdrop
     document.addEventListener('click', (e) => {
       if (!calendarPopup.contains(e.target) && e.target !== calendarToggle) {
-        calendarPopup.classList.add('hidden');
-        calendarBackdrop.classList.add('hidden');
-        document.body.classList.remove('calendar-open'); // Remove blur
+        closeCalendar();
       }
     });
 
-    calendarBackdrop.addEventListener('click', () => {
-      calendarPopup.classList.add('hidden');
-      calendarBackdrop.classList.add('hidden');
-      document.body.classList.remove('calendar-open'); // Remove blur
-    });
+    calendarBackdrop.addEventListener('click', closeCalendar);
   }
 
   // Pull-to-refresh for mobile

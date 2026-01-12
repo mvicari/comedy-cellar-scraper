@@ -3,7 +3,7 @@ const DatabaseService = require('./DatabaseService');
 
 class MonitoringService {
     constructor() {
-        this.dbService = new DatabaseService();
+        this.dbService = DatabaseService.getInstance();
         this.metrics = new Map();
         this.alerts = [];
         this.thresholds = {

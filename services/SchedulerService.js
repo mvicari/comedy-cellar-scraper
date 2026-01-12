@@ -28,9 +28,6 @@ class SchedulerService {
         // Data refresh job
         this.scheduleDataRefresh();
 
-        // Cache cleanup job
-        this.scheduleCacheCleanup();
-
         // Health check job
         this.scheduleHealthCheck();
 
@@ -104,33 +101,6 @@ class SchedulerService {
     }
 
     /**
-     * Schedule cache cleanup
-     */
-    scheduleCacheCleanup() {
-        const job = cron.schedule(config.cron.cacheCleanup, () => {
-            try {
-                logger.info('🧹 Running cache cleanup...');
-
-                // Clean up old cache files
-                this.cleanupCache();
-
-                // Clean up old log files
-                this.cleanupLogs();
-
-                logger.info('✅ Cache cleanup completed');
-            } catch (error) {
-                console.error('❌ Cache cleanup failed:', error);
-            }
-        }, {
-            scheduled: false
-        });
-
-        this.jobs.set('cacheCleanup', job);
-        job.start();
-        logger.info('📅 Cache cleanup job scheduled');
-    }
-
-    /**
      * Schedule health checks
      */
     scheduleHealthCheck() {
@@ -153,23 +123,6 @@ class SchedulerService {
         this.jobs.set('healthCheck', job);
         job.start();
         logger.info('📅 Health check job scheduled');
-    }
-
-    /**
-     * Clean up old cache files
-     */
-    cleanupCache() {
-        // Implementation for cache cleanup
-        // This would typically remove files older than a certain age
-        logger.info('Cache cleanup placeholder - implement file cleanup logic');
-    }
-
-    /**
-     * Clean up old log files
-     */
-    cleanupLogs() {
-        // Implementation for log cleanup
-        logger.info('Log cleanup placeholder - implement log rotation logic');
     }
 
     /**

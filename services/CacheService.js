@@ -3,15 +3,31 @@ const logger = require('../utils/logger').child('CacheService');
 
 class CacheService {
     constructor(options = {}) {
-        this.dbService = new DatabaseService();
+        this.dbService = DatabaseService.getInstance();
         this.memoryCache = new Map();
-        this.cacheAccessOrder = []; // Track access order for LRU
+        this.cacheAccessOrder = new Map(); // Track access order for LRU (Map maintains insertion order)
         this.defaultTTL = 300000; // 5 minutes in milliseconds
 
         // Cache size limits
         this.maxCacheEntries = options.maxEntries || 100; // Maximum number of cache entries
         this.maxCacheSizeMB = options.maxSizeMB || 50; // Maximum memory size in MB
         this.currentCacheSize = 0; // Current memory usage in bytes
+    }
+
+    // Move key to end of LRU order (most recently used) - O(1) operation
+    _touchLRU(key) {
+        this.cacheAccessOrder.delete(key);
+        this.cacheAccessOrder.set(key, true);
+    }
+
+    // Remove key from LRU tracking - O(1) operation
+    _removeLRU(key) {
+        this.cacheAccessOrder.delete(key);
+    }
+
+    // Get oldest key (first in Map) - O(1) operation
+    _getOldestKey() {
+        return this.cacheAccessOrder.keys().next().value;
     }
 
     /**
@@ -34,24 +50,30 @@ class CacheService {
         const maxSizeBytes = this.maxCacheSizeMB * 1024 * 1024;
 
         // Evict by entry count
-        while (this.memoryCache.size > this.maxCacheEntries && this.memoryCache.size > 0) {
-            const oldestKey = this.cacheAccessOrder.shift();
+        while (this.memoryCache.size > this.maxCacheEntries && this.cacheAccessOrder.size > 0) {
+            const oldestKey = this._getOldestKey();
             if (oldestKey && this.memoryCache.has(oldestKey)) {
                 const cached = this.memoryCache.get(oldestKey);
                 this.currentCacheSize -= this.estimateSize(cached.data);
                 this.memoryCache.delete(oldestKey);
+                this._removeLRU(oldestKey);
                 logger.debug(`Evicted cache entry due to count limit: ${oldestKey}`);
+            } else {
+                this._removeLRU(oldestKey);
             }
         }
 
         // Evict by size
-        while (this.currentCacheSize > maxSizeBytes && this.memoryCache.size > 0) {
-            const oldestKey = this.cacheAccessOrder.shift();
+        while (this.currentCacheSize > maxSizeBytes && this.cacheAccessOrder.size > 0) {
+            const oldestKey = this._getOldestKey();
             if (oldestKey && this.memoryCache.has(oldestKey)) {
                 const cached = this.memoryCache.get(oldestKey);
                 this.currentCacheSize -= this.estimateSize(cached.data);
                 this.memoryCache.delete(oldestKey);
+                this._removeLRU(oldestKey);
                 logger.debug(`Evicted cache entry due to size limit: ${oldestKey}`);
+            } else {
+                this._removeLRU(oldestKey);
             }
         }
     }
@@ -77,19 +99,11 @@ class CacheService {
                 const cached = this.memoryCache.get(key);
                 if (cached.expiresAt > Date.now()) {
                     logger.debug(`Memory cache hit: ${key}`);
-                    // Update access order (move to end for LRU)
-                    const index = this.cacheAccessOrder.indexOf(key);
-                    if (index > -1) {
-                        this.cacheAccessOrder.splice(index, 1);
-                    }
-                    this.cacheAccessOrder.push(key);
+                    this._touchLRU(key);
                     return cached.data;
                 } else {
                     this.memoryCache.delete(key);
-                    const sizeIndex = this.cacheAccessOrder.indexOf(key);
-                    if (sizeIndex > -1) {
-                        this.cacheAccessOrder.splice(sizeIndex, 1);
-                    }
+                    this._removeLRU(key);
                 }
             }
 
@@ -165,9 +179,7 @@ class CacheService {
                 const size = this.estimateSize(data);
                 this.currentCacheSize += size;
 
-                if (!this.cacheAccessOrder.includes(key)) {
-                    this.cacheAccessOrder.push(key);
-                }
+                this._touchLRU(key);
 
                 this.memoryCache.set(key, {
                     data,
@@ -202,12 +214,7 @@ class CacheService {
                 this.currentCacheSize -= cached.size || 0;
             }
             this.memoryCache.delete(key);
-
-            // Remove from access order
-            const index = this.cacheAccessOrder.indexOf(key);
-            if (index > -1) {
-                this.cacheAccessOrder.splice(index, 1);
-            }
+            this._removeLRU(key);
 
             // Remove from database
             await this.dbService.deleteCache(key);
@@ -231,10 +238,7 @@ class CacheService {
                 if (cached.expiresAt <= now) {
                     this.currentCacheSize -= cached.size || 0;
                     this.memoryCache.delete(key);
-                    const index = this.cacheAccessOrder.indexOf(key);
-                    if (index > -1) {
-                        this.cacheAccessOrder.splice(index, 1);
-                    }
+                    this._removeLRU(key);
                     memoryCleared++;
                 }
             }
@@ -319,8 +323,7 @@ class CacheService {
 
             // Pre-load venues
             await this.get(this.generateVenuesKey(), async () => {
-                const dbService = new DatabaseService();
-                return await dbService.getVenues();
+                return await this.dbService.getVenues();
             }, { ttl: 3600000 }); // 1 hour TTL for venues
 
             logger.info('Cache warm-up completed');

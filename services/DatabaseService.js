@@ -11,9 +11,26 @@ const {
 const { eq, and, gte, lte, like, desc, asc, sql } = require('drizzle-orm');
 const logger = require('../utils/logger').child('DatabaseService');
 
+let instance = null;
+
 class DatabaseService {
     constructor(databaseInstance) {
+        // Return existing singleton instance if no custom db provided
+        if (!databaseInstance && instance) {
+            return instance;
+        }
         this.db = databaseInstance || db;
+        // Store as singleton only if using default db
+        if (!databaseInstance) {
+            instance = this;
+        }
+    }
+
+    static getInstance() {
+        if (!instance) {
+            instance = new DatabaseService();
+        }
+        return instance;
     }
 
     /**
@@ -29,34 +46,8 @@ class DatabaseService {
 
     // Show operations
     async saveShow(showData) {
-        try {
-            // Generate ID if not provided
-            const id = showData.id || this.generateShowId(showData);
-
-            const showToInsert = {
-                ...showData,
-                id,
-                lastUpdated: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
-            };
-
-            const result = await this.db
-                .insert(shows)
-                .values(showToInsert)
-                .onConflictDoUpdate({
-                    target: shows.id,
-                    set: {
-                        ...showToInsert,
-                        updatedAt: new Date().toISOString()
-                    }
-                })
-                .returning();
-
-            return result[0];
-        } catch (error) {
-            logger.error('Error saving show:', error);
-            throw error;
-        }
+        const results = await this.saveShows([showData]);
+        return results[0];
     }
 
     async saveShows(showsData) {
