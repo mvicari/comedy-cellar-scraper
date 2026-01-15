@@ -13,6 +13,10 @@ const logger = require('./utils/logger').child('Server');
 const config = require('./config/default');
 const { initializeDatabase } = require('./db/config');
 
+// Middleware
+const timeoutMiddleware = require('./middleware/timeout');
+const requestIdMiddleware = require('./middleware/requestId');
+
 // Services
 const AnalyticsStore = require('./lib/AnalyticsStore');
 const DatabaseService = require('./services/DatabaseService');
@@ -112,9 +116,29 @@ app.use(express.json({ limit: '10mb' }));
 app.use((req, res, next) => {
     try {
         res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
-    } catch (_) { }
+    } catch (error) {
+        logger.warn('Failed to set Permissions-Policy header:', error.message);
+    }
     next();
 });
+
+// HTTPS enforcement in production
+if (process.env.NODE_ENV === 'production') {
+    app.use((req, res, next) => {
+        const forwardedProto = req.header('x-forwarded-proto');
+        if (forwardedProto !== 'https') {
+            return res.redirect(301, 'https://' + req.header('host') + req.url);
+        }
+
+        // HSTS header
+        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        next();
+    });
+}
+
+// Apply middleware
+app.use(requestIdMiddleware());
+app.use(timeoutMiddleware());
 
 // Static files with caching headers
 app.use(express.static('public', {
@@ -214,6 +238,72 @@ app.get(/^\/icon-\d+x\d+\.png$/, (req, res) => {
 // Favicon redirect - browsers request .ico by default
 app.get('/favicon.ico', (req, res) => {
     res.redirect(302, '/favicon.svg');
+});
+
+// Graceful shutdown handler
+let isShuttingDown = false;
+
+const handleShutdown = async (signal) => {
+    if (isShuttingDown) {
+        logger.info('Already shutting down, ignoring signal');
+        return;
+    }
+
+    isShuttingDown = true;
+    logger.info(`Received ${signal}, initiating graceful shutdown...`);
+
+    try {
+        // Stop accepting new connections
+        server.close(async () => {
+            logger.info('HTTP server closed');
+
+            // Stop scheduler
+            if (schedulerService && typeof schedulerService.stop === 'function') {
+                await schedulerService.stop();
+                logger.info('Scheduler stopped');
+            }
+
+            // Stop WebSocket service
+            if (webSocketService && typeof webSocketService.shutdown === 'function') {
+                await webSocketService.shutdown();
+                logger.info('WebSocket service stopped');
+            }
+
+            // Close database connections
+            if (databaseService && typeof databaseService.close === 'function') {
+                await databaseService.close();
+                logger.info('Database connections closed');
+            }
+
+            logger.info('Graceful shutdown completed');
+            process.exit(0);
+        });
+
+        // Force shutdown after timeout
+        setTimeout(() => {
+            logger.warn('Forcing shutdown after timeout');
+            process.exit(1);
+        }, 30000); // 30 second timeout
+    } catch (error) {
+        logger.error('Error during graceful shutdown:', error);
+        process.exit(1);
+    }
+};
+
+// Register shutdown handlers
+process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+process.on('SIGINT', () => handleShutdown('SIGINT'));
+
+// Handle uncaught exceptions
+process.on('uncaughtException', (error) => {
+    logger.error('Uncaught Exception:', error);
+    handleShutdown('uncaughtException');
+});
+
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (reason, promise) => {
+    logger.error('Unhandled Rejection at:', promise, 'reason:', reason);
+    handleShutdown('unhandledRejection');
 });
 
 // Start server

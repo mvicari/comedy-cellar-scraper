@@ -135,3 +135,18 @@ nul
 # Local analysis artifacts (do not commit)
 functions.js
 getShow.js
+
+# AI Tool Artifacts
+.chunkhound/
+.claude/
+.cursor/
+.grok/
+.mantic/
+.playwright-mcp/
+nimbalyst-local/
+
+# Legacy Tests
+/test/
+# Unused Services
+services/DistributedLock.js
+

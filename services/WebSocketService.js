@@ -105,6 +105,41 @@ class WebSocketService {
             this.monitoringService.trackWebSocketConnections(this.connectedClients.size);
         }
     }
+
+    shutdown() {
+        return new Promise((resolve) => {
+            if (!this.wss) {
+                logger.info('WebSocket server not initialized');
+                return resolve();
+            }
+
+            logger.info('Shutting down WebSocket service...');
+
+            // Close all client connections
+            this.connectedClients.forEach(client => {
+                try {
+                    if (client.readyState === WebSocket.OPEN) {
+                        client.close(1000, 'Server shutdown');
+                    }
+                } catch (error) {
+                    logger.error('Error closing WebSocket connection:', error);
+                }
+            });
+
+            // Clear connected clients
+            this.connectedClients.clear();
+
+            // Close server
+            this.wss.close((error) => {
+                if (error) {
+                    logger.error('Error closing WebSocket server:', error);
+                } else {
+                    logger.info('WebSocket server closed');
+                }
+                resolve();
+            });
+        });
+    }
 }
 
 module.exports = WebSocketService;

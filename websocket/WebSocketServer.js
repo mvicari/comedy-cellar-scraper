@@ -13,6 +13,16 @@ class WebSocketServer {
         this.maxReconnectAttempts = 5;
         this.server = server;
 
+        // Rate limiting configuration
+        this.maxMessagesPerMinute = 100;
+        this.maxConnectionsPerIP = 10;
+
+        // Track message rates per client
+        this.clientMessageRates = new Map();
+
+        // Track connections per IP
+        this.ipConnections = new Map();
+
         this.initialize();
     }
 
@@ -42,15 +52,35 @@ class WebSocketServer {
      * @param {IncomingMessage} req - HTTP request object
      */
     handleConnection(ws, req) {
+        const clientIp = req.socket.remoteAddress;
+
+        // Check connection limit per IP
+        const ipConnectionCount = (this.ipConnections.get(clientIp) || 0);
+        if (ipConnectionCount >= this.maxConnectionsPerIP) {
+            logger.warn(`Rejecting WebSocket connection from ${clientIp}: too many connections (${ipConnectionCount})`);
+            ws.close(1008, 'Too many connections from your IP');
+            return;
+        }
+
         const clientId = this.generateClientId();
         const client = {
             id: clientId,
             ws,
-            ip: req.socket.remoteAddress,
+            ip: clientIp,
             connectedAt: new Date(),
             lastPing: Date.now(),
-            reconnectAttempts: 0
+            reconnectAttempts: 0,
+            messages: []
         };
+
+        // Initialize rate tracking for this client
+        this.clientMessageRates.set(clientId, {
+            count: 0,
+            windowStart: Date.now()
+        });
+
+        // Update IP connection count
+        this.ipConnections.set(clientIp, ipConnectionCount + 1);
 
         this.clients.add(client);
         logger.info(`🔌 Client connected: ${clientId} from ${client.ip}`);
@@ -75,6 +105,32 @@ class WebSocketServer {
      * @param {Buffer} data - Message data
      */
     handleMessage(client, data) {
+        // Check rate limit
+        const rateInfo = this.clientMessageRates.get(client.id);
+        if (rateInfo) {
+            const now = Date.now();
+            const windowElapsed = now - rateInfo.windowStart;
+
+            // Reset window if more than a minute has passed
+            if (windowElapsed > 60000) {
+                rateInfo.count = 0;
+                rateInfo.windowStart = now;
+            }
+
+            // Check if rate limit exceeded
+            if (rateInfo.count >= this.maxMessagesPerMinute) {
+                logger.warn(`Rate limit exceeded for client ${client.id} from ${client.ip}`);
+                this.sendToClient(client, {
+                    type: 'error',
+                    message: 'Rate limit exceeded: too many messages',
+                    timestamp: new Date().toISOString()
+                });
+                return;
+            }
+
+            rateInfo.count++;
+        }
+
         try {
             const message = JSON.parse(data.toString());
 
@@ -160,6 +216,16 @@ class WebSocketServer {
      */
     handleDisconnection(client) {
         logger.info(`🔌 Client disconnected: ${client.id}`);
+
+        // Clean up rate tracking
+        this.clientMessageRates.delete(client.id);
+
+        // Clean up IP connection tracking
+        const ipCount = this.ipConnections.get(client.ip) || 0;
+        if (ipCount > 0) {
+            this.ipConnections.set(client.ip, ipCount - 1);
+        }
+
         this.clients.delete(client);
     }
 
@@ -257,19 +323,34 @@ class WebSocketServer {
         setInterval(() => {
             const now = Date.now();
 
-            this.clients.forEach(client => {
+            // Collect dead clients first, then remove them
+            const deadClients = [];
+            for (const [id, client] of this.clients) {
                 // Check if client is still responsive
                 if (now - client.lastPing > this.heartbeatInterval * 2) {
                     logger.info(`Client ${client.id} missed heartbeat, terminating connection`);
-                    client.ws.terminate();
-                    return;
+                    try {
+                        client.ws.terminate();
+                    } catch (error) {
+                        logger.warn(`Error terminating client ${client.id}:`, error.message);
+                    }
+                    deadClients.push(id);
+                } else {
+                    // Send ping to live clients
+                    if (client.ws.readyState === WebSocket.OPEN) {
+                        client.ws.ping();
+                    }
                 }
+            }
 
-                // Send ping
-                if (client.ws.readyState === WebSocket.OPEN) {
-                    client.ws.ping();
-                }
+            // Remove dead clients from Set
+            deadClients.forEach(id => {
+                this.clients.delete(id);
             });
+
+            if (deadClients.length > 0) {
+                logger.info(`Cleaned up ${deadClients.length} dead WebSocket connections`);
+            }
         }, this.heartbeatInterval);
     }
 

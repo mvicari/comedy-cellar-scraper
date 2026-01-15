@@ -12,6 +12,40 @@ class CacheService {
         this.maxCacheEntries = options.maxEntries || 100; // Maximum number of cache entries
         this.maxCacheSizeMB = options.maxSizeMB || 50; // Maximum memory size in MB
         this.currentCacheSize = 0; // Current memory usage in bytes
+
+        // Periodic cleanup interval
+        this.cleanupInterval = null;
+        this.cleanupIntervalMs = options.cleanupIntervalMs || 300000; // Default 5 minutes
+
+        // Start periodic cleanup
+        this._startCleanup();
+    }
+
+    /**
+     * Start periodic cleanup interval
+     */
+    _startCleanup() {
+        // Clear existing interval if any
+        if (this.cleanupInterval) {
+            clearInterval(this.cleanupInterval);
+        }
+
+        this.cleanupInterval = setInterval(async () => {
+            await this.clearExpired();
+        }, this.cleanupIntervalMs);
+
+        logger.info('Started periodic cache cleanup interval');
+    }
+
+    /**
+     * Stop periodic cleanup interval
+     */
+    _stopCleanup() {
+        if (this.cleanupInterval) {
+            clearInterval(this.cleanupInterval);
+            this.cleanupInterval = null;
+            logger.info('Stopped periodic cache cleanup interval');
+        }
     }
 
     // Move key to end of LRU order (most recently used) - O(1) operation
@@ -320,11 +354,6 @@ class CacheService {
     async warmUp() {
         try {
             logger.info('Warming up cache...');
-
-            // Pre-load venues
-            await this.get(this.generateVenuesKey(), async () => {
-                return await this.dbService.getVenues();
-            }, { ttl: 3600000 }); // 1 hour TTL for venues
 
             logger.info('Cache warm-up completed');
         } catch (error) {

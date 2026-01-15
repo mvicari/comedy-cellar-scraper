@@ -16,10 +16,6 @@ module.exports = {
         retryAttempts: parseInt(process.env.API_RETRY_ATTEMPTS) || 3,
         retryDelay: 2000
     },
-    cache: {
-        timeSeconds: parseInt(process.env.CACHE_TIME_SECONDS) || 300,
-        maxSize: parseInt(process.env.CACHE_MAX_SIZE) || 1000
-    },
     analytics: {
         enabled: process.env.ANALYTICS_ENABLED !== 'false',
         maxEntries: parseInt(process.env.ANALYTICS_MAX_ENTRIES) || 1000
@@ -28,20 +24,7 @@ module.exports = {
         level: process.env.LOG_LEVEL || 'info',
         file: process.env.LOG_FILE || 'logs/app.log'
     },
-    scraping: {
-        // Extend horizon so we capture far future dates (e.g. Jan 2026)
-        // Hardcode to 365 to override any stale .env setting (like 30 or 90)
-        daysAhead: 365,
-        delayMs: parseInt(process.env.SCRAPE_DELAY_MS) || 200,
-        concurrency: parseInt(process.env.SCRAPE_CONCURRENCY) || 2,
-        // Optional extra request per show to confirm "Almost sold out"
-        // Disabled by default to speed up refreshes and avoid false positives.
-        enrichReservationAlmost: process.env.SCRAPE_ENRICH_RES_ALMOST === 'true'
-    },
-    rateLimit: {
-        windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 900000, // 15 minutes
-        maxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100
-    },
+
     cors: {
         // Allowed origins for CORS requests
         // In development, allow localhost; in production, restrict to specific domains
@@ -54,7 +37,48 @@ module.exports = {
         allowedHeaders: ['Content-Type', 'X-Admin-API-Key']
     },
     cron: {
-        dataRefresh: process.env.CRON_DATA_REFRESH || '*/5 * * * *', // Every 5 minutes
+        dataRefresh: process.env.CRON_DATA_REFRESH || '*/5 * * *', // Every 5 minutes
+        healthCheck: '*/10 * * *', // Every 10 minutes
         cacheCleanup: process.env.CRON_CACHE_CLEANUP || '0 0 * * *' // Every midnight
+    },
+
+    // Magic Numbers
+    timeouts: {
+        requestTimeout: 60000, // 60 seconds for API requests
+        scraperTimeout: 120000, // 2 minutes for scraping
+        websocketHeartbeat: 30000, // 30 seconds
+        websocketReconnectDelay: 1000 // 1 second
+    },
+
+    scraping: {
+        maxEmptyDays: 21, // Stop after 21 consecutive days with no shows
+        concurrency: 5, // Max parallel date requests
+        delayMs: 200, // Delay between requests
+        maxDaysAhead: 365, // Look ahead 1 year
+        enrichReservationAlmost: process.env.SCRAPE_ENRICH_RES_ALMOST === 'true' // Optional extra request per show
+    },
+
+    cache: {
+        defaultTTL: 300000, // 5 minutes in milliseconds
+        maxEntries: 100, // Max cache entries
+        maxCacheSizeMB: 50, // Max cache size in MB
+        cleanupInterval: 300000, // 5 minutes cleanup interval
+        memoryCache: true
+    },
+
+    frontend: {
+        serviceWorkerCheckInterval: 3600000, // 60 * 60 * 1000 (1 hour)
+        flashHighlightDelay: 100, // Flash highlight delay
+        removeFlashDelay: 1600, // Remove flash class delay
+        removeNoShowsDelay: 1500, // "no shows" button hide delay
+        touchResetDelay: 500, // Touch device reset delay
+        updateLastUpdatedInterval: 30000 // Last updated display refresh
+    },
+
+    rateLimit: {
+        windowMs: 900000, // 15 minutes
+        maxRequests: 100, // Max requests per window
+        webSocketMaxMessagesPerMinute: 100,
+        webSocketMaxConnectionsPerIP: 10
     }
 };

@@ -1,8 +1,14 @@
+/**
+ * Admin Routes
+ * Handles administrative endpoints for database and cache management
+ * @module routes
+ */
 const express = require('express');
 const router = express.Router();
 const logger = require('../utils/logger').child('AdminRoutes');
 const { dbUtils } = require('../db/config');
 
+// Store references to services
 let cacheService = null;
 let databaseService = null;
 let lineupService = null;
@@ -15,10 +21,13 @@ const authenticateAdmin = (req, res, next) => {
     const apiKey = req.headers['x-admin-api-key'] || req.query.apiKey;
     const expectedKey = process.env.ADMIN_API_KEY;
 
-    // If no key is configured in environment, allow access but log warning
+    // If no key is configured in environment, deny access (fail-closed)
     if (!expectedKey) {
-        logger.warn('ADMIN_API_KEY not configured in environment - admin routes are OPEN');
-        return next();
+        logger.error('ADMIN_API_KEY not configured - denying access to admin routes');
+        return res.status(500).json({
+            error: 'Server configuration error',
+            message: 'Admin access not configured: ADMIN_API_KEY is not set'
+        });
     }
 
     // Check if key matches
@@ -34,15 +43,22 @@ const authenticateAdmin = (req, res, next) => {
     next();
 };
 
+/**
+ * Initialize admin routes with service references
+ * @param {Object} services - Object containing service instances
+ */
 function initializeAdminRoutes(services) {
     cacheService = services.cacheService;
     databaseService = services.databaseService;
     lineupService = services.lineupService;
 
-    // Apply authentication middleware to all admin routes
     router.use(authenticateAdmin);
 }
 
+/**
+ * GET /db-stats
+ * Get database statistics and connection info
+ */
 router.get('/db-stats', async (req, res) => {
     try {
         if (!databaseService) return res.status(503).json({ error: 'Database service not available' });

@@ -104,7 +104,7 @@ class SchedulerService {
      * Schedule health checks
      */
     scheduleHealthCheck() {
-        const job = cron.schedule('*/10 * * * *', () => { // Every 10 minutes
+        const job = cron.schedule(config.cron.healthCheck, () => { // Every 10 minutes
             try {
                 const stats = this.getHealthStats();
 

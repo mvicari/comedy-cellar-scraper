@@ -7,7 +7,17 @@ const path = require('path');
 
 const CACHE_FILE = path.join(process.cwd(), 'data', 'lineup-cache.json');
 
+/**
+ * Lineup Service
+ * Main facade for lineup data operations
+ * Handles data fetching, caching, and filtering for comedy shows
+ * @module services
+ */
 class LineupService {
+    /**
+     * Initialize LineupService
+     * @param {CacheService} cacheService - Cache service instance
+     */
     constructor(cacheService) {
         this.cacheService = cacheService;
         this.scraper = new ComprehensiveComedyCellarScraper();
@@ -31,6 +41,11 @@ class LineupService {
         this.ENABLE_API_ENRICH = process.env.API_ENRICH !== 'false';
     }
 
+    /**
+     * Load lineup state from disk
+     * @returns {Promise<void>}
+     * @throws {Error} If file read or parse fails
+     */
     async loadStateFromFile() {
         try {
             const data = await fs.readFile(CACHE_FILE, 'utf8');
@@ -50,6 +65,11 @@ class LineupService {
         }
     }
 
+    /**
+     * Save lineup state to disk
+     * @returns {Promise<void>}
+     * @throws {Error} If file write fails
+     */
     async saveStateToFile() {
         try {
             // Serialize Map
@@ -72,6 +92,13 @@ class LineupService {
 
     /**
      * Get the current lineup, refreshing if necessary
+     * @param {Object} filters - Filter options
+     * @param {string} filters.date - Filter by date (YYYY-MM-DD)
+     * @param {string} filters.location - Filter by location name
+     * @returns {Promise<Object|null>} Lineup data object or null if unavailable
+     * @returns {Array} returns.shows - Array of show objects
+     * @returns {string} returns.lastUpdated - Last update timestamp
+     * @returns {number} returns.totalShows - Total number of shows
      */
     async getLineup(filters = {}) {
         const { date, location } = filters;
@@ -130,7 +157,9 @@ class LineupService {
     }
 
     /**
-     * Refresh the lineup data
+     * Refresh lineup data from scraper
+     * Prevents concurrent refreshes
+     * @returns {Promise<Object|null>} Refreshed lineup data or null if failed
      */
     async refreshLineup() {
         if (this.refreshPromise) {
@@ -179,6 +208,11 @@ class LineupService {
         return this.refreshPromise;
     }
 
+    /**
+     * Scrape lineup data using comprehensive scraper
+     * @returns {Promise<Object|null>} Scraped data or null if no data available
+     * @throws {Error} If scraping fails
+     */
     async scrapeLineupData() {
         try {
             const daysAhead = config.scraping?.daysAhead || 90;
@@ -278,6 +312,12 @@ class LineupService {
         }
     }
 
+    /**
+     * Track pricing data for a show
+     * @param {Object} show - Show object containing pricing info
+     * @param {string} source - Data source (web_scraping, api, merged, api_only)
+     * @returns {void}
+     */
     trackPricingData(show, source) {
         const now = new Date().toISOString();
         const pricingKey = `${show.date}_${show.time}_${show.venue}`;
@@ -304,6 +344,13 @@ class LineupService {
         this.state.pricingData.lastUpdated = now.toISOString();
     }
 
+    /**
+     * Get lineup statistics
+     * @returns {Object} Stats object with total shows, last updated time, and pricing stats
+     * @returns {number} returns.totalShows - Total number of shows
+     * @returns {string} returns.lastUpdated - Last update timestamp
+     * @returns {Object} returns.pricingStats - Pricing statistics
+     */
     getStats() {
         return {
             totalShows: this.state.data?.shows?.length || 0,
@@ -315,10 +362,21 @@ class LineupService {
         };
     }
 
+    /**
+     * Get all shows from current lineup
+     * @returns {Array} Array of show objects
+     */
     getAllShows() {
         return this.state.data?.shows || [];
     }
 
+    /**
+     * Get available locations (hardcoded)
+     * @returns {Object} Object mapping location keys to names
+     * @returns {string} returns.macdougal - Comedy Cellar MacDougal St
+     * @returns {string} returns.fatblackpussycat - Fat Black Pussycat
+     * @returns {string} returns.villageunderground - Village Underground
+     */
     getLocations() {
         // Hardcoded for now as it was in server.js, ideally should come from config or scraper
         return {

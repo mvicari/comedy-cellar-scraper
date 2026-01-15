@@ -280,10 +280,15 @@ class ComprehensiveComedyCellarScraper {
 
                     for (const apiShow of apiShows) {
                         // Skip if already matched
-                        if (apiByTimestamp.get(String(apiShow.timestamp)) === apiShow && usedHtml.has(htmlShow)) continue;
+                        if (apiByTimestamp.get(String(apiShow.timestamp)) === apiShow &&
+                            usedHtml.has(htmlShow)) {
+                            continue;
+                        }
 
                         // Check venue match (simple check on cityCode/venue code)
-                        if (apiShow.venue !== htmlShow.venue) continue;
+                        if (apiShow.venue !== htmlShow.venue) {
+                            continue;
+                        }
 
                         // Check time match (exact string or within 5 mins)
                         if (apiShow.time === htmlShow.time) {
@@ -317,11 +322,20 @@ class ComprehensiveComedyCellarScraper {
                     if (!match.cityCode && htmlShow.cityCode) match.cityCode = htmlShow.cityCode;
                     if (!match.roomId && htmlShow.roomId) match.roomId = htmlShow.roomId;
                     if (!match.forwardUrl && htmlShow.forwardUrl) match.forwardUrl = htmlShow.forwardUrl;
-                    // Merge comedians: if API has none, use HTML. If API has some but HTML has more, assume HTML is fresher.
+                    // Merge comedians: if API has none, use HTML.
+                    // If API has some but HTML has more, assume HTML is fresher.
                     // This fixes cases where API has just 1 or 0 comedians but HTML has the full lineup.
-                    if (!Array.isArray(match.comedians) || !match.comedians.length || (htmlShow.comedians && htmlShow.comedians.length > match.comedians.length)) {
+                    if (
+                        !Array.isArray(match.comedians) ||
+                        !match.comedians.length ||
+                        (htmlShow.comedians && htmlShow.comedians.length > match.comedians.length)
+                    ) {
                         match.comedians = htmlShow.comedians || [];
-                    } else if (Array.isArray(match.comedians) && Array.isArray(htmlShow.comedians) && match.comedians.length === htmlShow.comedians.length) {
+                    } else if (
+                        Array.isArray(match.comedians) &&
+                        Array.isArray(htmlShow.comedians) &&
+                        match.comedians.length === htmlShow.comedians.length
+                    ) {
                         // Same number of comedians - merge bio and website data from HTML into API comedians
                         // This handles cases where API has comedians but missing bios or websites
                         match.comedians = match.comedians.map((apiComedian, idx) => {
@@ -339,13 +353,17 @@ class ComprehensiveComedyCellarScraper {
                             return apiComedian;
                         });
                     }
-                    if (!match.showDescription && htmlShow.showDescription) match.showDescription = htmlShow.showDescription;
+                    if (!match.showDescription && htmlShow.showDescription) {
+                        match.showDescription = htmlShow.showDescription;
+                    }
                     if (!match.showTitle && htmlShow.showTitle) {
                         match.showTitle = htmlShow.showTitle;
                         match.isSpecialShow = true;
                     }
                     if (htmlShow.almostSoldOut && !match.almostSoldOut) match.almostSoldOut = true;
-                    if (!match.reservationUrl && htmlShow.reservationUrl) match.reservationUrl = htmlShow.reservationUrl;
+                    if (!match.reservationUrl && htmlShow.reservationUrl) {
+                        match.reservationUrl = htmlShow.reservationUrl;
+                    }
                     if (!match.timestamp && htmlShow.timestamp) match.timestamp = htmlShow.timestamp;
                     usedHtml.add(htmlShow);
                 }

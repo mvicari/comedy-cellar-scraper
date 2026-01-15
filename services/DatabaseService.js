@@ -26,30 +26,12 @@ class DatabaseService {
         }
     }
 
-    static getInstance() {
-        if (!instance) {
-            instance = new DatabaseService();
-        }
-        return instance;
-    }
-
     /**
-   * Escape special characters in LIKE pattern to prevent LIKE injection
-   * @param {string} value - Search value
-   * @returns {string} Escaped search value
-   */
-    escapeLikePattern(value) {
-        if (typeof value !== 'string') return value;
-        // Escape SQL LIKE special characters: % and _
-        return value.replace(/[%_]/g, (char) => `\\${char}`);
-    }
-
-    // Show operations
-    async saveShow(showData) {
-        const results = await this.saveShows([showData]);
-        return results[0];
-    }
-
+     * Save multiple shows to database in a transaction
+     * @param {Array<Object>} showsData - Array of show objects to save
+     * @returns {Promise<Array<Object>>} Array of saved show objects
+     * @throws {Error} If database insert fails
+     */
     async saveShows(showsData) {
         try {
             // Prepare all data first
@@ -89,6 +71,19 @@ class DatabaseService {
         }
     }
 
+    /**
+     * Get shows from database with optional filters
+     * @param {Object} filters - Filter options
+     * @param {string} filters.date - Filter by exact date
+     * @param {string} filters.venue - Filter by venue name
+     * @param {string} filters.city - Filter by city name
+     * @param {string} filters.fromDate - Filter by date >= this value
+     * @param {string} filters.toDate - Filter by date <= this value
+     * @param {number} filters.limit - Limit number of results
+     * @param {number} filters.offset - Offset for pagination
+     * @returns {Promise<Array>} Array of show objects
+     * @throws {Error} If database query fails
+     */
     async getShows(filters = {}) {
         try {
             let query = this.db.select().from(shows);
@@ -131,6 +126,12 @@ class DatabaseService {
         }
     }
 
+    /**
+     * Get a single show by ID
+     * @param {string} id - Show ID
+     * @returns {Promise<Object|null>} Show object or null if not found
+     * @throws {Error} If database query fails
+     */
     async getShowById(id) {
         try {
             const result = await this.db

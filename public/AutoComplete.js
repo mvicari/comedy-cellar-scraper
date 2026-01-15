@@ -1,3 +1,5 @@
+const { getFriendlyVenueLabel, normalizeVenueCode } = require('../../constants/venues');
+
 /**
  * Normalize a venue/location string to a stable key
  */
@@ -5,49 +7,8 @@ const venueKey = (s) => String(s || '')
     .toLowerCase()
     .replace(/[^a-z]/g, '');
 
-/**
- * Map known venue/location keys to friendly labels
- */
-const friendlyVenueLabel = (key, fallback = '') => {
-    const map = {
-        // MacDougal Street aliases - use proper venue name
-        macdougal: 'Comedy Cellar (MacDougal St)',
-        macdougalst: 'Comedy Cellar (MacDougal St)',
-        macdougalstreet: 'Comedy Cellar (MacDougal St)',
-        comedycellar: 'Comedy Cellar (MacDougal St)',
-        thecomedycellar: 'Comedy Cellar (MacDougal St)',
-        cellarmacdougal: 'Comedy Cellar (MacDougal St)',
-        ccmacdougal: 'Comedy Cellar (MacDougal St)',
-        comedycellarmacdougal: 'Comedy Cellar (MacDougal St)',
-        comedycellarmacdougalst: 'Comedy Cellar (MacDougal St)',
-
-        // Village Underground aliases
-        villageunderground: 'Village Underground',
-        thevillageunderground: 'Village Underground',
-        vu: 'Village Underground',
-        villageu: 'Village Underground',
-        cellarvu: 'Village Underground',
-        cellarvillageunderground: 'Village Underground',
-        comedycellarvillageunderground: 'Village Underground',
-
-        // Fat Black Pussycat aliases
-        fatblackpussycat: 'Fat Black Pussycat',
-        fatblackpussy: 'Fat Black Pussycat',
-        fbpc: 'Fat Black Pussycat',
-        thefatblackpussycat: 'Fat Black Pussycat',
-        fatblackpussycatlounge: 'Fat Black Pussycat',
-        fbpclounge: 'Fat Black Pussycat',
-
-        // Las Vegas (Rio) aliases
-        lasvegas: 'Comedy Cellar Las Vegas (Rio)',
-        vegas: 'Comedy Cellar Las Vegas (Rio)',
-        rio: 'Comedy Cellar Las Vegas (Rio)',
-        riolasvegas: 'Comedy Cellar Las Vegas (Rio)',
-        comedycellarlasvegas: 'Comedy Cellar Las Vegas (Rio)',
-        ccvegas: 'Comedy Cellar Las Vegas (Rio)'
-    };
-    return map[key] || fallback || key;
-};
+// Re-export getFriendlyVenueLabel for backward compatibility
+const friendlyVenueLabel = getFriendlyVenueLabel;
 
 /**
  * AutoComplete - Provides intelligent search suggestions based on show data
