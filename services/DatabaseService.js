@@ -34,37 +34,53 @@ class DatabaseService {
      */
     async saveShows(showsData) {
         try {
-            // Prepare all data first
-            const showsToInsert = showsData.map(showData => {
-                const id = showData.id || this.generateShowId(showData);
-                return {
-                    ...showData,
-                    id,
-                    lastUpdated: new Date().toISOString(),
-                    updatedAt: new Date().toISOString()
-                };
-            });
+            const now = new Date().toISOString();
 
-            // Use transaction for better performance (one commit vs many)
-            return this.db.transaction((tx) => {
-                const results = [];
-                for (const show of showsToInsert) {
-                    const result = tx
-                        .insert(shows)
-                        .values(show)
-                        .onConflictDoUpdate({
-                            target: shows.id,
-                            set: {
-                                ...show,
-                                updatedAt: new Date().toISOString()
-                            }
-                        })
-                        .returning();
+            const showsToInsert = showsData.map(showData => ({
+                ...showData,
+                id: showData.id || this.generateShowId(showData),
+                lastUpdated: now,
+                updatedAt: now
+            }));
 
-                    results.push(result[0]);
-                }
-                return results;
-            });
+            const results = await this.db.insert(shows)
+                .values(showsToInsert)
+                .onConflictDoUpdate({
+                    target: shows.id,
+                    set: {
+                        date: sql`excluded.date`,
+                        displayDate: sql`excluded.display_date`,
+                        time: sql`excluded.time`,
+                        venue: sql`excluded.venue`,
+                        location: sql`excluded.location`,
+                        city: sql`excluded.city`,
+                        cityCode: sql`excluded.city_code`,
+                        showTitle: sql`excluded.show_title`,
+                        title: sql`excluded.title`,
+                        showDescription: sql`excluded.show_description`,
+                        note: sql`excluded.note`,
+                        isSpecialShow: sql`excluded.is_special_show`,
+                        soldout: sql`excluded.soldout`,
+                        almostSoldOut: sql`excluded.almost_sold_out`,
+                        mint: sql`excluded.mint`,
+                        cover: sql`excluded.cover`,
+                        coverPrice: sql`excluded.cover_price`,
+                        available: sql`excluded.available`,
+                        max: sql`excluded.max`,
+                        reservationUrl: sql`excluded.reservation_url`,
+                        forwardUrl: sql`excluded.forward_url`,
+                        website: sql`excluded.website`,
+                        externalUrl: sql`excluded.external_url`,
+                        url: sql`excluded.url`,
+                        roomId: sql`excluded.room_id`,
+                        timestamp: sql`excluded.timestamp`,
+                        dataSource: sql`excluded.data_source`,
+                        updatedAt: now
+                    }
+                })
+                .returning();
+
+            return results;
         } catch (error) {
             logger.error('Error saving shows:', error);
             throw error;

@@ -461,19 +461,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const date = dateSelect.value;
     const dataSource = dataSourceSelect ? dataSourceSelect.value : 'all';
 
-    let filtered = filterShowsByDataSource(allShows, dataSource);
+    const filtered = allShows.filter(s => {
+      const hasComedians = Array.isArray(s.comedians) && s.comedians.length > 0;
+      const matchDataSource = dataSource === 'all' ||
+        (dataSource === 'confirmed' && hasComedians) ||
+        (dataSource === 'available' && !hasComedians);
+      if (!matchDataSource) return false;
 
-    if (date) filtered = filtered.filter(s => (s.displayDate || s.date) === date);
-    if (loc && loc !== 'all') {
-      filtered = filtered.filter(s => {
+      if (date && (s.displayDate || s.date) !== date) return false;
+
+      if (loc && loc !== 'all') {
         const vk = venueKey(s.venue);
         const lk = venueKey(s.location);
         const ck = venueKey(s.cityCode);
-        return vk === loc || lk === loc || ck === loc;
-      });
-    }
-    if (q) {
-      filtered = filtered.filter(s => {
+        if (vk !== loc && lk !== loc && ck !== loc) return false;
+      }
+
+      if (q) {
         const derived = detectShowTitle(s);
         const hay = [
           s.venue,
@@ -482,19 +486,20 @@ document.addEventListener('DOMContentLoaded', () => {
           s.showTitle, s.title, s.showDescription, s.note, derived,
           ...(Array.isArray(s.comedians) ? s.comedians.map(c => c.name || c) : [])
         ].filter(Boolean).join(' ').toLowerCase();
-        return hay.includes(q);
-      });
-    }
+        if (!hay.includes(q)) return false;
+      }
 
-    if (showFavoritesOnly && favoriteComedians.size > 0) {
-      filtered = filtered.filter(s => {
+      if (showFavoritesOnly && favoriteComedians.size > 0) {
         const comedians = Array.isArray(s.comedians) ? s.comedians : [];
-        return comedians.some(c => {
+        const hasFavorite = comedians.some(c => {
           const name = (typeof c === 'string' ? c : c.name || '').toLowerCase().trim();
           return favoriteComedians.has(name);
         });
-      });
-    }
+        if (!hasFavorite) return false;
+      }
+
+      return true;
+    });
 
     listEl.innerHTML = '';
     if (!filtered.length) {

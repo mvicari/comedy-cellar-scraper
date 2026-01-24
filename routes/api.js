@@ -8,8 +8,29 @@ const router = express.Router();
 const logger = require('../utils/logger').child('ApiRoutes');
 const ValidationService = require('../services/ValidationService');
 
-function generateETag(data) {
-    return crypto.createHash('md5').update(JSON.stringify(data)).digest('hex');
+// ETag cache to reduce CPU overhead on repeated requests
+const etagCache = new Map();
+const ETAG_TTL_MS = 60000;
+
+function generateETag(key, data) {
+    const cached = etagCache.get(key);
+    if (cached && Date.now() - cached.timestamp < ETAG_TTL_MS) {
+        return cached.etag;
+    }
+
+    const etag = `"${crypto.createHash('md5').update(JSON.stringify(data)).digest('hex')}"`;
+    etagCache.set(key, { etag, timestamp: Date.now() });
+
+    if (etagCache.size > 100) {
+        const now = Date.now();
+        for (const [k, v] of etagCache.entries()) {
+            if (now - v.timestamp > ETAG_TTL_MS) {
+                etagCache.delete(k);
+            }
+        }
+    }
+
+    return etag;
 }
 
 // Store references to services
@@ -76,7 +97,7 @@ router.get('/lineup', async (req, res) => {
             }
         };
 
-        const etag = `"${generateETag(responseData)}"`;
+        const etag = generateETag(`${date || 'all'}-${location || 'all'}`, responseData);
         const clientEtag = req.get('If-None-Match');
 
         if (clientEtag === etag) {

@@ -36,6 +36,8 @@ const shows = sqliteTable('shows', {
     updatedAt: text('updated_at').default(sql`(datetime('now'))`)
 }, (table) => ({
     dateIdx: index('idx_shows_date').on(table.date),
+    dateLocationIdx: index('idx_shows_date_location').on(table.date, table.location),
+    dateAscIdx: index('idx_shows_date_asc').on(table.date),
     locationIdx: index('idx_shows_location').on(table.location),
     cityCodeIdx: index('idx_shows_city_code').on(table.cityCode),
     venueIdx: index('idx_shows_venue').on(table.venue)
@@ -101,7 +103,9 @@ const analytics = sqliteTable('analytics', {
     ipAddress: text('ip_address'),
     timestamp: integer('timestamp').notNull(),
     createdAt: text('created_at').default(sql`(datetime('now'))`)
-});
+}, (table) => ({
+    sessionIdTimestampIdx: index('idx_analytics_session_timestamp').on(table.sessionId, table.timestamp)
+}));
 
 // Cache table - stores cached API responses and metadata
 const cache = sqliteTable('cache', {
