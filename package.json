@@ -11,15 +11,19 @@
     "test:coverage": "jest --coverage",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "ci": "npm run lint",
-    "ci:full": "npm run lint && npm test",
+    "ci": "npm run lint && npm run build:prod",
+    "ci:full": "npm run lint && npm run build:prod && npm test",
+    "build": "echo 'No build step required for vanilla JS project'",
+    "build:prod": "echo 'No build step required for vanilla JS project'",
     "db:generate": "drizzle-kit generate:sqlite",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:push:sqlite": "drizzle-kit push:sqlite",
     "db:check": "drizzle-kit check:sqlite",
     "docker:build": "docker build -t comedy-cellar-scraper .",
-    "docker:run": "docker run -p 3000:3000 comedy-cellar-scraper"
+    "docker:run": "docker run -p 3000:3000 comedy-cellar-scraper",
+    "deploy:build": "docker build -t comedy-cellar-scraper --build-arg=--production",
+    "deploy:push": "docker push mvicari/comedy-cellar-scraper:deployed"
   },
   "dependencies": {
     "axios": "^1.6.0",
@@ -37,22 +41,7 @@
     "winston": "^3.11.0",
     "ws": "^8.14.2"
   },
-  "devDependencies": {
-    "@types/better-sqlite3": "^7.6.13",
-    "@types/node": "^25.0.10",
-    "drizzle-kit": "^0.31.8",
-    "eslint": "^8.57.1",
-    "eslint-config-standard": "^17.1.0",
-    "eslint-plugin-import": "^2.29.1",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-promise": "^6.6.0",
-    "jest": "^30.1.3",
-    "nodemon": "^3.0.1",
-    "rimraf": "^5.0.10",
-    "supertest": "^7.2.2",
-    "test-exclude": "^7.0.1",
-    "uuid": "^13.0.0"
-  },
+,
   "keywords": [
     "comedy",
     "scraper",

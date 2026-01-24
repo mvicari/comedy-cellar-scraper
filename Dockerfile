@@ -11,19 +11,14 @@ ENV NODE_ENV=production
 # Copy package files first to leverage Docker cache
 COPY package*.json ./
 
-# Install production dependencies (faster, deterministic)
-RUN npm ci --omit=dev --no-audit --fund=false
-
 # Copy application code
 COPY . .
 
 # Create non-root user
-RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nodejs -u 1001
+RUN addgroup -g 1001 -S nodejs -u 1001 nodejs
 
-# Change ownership of the app directory
+# Change ownership of app directory
 RUN chown -R nodejs:nodejs /app
-USER nodejs
 
 # Expose port
 EXPOSE 3000
@@ -31,5 +26,5 @@ EXPOSE 3000
 # Persist data directory
 VOLUME ["/app/data"]
 
-# Start the application
+# Start application
 CMD ["npm", "start"]
