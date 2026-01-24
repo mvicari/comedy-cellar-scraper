@@ -15,6 +15,13 @@ tests
 test
 jest.config.js
 
+# Large log files
+dev_server.log
+server.log
+backend.log
+debug.log
+chrome.log
+
 # Exclude documentation files (but keep LICENSE if exists)
 IMPROVEMENTS.md
 TEST_RESULTS.md
