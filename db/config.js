@@ -10,6 +10,7 @@ const DB_PATH = process.env.DATABASE_URL || path.join(process.cwd(), 'data', 'co
 const MIGRATIONS_PATH = path.join(__dirname, './migrations');
 
 const isProduction = process.env.NODE_ENV === 'production';
+const isBuildTime = process.env.DEPLOYMENT_MODE === 'build';
 
 // Ensure data directory exists with appropriate permissions
 const dataDir = path.dirname(DB_PATH);
@@ -46,6 +47,12 @@ const db = drizzle(sqlite, { schema });
 async function initializeDatabase() {
     try {
         console.log('Initializing database...');
+
+        // Skip database operations during Docker build to prevent resource exhaustion
+        if (isBuildTime) {
+            console.log('Build detected - skipping database migrations and operations');
+            return true; // Return success immediately without opening database
+        }
 
         // Run migrations if migrations directory exists
         if (fs.existsSync(MIGRATIONS_PATH)) {

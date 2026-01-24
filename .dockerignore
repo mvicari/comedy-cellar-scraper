@@ -20,3 +20,11 @@ docker-compose.yml
 .env
 .env.*
 **/*.md
+
+# Exclude runtime database and migrations from Docker build
+db/
+db/migrations/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/lineup-cache.json
