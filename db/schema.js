@@ -40,6 +40,7 @@ const shows = sqliteTable('shows', {
     dateAscIdx: index('idx_shows_date_asc').on(table.date),
     locationIdx: index('idx_shows_location').on(table.location),
     cityCodeIdx: index('idx_shows_city_code').on(table.cityCode),
+    cityCodeDateIdx: index('idx_shows_city_code_date').on(table.cityCode, table.date),
     venueIdx: index('idx_shows_venue').on(table.venue)
 }));
 

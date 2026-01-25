@@ -14,6 +14,17 @@ const logger = require('../utils/logger').child('DatabaseService');
 let instance = null;
 
 class DatabaseService {
+    /**
+     * Get the singleton instance of DatabaseService
+     * @returns {DatabaseService} The singleton instance
+     */
+    static getInstance() {
+        if (!instance) {
+            instance = new DatabaseService();
+        }
+        return instance;
+    }
+
     constructor(databaseInstance) {
         // Return existing singleton instance if no custom db provided
         if (!databaseInstance && instance) {
