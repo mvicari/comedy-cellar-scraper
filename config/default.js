@@ -37,8 +37,8 @@ module.exports = {
         allowedHeaders: ['Content-Type', 'X-Admin-API-Key']
     },
     cron: {
-        dataRefresh: process.env.CRON_DATA_REFRESH || '*/5 * * *', // Every 5 minutes
-        healthCheck: '*/10 * * *', // Every 10 minutes
+        dataRefresh: process.env.CRON_DATA_REFRESH || '*/5 * * * *', // Every 5 minutes
+        healthCheck: '*/10 * * * *', // Every 10 minutes
         cacheCleanup: process.env.CRON_CACHE_CLEANUP || '0 0 * * *' // Every midnight
     },
 
