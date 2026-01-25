@@ -316,11 +316,16 @@ const server = app.listen(PORT, () => {
     // Start scheduler
     schedulerService.start();
 
-    // Initial data fetch (Isolated process)
-    // We trigger this via the scheduler so it runs in a separate process
-    // and doesn't block the API startup
-    schedulerService.triggerManualRefresh().catch(err => {
-        logger.error('Initial data refresh failed:', err);
+    // Initial data fetch - run asynchronously so it doesn't block startup
+    // Use setImmediate to let the server fully initialize before starting refresh
+    setImmediate(async () => {
+        try {
+            await schedulerService.triggerManualRefresh();
+        } catch (err) {
+            logger.error('Initial data refresh failed:', err.message);
+            // Server continues running even if initial refresh fails
+            // The scheduled cron job will retry later
+        }
     });
 });
 

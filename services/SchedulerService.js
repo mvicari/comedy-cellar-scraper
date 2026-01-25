@@ -57,39 +57,12 @@ class SchedulerService {
      * Schedule automatic data refresh
      */
     scheduleDataRefresh() {
-        const { fork } = require('child_process');
-        const path = require('path');
-
         const job = cron.schedule(config.cron.dataRefresh, async () => {
             try {
-                logger.info('🔄 Scheduled data refresh starting (Isolated Process)...');
-
-                const scriptPath = path.join(__dirname, '..', 'scripts', 'refresh-lineup.js');
-                const worker = fork(scriptPath);
-
-                worker.on('exit', (code) => {
-                    if (code === 0) {
-                        logger.info('✅ Isolated refresh process completed successfully');
-                        // Signal the lineup service to reload its state from disk
-                        if (this.lineupService && this.lineupService.loadStateFromFile) {
-                            this.lineupService.loadStateFromFile().then(() => {
-                                // Broadcast update to WebSocket clients
-                                if (this.wsServer) {
-                                    const lineupData = {
-                                        shows: this.lineupService.getAllShows(),
-                                        lastUpdated: this.lineupService.state.lastUpdated,
-                                        stats: this.lineupService.getStats()
-                                    };
-                                    this.wsServer.broadcastLineupUpdate(lineupData);
-                                }
-                            });
-                        }
-                    } else {
-                        logger.error(`❌ Isolated refresh process failed with code ${code}`);
-                    }
-                });
+                logger.info('🔄 Scheduled data refresh starting...');
+                await this._runRefresh();
             } catch (error) {
-                console.error('❌ Failed to launch isolated refresh process:', error);
+                logger.error('❌ Scheduled data refresh failed:', error.message);
             }
         }, {
             scheduled: false
@@ -97,7 +70,31 @@ class SchedulerService {
 
         this.jobs.set('dataRefresh', job);
         job.start();
-        logger.info('📅 Data refresh job scheduled (Isolated)');
+        logger.info('📅 Data refresh job scheduled');
+    }
+
+    /**
+     * Run the data refresh (in-process for reliability)
+     * @private
+     */
+    async _runRefresh() {
+        // Run refresh in-process for better reliability in containerized environments
+        if (this.lineupService && typeof this.lineupService.refreshLineup === 'function') {
+            await this.lineupService.refreshLineup();
+            logger.info('✅ Data refresh completed successfully');
+
+            // Broadcast update to WebSocket clients
+            if (this.wsServer && typeof this.wsServer.broadcastLineupUpdate === 'function') {
+                const lineupData = {
+                    shows: this.lineupService.getAllShows(),
+                    lastUpdated: this.lineupService.state?.lastUpdated,
+                    stats: this.lineupService.getStats()
+                };
+                this.wsServer.broadcastLineupUpdate(lineupData);
+            }
+        } else {
+            throw new Error('LineupService not available or missing refreshLineup method');
+        }
     }
 
     /**
@@ -163,51 +160,22 @@ class SchedulerService {
     }
 
     /**
-     * Manually trigger data refresh (Isolated Process)
+     * Manually trigger data refresh
      * @returns {Promise<Object>} Refresh result
      */
     async triggerManualRefresh() {
-        const { fork } = require('child_process');
-        const path = require('path');
+        logger.info('🔄 Manual data refresh triggered');
 
-        return new Promise((resolve, reject) => {
-            try {
-                logger.info('🔄 Manual data refresh triggered (Isolated Process)');
-
-                const scriptPath = path.join(__dirname, '..', 'scripts', 'refresh-lineup.js');
-                const worker = fork(scriptPath);
-
-                worker.on('exit', (code) => {
-                    if (code === 0) {
-                        logger.info('✅ Manual isolated refresh completed successfully');
-
-                        // Signal reload
-                        if (this.lineupService && this.lineupService.loadStateFromFile) {
-                            this.lineupService.loadStateFromFile().then(() => {
-                                // Broadcast update
-                                if (this.wsServer) {
-                                    const lineupData = {
-                                        shows: this.lineupService.getAllShows(),
-                                        lastUpdated: this.lineupService.state.lastUpdated,
-                                        stats: this.lineupService.getStats()
-                                    };
-                                    this.wsServer.broadcastLineupUpdate(lineupData);
-                                }
-                                resolve({ success: true, lastUpdated: this.lineupService.state.lastUpdated });
-                            });
-                        } else {
-                            resolve({ success: true });
-                        }
-                    } else {
-                        logger.error(`❌ Manual isolated refresh process failed with code ${code}`);
-                        reject(new Error(`Refresh process failed with code ${code}`));
-                    }
-                });
-            } catch (error) {
-                console.error('❌ Failed to launch manual isolated refresh process:', error);
-                reject(error);
-            }
-        });
+        try {
+            await this._runRefresh();
+            return {
+                success: true,
+                lastUpdated: this.lineupService?.state?.lastUpdated
+            };
+        } catch (error) {
+            logger.error('❌ Manual data refresh failed:', error.message);
+            throw error;
+        }
     }
 
     /**
