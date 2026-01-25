@@ -84,6 +84,21 @@ class LineupService {
             // Ensure directory exists
             await fs.mkdir(path.dirname(CACHE_FILE), { recursive: true });
             await fs.writeFile(CACHE_FILE, JSON.stringify(stateToSave, null, 2));
+
+            // Also save a simplified version to public/lineup.json for frontend fallback/static hosting
+            try {
+                const publicPath = path.join(process.cwd(), 'public', 'lineup.json');
+                const publicData = {
+                    shows: this.state.data?.shows || [],
+                    lastUpdated: this.state.lastUpdated,
+                    totalShows: this.state.data?.shows?.length || 0
+                };
+                await fs.writeFile(publicPath, JSON.stringify(publicData, null, 2));
+                logger.debug('Updated public fallback lineup.json');
+            } catch (publicError) {
+                logger.warn('Failed to update public fallback lineup.json:', publicError.message);
+            }
+
             logger.debug('Saved lineup state to file');
         } catch (error) {
             logger.error('Error saving state to file:', error);
@@ -110,8 +125,11 @@ class LineupService {
             ? (now - new Date(this.state.lastUpdated)) / 1000
             : Infinity;
 
-        if (!this.state.data || cacheAge > cacheTimeSeconds) {
+        if (!this.state.data) {
             await this.refreshLineup();
+        } else if (cacheAge > cacheTimeSeconds) {
+            // Background refresh if stale but we have existing data
+            this.refreshLineup().catch(err => logger.error('Background refresh failed:', err.message));
         }
 
         if (!this.state.data) {

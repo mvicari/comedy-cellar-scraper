@@ -1,4 +1,4 @@
-const { getFriendlyVenueLabel, normalizeVenueCode } = require('../../constants/venues');
+// No-op for browser compatibility
 
 /**
  * Normalize a venue/location string to a stable key
@@ -8,7 +8,8 @@ const venueKey = (s) => String(s || '')
     .replace(/[^a-z]/g, '');
 
 // Re-export getFriendlyVenueLabel for backward compatibility
-const friendlyVenueLabel = getFriendlyVenueLabel;
+// Fallback to local definition or identity
+const friendlyVenueLabel = (k, f) => f || k;
 
 /**
  * AutoComplete - Provides intelligent search suggestions based on show data
@@ -24,13 +25,13 @@ class AutoComplete {
             showClearButton: false,
             ...options
         };
-        
+
         this.suggestions = [];
         this.selectedIndex = -1;
         this.isVisible = false;
         this.debounceTimer = null;
         this.suppressNext = false; // prevent showing dropdown after programmatic selection
-        
+
         this.createDropdown();
         if (this.options.showClearButton) {
             this.createClearButton();
@@ -93,7 +94,7 @@ class AutoComplete {
         try {
             const pr = parseFloat(getComputedStyle(this.searchInput).paddingRight) || 0;
             this.searchInput.style.paddingRight = `${pr + 20}px`;
-        } catch (_) {}
+        } catch (_) { }
         this.clearButton.addEventListener('click', () => {
             this.searchInput.value = '';
             this.clear();
@@ -161,7 +162,7 @@ class AutoComplete {
             return;
         }
         clearTimeout(this.debounceTimer);
-        
+
         this.debounceTimer = setTimeout(() => {
             if (value.length >= this.options.minLength) {
                 this.generateSuggestions(value);
@@ -299,11 +300,11 @@ class AutoComplete {
                 const bExact = b.text.toLowerCase().startsWith(queryLower);
                 if (aExact && !bExact) return -1;
                 if (!aExact && bExact) return 1;
-                
+
                 // Then by number of shows (more shows first)
                 const showDiff = b.shows.length - a.shows.length;
                 if (showDiff !== 0) return showDiff;
-                
+
                 // Finally by name length (shorter matches first)
                 return a.text.length - b.text.length;
             })
@@ -351,7 +352,7 @@ class AutoComplete {
                     <div class="suggestion-text">${this.highlightMatch(suggestion.text, this.searchInput.value)}</div>
                     <div class="suggestion-meta">${this.getSuggestionMeta(suggestion)}</div>
                 `;
-                
+
                 item.addEventListener('click', () => {
                     this.selectSuggestion(suggestion);
                 });
@@ -402,7 +403,7 @@ class AutoComplete {
         try {
             const desired = this.dropdown.offsetHeight || 200;
             if (belowSpace < 140 && aboveSpace > belowSpace) placeAbove = true;
-        } catch (_) {}
+        } catch (_) { }
 
         if (placeAbove) {
             const top = Math.max(0, rect.top - Math.min(aboveSpace, 300) - 4);
@@ -425,7 +426,7 @@ class AutoComplete {
      */
     highlightMatch(text, query) {
         if (!query) return text;
-        
+
         const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
         return text.replace(regex, '<mark>$1</mark>');
     }
@@ -459,7 +460,7 @@ class AutoComplete {
         // Hide immediately and suppress the next input cycle from reopening dropdown
         this.hide();
         this.suppressNext = true;
-        
+
         if (this.onSelect) {
             // Pass the first show for now to maintain compatibility
             // Could be enhanced to show all shows for the comedian

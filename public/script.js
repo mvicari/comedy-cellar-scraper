@@ -1,18 +1,18 @@
 // Debounce utility - delays execution until after wait milliseconds of no calls
 const debounce = (func, wait) => {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func(...args);
     };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
 };
 
 // Load config
-const config = require('../config/default');
+// config/default is for Node.js only
 
 // Filter shows by data source (confirmed/available/all)
 const filterShowsByDataSource = (shows, dataSource) => {
@@ -317,14 +317,43 @@ document.addEventListener('DOMContentLoaded', () => {
     return null;
   };
 
-   // Friendly label for known keys
-  const { getFriendlyVenueLabel } = require('./AutoComplete.js');
+  // Friendly venue label mapping (inlined from constants/venues.js)
+  const VENUE_NAMES = {
+    // MacDougal Street aliases
+    macdougal: 'Comedy Cellar (MacDougal St)',
+    comedycellar: 'Comedy Cellar (MacDougal St)',
+    macdougalst: 'Comedy Cellar (MacDougal St)',
+    cellarmacougal: 'Comedy Cellar (MacDougal St)',
+    comedycellarmacougal: 'Comedy Cellar (MacDougal St)',
+    ccmacdougal: 'Comedy Cellar (MacDougal St)',
+    comedycellarmacougalst: 'Comedy Cellar (MacDougal St)',
+    comedycellarmacougalst: 'Comedy Cellar (MacDougal St)',
+    // Village Underground aliases
+    villageunderground: 'Village Underground',
+    vu: 'Village Underground',
+    villageu: 'Village Underground',
+    cellarvu: 'Village Underground',
+    cellarvillageunderground: 'Village Underground',
+    comedycellarvillageunderground: 'Village Underground',
+    // Fat Black Pussycat aliases
+    fatblackpussycat: 'Fat Black Pussycat',
+    fbpc: 'Fat Black Pussycat',
+    fatblackpussy: 'Fat Black Pussycat',
+    fatblackpussycatlounge: 'Fat Black Pussycat',
+    fbpclounge: 'Fat Black Pussycat',
+    // Las Vegas (Rio) aliases
+    lasvegas: 'Comedy Cellar Las Vegas (Rio)',
+    vegas: 'Comedy Cellar Las Vegas (Rio)',
+    rio: 'Comedy Cellar Las Vegas (Rio)',
+    riolasvegas: 'Comedy Cellar Las Vegas (Rio)',
+    comedycellarlasvegas: 'Comedy Cellar Las Vegas (Rio)',
+    ccvegas: 'Comedy Cellar Las Vegas (Rio)'
+  };
 
-  // Get venue label from AutoComplete constants
-  const friendlyVenueLabel = getFriendlyVenueLabel;
-
-  // Robust YYYY-MM-DD parser that avoids Date(string) quirks across engines/BFCache
-  const safeParseYMD = (ymd) => {
+  // Get venue label from mapping
+  const friendlyVenueLabel = (key, fallback = '') => {
+    return VENUE_NAMES[key] || fallback || key;
+  };
 
   // Robust YYYY-MM-DD parser that avoids Date(string) quirks across engines/BFCache
   const safeParseYMD = (ymd) => {
@@ -822,12 +851,12 @@ document.addEventListener('DOMContentLoaded', () => {
             // Main is now the scroll container - calculate relative to main
             const mainRect = mainElScroll.getBoundingClientRect();
             const rect = el.getBoundingClientRect();
-          const relativeY = rect.top - mainRect.top + mainElScroll.scrollTop - 8;
-          mainElScroll.scrollTo({ top: Math.max(0, relativeY), behavior: 'smooth' });
-        } catch (error) {
-          console.error('Failed to scroll to show:', error);
-        }
-        el.classList.add('flash-highlight');
+            const relativeY = rect.top - mainRect.top + mainElScroll.scrollTop - 8;
+            mainElScroll.scrollTo({ top: Math.max(0, relativeY), behavior: 'smooth' });
+          } catch (error) {
+            console.error('Failed to scroll to show:', error);
+          }
+          el.classList.add('flash-highlight');
           setTimeout(() => el.classList.remove('flash-highlight'), 1600);
         }
       });
@@ -1007,7 +1036,7 @@ document.addEventListener('DOMContentLoaded', () => {
       let res;
       const usingAPI = /\/api\/lineup$/.test(LINEUP_URL);
       try {
-        res = await fetchWithTimeout(LINEUP_URL, { cache: 'no-cache' }, 9000);
+        res = await fetchWithTimeout(LINEUP_URL, { cache: 'no-cache' }, 15000);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         data = await res.json();
       } catch (apiErr) {
@@ -1421,14 +1450,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // Update the "Last updated" timestamp every 30 seconds
   setInterval(updateLastUpdatedDisplay, 30000);
 
-   // Recompute after fonts load (to handle late font metric changes)
-    try {
-      if (document.fonts && document.fonts.ready) {
-        // The ResizeObserver will catch this automatically if dimensions change
-      }
-    } catch (error) {
-      console.error('Failed to check font readiness:', error);
+  // Recompute after fonts load (to handle late font metric changes)
+  try {
+    if (document.fonts && document.fonts.ready) {
+      // The ResizeObserver will catch this automatically if dimensions change
     }
+  } catch (error) {
+    console.error('Failed to check font readiness:', error);
+  }
 
   // Arc/Chromium BFCache handling: on pageshow from cache, re-render UI
   window.addEventListener('pageshow', (e) => {
