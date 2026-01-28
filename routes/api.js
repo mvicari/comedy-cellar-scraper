@@ -48,8 +48,8 @@ function initializeLineupService(service) {
 
 /**
  * GET /api/lineup
- * Get comedy lineup with optional filtering
- * Query parameters: date (YYYY-MM-DD), location (string)
+ * Get comedy lineup with optional filtering and pagination
+ * Query parameters: date (YYYY-MM-DD), location (string), page (number), limit (number)
  */
 router.get('/lineup', async (req, res) => {
     try {
@@ -65,6 +65,9 @@ router.get('/lineup', async (req, res) => {
         }
 
         const { date, location } = validationResult.data;
+
+        // Validate pagination parameters
+        const pagination = validationService.validatePagination(req.query);
 
         if (!lineupService) {
             logger.error('Lineup service not available');
@@ -87,9 +90,32 @@ router.get('/lineup', async (req, res) => {
 
         logger.debug(`Lineup fetched with filters: date=${date || 'none'}, location=${location || 'all'}`);
 
+        // Apply pagination only if explicitly requested (for backward compatibility)
+        const totalShows = lineupData.shows.length;
+        const isPaginated = req.query.page !== undefined || req.query.limit !== undefined;
+
+        let responseShows = lineupData.shows;
+        let paginationInfo = null;
+
+        if (isPaginated) {
+            const totalPages = Math.ceil(totalShows / pagination.limit);
+            const currentPage = Math.min(pagination.page, totalPages || 1);
+            const startIndex = (currentPage - 1) * pagination.limit;
+            const endIndex = startIndex + pagination.limit;
+            responseShows = lineupData.shows.slice(startIndex, endIndex);
+
+            paginationInfo = {
+                page: currentPage,
+                limit: pagination.limit,
+                totalPages,
+                hasNextPage: currentPage < totalPages,
+                hasPrevPage: currentPage > 1
+            };
+        }
+
         const responseData = {
-            shows: lineupData.shows,
-            totalShows: lineupData.totalShows,
+            shows: responseShows,
+            totalShows,
             lastUpdated: lineupData.lastUpdated,
             filters: {
                 date: date || null,
@@ -97,7 +123,15 @@ router.get('/lineup', async (req, res) => {
             }
         };
 
-        const etag = generateETag(`${date || 'all'}-${location || 'all'}`, responseData);
+        // Only include pagination info if paginated
+        if (paginationInfo) {
+            responseData.pagination = paginationInfo;
+        }
+
+        const etagKey = isPaginated
+            ? `${date || 'all'}-${location || 'all'}-${pagination.page}-${pagination.limit}`
+            : `${date || 'all'}-${location || 'all'}-all`;
+        const etag = generateETag(etagKey, responseData);
         const clientEtag = req.get('If-None-Match');
 
         if (clientEtag === etag) {

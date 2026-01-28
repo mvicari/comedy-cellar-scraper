@@ -1,33 +1,10 @@
 // HTML parsing and show extraction helpers
 const { extractComedianBio } = require('./bio');
 const { convertTo24Hour, normalizeShowTime } = require('./time');
+const { VENUE_PATTERNS, VENUE_DISPLAY_NAMES } = require('../constants/venues');
+const { createLogger } = require('../utils/logger-factory');
 
-let logger;
-try {
-    logger = require('../utils/logger').child('Scraper:Parsing');
-} catch (error) {
-    logger = {
-        debug: console.debug || console.log,
-        info: console.info || console.log,
-        warn: console.warn,
-        error: console.error
-    };
-}
-
-function getVenueCode(venue) {
-    const venueLower = (venue || '').toLowerCase();
-    if (venueLower.includes('fat black pussycat') || venueLower.includes('fat black')) return 'fatblackpussycat';
-    if (venueLower.includes('village underground') || venueLower === 'village') return 'villageunderground';
-    if (
-        venueLower.includes('macdougal') ||
-        venueLower.includes('comedy cellar') ||
-        venueLower.includes('cellar') ||
-        venueLower === 'main' ||
-        venueLower.includes('main stage') ||
-        venueLower.includes('main room')
-    ) return 'macdougal';
-    return 'macdougal';
-}
+const logger = createLogger('Scraper:Parsing');
 
 function extractShowsFromHtml($, date, _venueCode) {
     const shows = [];
@@ -68,21 +45,15 @@ function parseShowFromStructure($, $header, $lineup, date) {
 
         const showDate = date; // keep original
 
-        const venuePatterns = [
-            /\b(Comedy Cellar|Village Underground|Fat Black Pussycat|MacDougal Street|MacDougal|Fat Black|Village)\b/i,
-            /\b(main stage|main room|main)\b/i,
-            /\b(the cellar|cellar)\b/i
-        ];
-
-        let venue = 'Comedy Cellar (MacDougal St)';
+        let venue = VENUE_DISPLAY_NAMES.macdougal;
         let venueCode = 'macdougal';
         let room = null;
 
-        for (const pattern of venuePatterns) {
+        for (const { pattern, code } of VENUE_PATTERNS) {
             const match = headerText.match(pattern);
             if (match) {
                 venue = match[1];
-                venueCode = getVenueCode(venue);
+                venueCode = code;
                 break;
             }
         }
@@ -111,22 +82,16 @@ function parseShowFromStructure($, $header, $lineup, date) {
 
         const hasAlmostSoldOut = ($header.closest('div').find('.almost-sold-out').length > 0) || ($lineup.find('.almost-sold-out').length > 0);
 
-        if (
-            venue.toLowerCase() === 'comedy cellar' ||
-            venue.toLowerCase() === 'macdougal' ||
-            venue.toLowerCase() === 'cellar' ||
-            venue.toLowerCase() === 'the cellar' ||
-            venue.toLowerCase() === 'main' ||
-            venue.toLowerCase() === 'main stage' ||
-            venue.toLowerCase() === 'main room'
-        ) {
-            venue = 'Comedy Cellar (MacDougal St)';
+        // Normalize venue names using constants
+        const normalizedVenue = venue.toLowerCase();
+        if (['comedy cellar', 'macdougal', 'cellar', 'the cellar', 'main', 'main stage', 'main room'].includes(normalizedVenue)) {
+            venue = VENUE_DISPLAY_NAMES.macdougal;
             venueCode = 'macdougal';
-        } else if (venue.toLowerCase() === 'fat black') {
-            venue = 'Fat Black Pussycat';
+        } else if (normalizedVenue === 'fat black') {
+            venue = VENUE_DISPLAY_NAMES.fatblackpussycat;
             venueCode = 'fatblackpussycat';
-        } else if (venue.toLowerCase() === 'village') {
-            venue = 'Village Underground';
+        } else if (normalizedVenue === 'village') {
+            venue = VENUE_DISPLAY_NAMES.villageunderground;
             venueCode = 'villageunderground';
         }
 
@@ -142,9 +107,28 @@ function parseShowFromStructure($, $header, $lineup, date) {
             venueCode = 'macdougal';
         }
 
-        const comedians = [];
+        // Check for special show titles in header (e.g., "The Free Press Presents:")
         let showTitle = null;
         let showDescription = null;
+        const headerSpecialIndicators = [
+            /presents:/i,
+            /live/i,
+            /special/i,
+            /taping/i
+        ];
+        const hasSpecialHeader = headerSpecialIndicators.some(p => p.test(headerText));
+        if (hasSpecialHeader && !headerText.match(/^\d{1,2}:\d{2}\s*(am|pm)\s*show/i)) {
+            // Extract title from header by removing time pattern
+            const timePattern = /^\d{1,2}:?\d{0,2}\s*[ap]m\s*/i;
+            const potentialTitle = headerText.replace(timePattern, '').trim();
+            // Only use if it looks like a title (contains letters and isn't just venue name)
+            if (potentialTitle.length > 5 && /[a-zA-Z]/.test(potentialTitle) &&
+                !potentialTitle.match(/^(Comedy Cellar|MacDougal|Village Underground|Fat Black)/i)) {
+                showTitle = potentialTitle;
+            }
+        }
+
+        const comedians = [];
 
         $lineup.find('.set-content').each((i, content) => {
             const $content = $(content);
@@ -296,12 +280,7 @@ function parseShowFromStructure($, $header, $lineup, date) {
             return null;
         }
 
-        const prettyVenue = (code) => {
-            if (code === 'macdougal') return 'Comedy Cellar (MacDougal St)';
-            if (code === 'fatblackpussycat') return 'Fat Black Pussycat';
-            if (code === 'villageunderground') return 'Village Underground';
-            return venue;
-        };
+        const prettyVenue = (code) => VENUE_DISPLAY_NAMES[code] || venue;
         const displayLocation = venueCode === 'fatblackpussycat'
             ? room
                 ? `${prettyVenue(venueCode)} (${room.charAt(0).toUpperCase() + room.slice(1)})`
@@ -338,6 +317,6 @@ function parseShowFromStructure($, $header, $lineup, date) {
 
 module.exports = {
     extractShowsFromHtml,
-    parseShowFromStructure,
-    getVenueCode
+    parseShowFromStructure
+    // Note: getVenueCode is now exported from constants/venues
 };

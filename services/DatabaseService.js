@@ -10,6 +10,11 @@ const {
 } = require('../db/schema');
 const { eq, and, gte, lte, like, desc, asc, sql } = require('drizzle-orm');
 const logger = require('../utils/logger').child('DatabaseService');
+const zlib = require('zlib');
+const { promisify } = require('util');
+
+const gzip = promisify(zlib.gzip);
+const gunzip = promisify(zlib.gunzip);
 
 let instance = null;
 
@@ -35,6 +40,85 @@ class DatabaseService {
         if (!databaseInstance) {
             instance = this;
         }
+
+        // Initialize query result cache
+        this.queryCache = new Map();
+        this.queryCacheTTL = 30000; // 30 seconds default TTL
+        this.maxQueryCacheSize = 50; // Max cached queries
+    }
+
+    /**
+     * Generate cache key for query filters
+     * @param {Object} filters - Query filters
+     * @returns {string} Cache key
+     * @private
+     */
+    _generateQueryCacheKey(filters) {
+        return JSON.stringify(filters);
+    }
+
+    /**
+     * Get cached query result if valid
+     * @param {string} key - Cache key
+     * @returns {Array|null} Cached result or null
+     * @private
+     */
+    _getCachedQuery(key) {
+        const cached = this.queryCache.get(key);
+        if (!cached) return null;
+
+        if (Date.now() - cached.timestamp > this.queryCacheTTL) {
+            this.queryCache.delete(key);
+            return null;
+        }
+
+        return cached.data;
+    }
+
+    /**
+     * Cache query result
+     * @param {string} key - Cache key
+     * @param {Array} data - Query result data
+     * @private
+     */
+    _cacheQueryResult(key, data) {
+        // Enforce max cache size using LRU (delete oldest)
+        if (this.queryCache.size >= this.maxQueryCacheSize) {
+            const oldestKey = this.queryCache.keys().next().value;
+            this.queryCache.delete(oldestKey);
+        }
+
+        this.queryCache.set(key, {
+            data,
+            timestamp: Date.now()
+        });
+    }
+
+    /**
+     * Invalidate query cache for shows
+     * Call this when shows are modified
+     */
+    invalidateShowsCache() {
+        // Clear all query cache entries that might be affected
+        for (const key of this.queryCache.keys()) {
+            if (key.includes('shows') || key.includes('date') || key.includes('venue')) {
+                this.queryCache.delete(key);
+            }
+        }
+        logger.debug('Invalidated shows query cache');
+    }
+
+    /**
+     * Get query cache statistics
+     * @returns {Object} Cache stats
+     */
+    getQueryCacheStats() {
+        return {
+            size: this.queryCache.size,
+            maxSize: this.maxQueryCacheSize,
+            ttl: this.queryCacheTTL,
+            entries: Array.from(this.queryCache.keys())
+        };
     }
 
     /**
@@ -91,6 +175,9 @@ class DatabaseService {
                 })
                 .returning();
 
+            // Invalidate query cache since data has changed
+            this.invalidateShowsCache();
+
             return results;
         } catch (error) {
             logger.error('Error saving shows:', error);
@@ -108,32 +195,45 @@ class DatabaseService {
      * @param {string} filters.toDate - Filter by date <= this value
      * @param {number} filters.limit - Limit number of results
      * @param {number} filters.offset - Offset for pagination
+     * @param {boolean} filters.useCache - Whether to use query cache (default: true)
      * @returns {Promise<Array>} Array of show objects
      * @throws {Error} If database query fails
      */
     async getShows(filters = {}) {
+        const { useCache = true, ...queryFilters } = filters;
+
         try {
+            // Check cache if enabled
+            if (useCache) {
+                const cacheKey = this._generateQueryCacheKey({ method: 'getShows', filters: queryFilters });
+                const cached = this._getCachedQuery(cacheKey);
+                if (cached) {
+                    logger.debug('Query cache hit for getShows');
+                    return cached;
+                }
+            }
+
             let query = this.db.select().from(shows);
             const conditions = [];
 
-            if (filters.date) {
-                conditions.push(eq(shows.date, filters.date));
+            if (queryFilters.date) {
+                conditions.push(eq(shows.date, queryFilters.date));
             }
 
-            if (filters.venue) {
-                conditions.push(eq(shows.venue, filters.venue));
+            if (queryFilters.venue) {
+                conditions.push(eq(shows.venue, queryFilters.venue));
             }
 
-            if (filters.city) {
-                conditions.push(eq(shows.city, filters.city));
+            if (queryFilters.city) {
+                conditions.push(eq(shows.city, queryFilters.city));
             }
 
-            if (filters.fromDate) {
-                conditions.push(gte(shows.date, filters.fromDate));
+            if (queryFilters.fromDate) {
+                conditions.push(gte(shows.date, queryFilters.fromDate));
             }
 
-            if (filters.toDate) {
-                conditions.push(lte(shows.date, filters.toDate));
+            if (queryFilters.toDate) {
+                conditions.push(lte(shows.date, queryFilters.toDate));
             }
 
             if (conditions.length > 0) {
@@ -142,11 +242,19 @@ class DatabaseService {
 
             query = query.orderBy(asc(shows.date), asc(shows.time));
 
-            if (filters.limit) {
-                query = query.limit(filters.limit);
+            if (queryFilters.limit) {
+                query = query.limit(queryFilters.limit);
             }
 
-            return await query;
+            const results = await query;
+
+            // Cache the result if caching is enabled
+            if (useCache) {
+                const cacheKey = this._generateQueryCacheKey({ method: 'getShows', filters: queryFilters });
+                this._cacheQueryResult(cacheKey, results);
+            }
+
+            return results;
         } catch (error) {
             logger.error('Error getting shows:', error);
             throw error;
@@ -365,10 +473,14 @@ class DatabaseService {
         }
     }
 
-    // Cache operations
+    // Cache operations with compression
     async setCache(key, data, expiresAt, source = 'api', metadata = null) {
         try {
-            const compressed = Buffer.from(JSON.stringify(data), 'utf8');
+            // Serialize data to JSON
+            const jsonData = JSON.stringify(data);
+
+            // Compress using gzip
+            const compressed = await gzip(Buffer.from(jsonData, 'utf8'));
 
             const result = await this.db
                 .insert(cache)
@@ -391,6 +503,12 @@ class DatabaseService {
                     }
                 })
                 .returning();
+
+            // Log compression stats occasionally
+            if (Math.random() < 0.01) { // 1% sampling
+                const compressionRatio = ((jsonData.length - compressed.length) / jsonData.length * 100).toFixed(1);
+                logger.debug(`Cache compression ratio: ${compressionRatio}% (${jsonData.length} -> ${compressed.length} bytes)`);
+            }
 
             return result[0];
         } catch (error) {
@@ -417,8 +535,9 @@ class DatabaseService {
                 return null;
             }
 
-            // Decompress data
-            const data = JSON.parse(cacheEntry.data.toString('utf8'));
+            // Decompress data using gunzip
+            const decompressed = await gunzip(cacheEntry.data);
+            const data = JSON.parse(decompressed.toString('utf8'));
 
             return {
                 ...cacheEntry,
@@ -427,6 +546,21 @@ class DatabaseService {
             };
         } catch (error) {
             logger.error('Error getting cache:', error);
+            // Attempt to return uncompressed data for backward compatibility
+            try {
+                const result = await this.db
+                    .select()
+                    .from(cache)
+                    .where(eq(cache.key, key))
+                    .limit(1);
+
+                if (result[0]) {
+                    const data = JSON.parse(result[0].data.toString('utf8'));
+                    return { ...result[0], data };
+                }
+            } catch (fallbackError) {
+                logger.error('Fallback cache read failed:', fallbackError);
+            }
             return null;
         }
     }

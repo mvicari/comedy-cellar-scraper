@@ -1,15 +1,7 @@
 // Best-effort enrichment by checking reservation pages for "Almost sold out"
-let logger;
-try {
-    logger = require('../utils/logger').child('Scraper:Reservation');
-} catch (error) {
-    logger = {
-        debug: console.debug || console.log,
-        info: console.info || console.log,
-        warn: console.warn,
-        error: console.error
-    };
-}
+const { createLogger } = require('../utils/logger-factory');
+
+const logger = createLogger('Scraper:Reservation');
 
 async function markAlmostSoldOutFromReservation(shows) {
     const axios = require('axios');

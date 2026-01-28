@@ -93,7 +93,8 @@ class ValidationService {
             lineupQuery: Joi.object({
                 date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).optional(),
                 location: Joi.string().min(1).max(50).optional(),
-                limit: Joi.number().integer().min(1).max(1000).optional()
+                page: Joi.number().integer().min(1).default(1).optional(),
+                limit: Joi.number().integer().min(1).max(100).default(50).optional()
             }),
 
             analyticsQuery: Joi.object({
@@ -323,6 +324,61 @@ class ValidationService {
         this.rateLimitStore.set(clientId, clientData);
 
         return true;
+    }
+
+    /**
+   * Validate API response against schema
+   * @param {string} schemaName - Name of the schema to validate against
+   * @param {any} data - Response data to validate
+   * @param {Object} options - Validation options
+   * @returns {Object} Validation result
+   */
+    validateResponse(schemaName, data, options = {}) {
+        const result = this.validate(schemaName, data, {
+            abortEarly: false,
+            allowUnknown: true, // Allow extra fields in responses
+            stripUnknown: false, // Don't strip unknown fields
+            ...options
+        });
+
+        if (!result.isValid) {
+            logger.warn(`API response validation failed for ${schemaName}:`, {
+                errors: result.details,
+                dataPreview: JSON.stringify(data).substring(0, 200)
+            });
+        }
+
+        return result;
+    }
+
+    /**
+   * Middleware for validating API responses
+   * @param {string} schemaName - Schema to validate against
+   * @returns {Function} Express middleware function
+   */
+    responseValidator(schemaName) {
+        return (req, res, next) => {
+            // Store original json method
+            const originalJson = res.json.bind(res);
+
+            // Override json method to validate response
+            res.json = (data) => {
+                // Only validate successful responses
+                if (res.statusCode >= 200 && res.statusCode < 300) {
+                    const result = this.validateResponse(schemaName, data);
+                    if (!result.isValid) {
+                        // Log validation errors but don't block the response
+                        logger.warn(`Response validation failed for ${req.method} ${req.path}`, {
+                            schema: schemaName,
+                            errors: result.details
+                        });
+                    }
+                }
+                return originalJson(data);
+            };
+
+            next();
+        };
     }
 }
 

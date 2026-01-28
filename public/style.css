@@ -2055,6 +2055,7 @@ li.show.flash-highlight {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    pointer-events: auto !important; /* Ensure hover events work */
 }
 
 .comedian:hover {
@@ -3679,17 +3680,25 @@ body::after {
 /* Tooltip for comedian bios */
 .tooltip {
     position: fixed;
-    max-width: 200px;
+    max-width: 280px;
     background: #111827;
     color: #f9fafb;
-    border: 1px solid rgba(255, 255, 255, .1);
-    padding: 6px 8px;
-    border-radius: 6px;
-    font-size: 11px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
-    z-index: 9999;
+    border: 1px solid rgba(255, 255, 255, .2);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+    z-index: 10000;
     pointer-events: auto;
-    line-height: 1.35;
+    line-height: 1.4;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.tooltip:not(.hidden) {
+    opacity: 1;
+    visibility: visible;
 }
 
 /* Tooltip button row - Visit Website + Favorite side by side */
@@ -3738,7 +3747,9 @@ body::after {
 }
 
 .tooltip.hidden {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .comedian {
@@ -5152,4 +5163,55 @@ body.dark-mode .show-ctas a.btn.btn-secondary:hover {
     outline: none !important;
     border: none !important;
     box-shadow: none !important;
+}
+/* Load More Button Styles */
+.load-more-container {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 2rem 0;
+    margin: 1rem 0;
+}
+
+.load-more-btn {
+    min-width: 220px;
+    padding: 0.875rem 2rem;
+    font-size: 1rem;
+    background: var(--action-color, #4B69C6);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.load-more-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    filter: brightness(1.1);
+}
+
+.load-more-btn:active {
+    transform: translateY(0);
+}
+
+/* Loading state for infinite scroll */
+.load-more-btn.loading {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+/* Scroll sentinel for intersection observer */
+.scroll-sentinel {
+    height: 1px;
+    margin-top: 100px;
+    visibility: hidden;
+}
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+    .load-more-btn {
+        width: 90%;
+        max-width: 300px;
+    }
 }

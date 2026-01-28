@@ -35,13 +35,20 @@ const shows = sqliteTable('shows', {
     createdAt: text('created_at').default(sql`(datetime('now'))`),
     updatedAt: text('updated_at').default(sql`(datetime('now'))`)
 }, (table) => ({
+    // Single column indexes
     dateIdx: index('idx_shows_date').on(table.date),
-    dateLocationIdx: index('idx_shows_date_location').on(table.date, table.location),
-    dateAscIdx: index('idx_shows_date_asc').on(table.date),
     locationIdx: index('idx_shows_location').on(table.location),
     cityCodeIdx: index('idx_shows_city_code').on(table.cityCode),
+    venueIdx: index('idx_shows_venue').on(table.venue),
+
+    // Compound indexes for common query patterns
+    dateLocationIdx: index('idx_shows_date_location').on(table.date, table.location),
     cityCodeDateIdx: index('idx_shows_city_code_date').on(table.cityCode, table.date),
-    venueIdx: index('idx_shows_venue').on(table.venue)
+    dateVenueIdx: index('idx_shows_date_venue').on(table.date, table.venue)
+
+    // Partial index for future shows only (most common query pattern)
+    // Note: Partial indexes are created via raw SQL migration, not Drizzle schema
+    // This is documented here for reference when creating migrations
 }));
 
 // Comedians table - stores comedian information

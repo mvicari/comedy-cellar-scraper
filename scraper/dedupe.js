@@ -1,14 +1,6 @@
-let logger;
-try {
-    logger = require('../utils/logger').child('Scraper:Dedupe');
-} catch (error) {
-    logger = {
-        debug: console.debug || console.log,
-        info: console.info || console.log,
-        warn: console.warn,
-        error: console.error
-    };
-}
+const { createLogger } = require('../utils/logger-factory');
+
+const logger = createLogger('Scraper:Dedupe');
 
 function removeDuplicates(shows) {
     const seen = new Set();

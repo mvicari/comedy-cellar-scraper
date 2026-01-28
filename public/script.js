@@ -249,6 +249,18 @@ document.addEventListener('DOMContentLoaded', () => {
   let celebrityPseudonyms = { patterns: [] }; // Celebrity pseudonym database
   let lastUpdatedTimestamp = null; // Store the actual timestamp for dynamic updates
 
+  // Pagination state for infinite scroll
+  let paginationState = {
+    page: 1,
+    limit: 20,
+    totalPages: 1,
+    hasMore: true,
+    isLoading: false,
+    currentFilter: { date: '', location: '' }
+  };
+  let visibleShows = []; // Shows currently rendered
+  const SHOWS_PER_PAGE = 20;
+
   // Automagic layout: Observe header and footer for any size change
   const footerEl = document.querySelector('footer');
 
@@ -379,11 +391,23 @@ document.addEventListener('DOMContentLoaded', () => {
     return '';
   };
 
+  // Helper to strip redundant time prefixes like "+9:30 pm show-" from descriptions
+  const stripTimePrefix = (text) => {
+    if (!text) return '';
+    return String(text).trim()
+      .replace(/^\+?\d{1,2}:\d{2}\s*(am|pm)\s*show[-:]\s*/i, '')
+      .trim();
+  };
+
   // Heuristic title detection from description/note without a fixed allowlist
   const detectShowTitle = (show) => {
-    if (show.showTitle) return show.showTitle;
-    if (show.title) return show.title;
-    const parts = [show.showDescription, show.note].filter(Boolean);
+    if (show.showTitle) return stripTimePrefix(show.showTitle);
+    if (show.title) return stripTimePrefix(show.title);
+    // Clean time prefixes before processing
+    const parts = [show.showDescription, show.note]
+      .filter(Boolean)
+      .map(stripTimePrefix)
+      .filter(Boolean);
     if (!parts.length) return '';
     const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || ''));
     const comediansSet = new Set(comedians.map(n => n.toLowerCase()));
@@ -481,7 +505,34 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) { return fixed; }
   };
 
+  // Cache for filtered/sorted shows to avoid recomputation on pagination
+  let cachedSortedShows = null;
+  let cachedFilterKey = null;
+
+  // Optimization #3: Pre-create badge template elements for efficient cloning
+  const createBadgeTemplate = (text, className, title) => {
+    const span = document.createElement('span');
+    span.className = `badge ${className}`;
+    span.title = title;
+    span.textContent = text;
+    return span;
+  };
+
+  const badgeTemplates = {
+    mint: createBadgeTemplate('Mint', 'mint', 'Streaming on Mint Comedy'),
+    soldOut: createBadgeTemplate('Sold out', 'sold-out', 'Sold out'),
+    available: createBadgeTemplate('Available', 'available', 'Seats available'),
+    almost: createBadgeTemplate('Almost sold out', 'almost', 'This show is almost sold out'),
+    nye: createBadgeTemplate('New Year\'s Eve', 'nye', 'New Year\'s Eve Show'),
+    holiday: createBadgeTemplate('Holiday Show', 'holiday', 'Holiday Show'),
+    brunch: createBadgeTemplate('Brunch', 'brunch', 'Brunch Show')
+  };
+
+  // Helper to clone a badge template
+  const cloneBadge = (key) => badgeTemplates[key] ? badgeTemplates[key].cloneNode(true) : null;
+
   const render = () => {
+    hideTip();
     if (allShows && allShows.length) {
       errorEl.hidden = true;
     }
@@ -490,218 +541,268 @@ document.addEventListener('DOMContentLoaded', () => {
     const date = dateSelect.value;
     const dataSource = dataSourceSelect ? dataSourceSelect.value : 'all';
 
-    const filtered = allShows.filter(s => {
-      const hasComedians = Array.isArray(s.comedians) && s.comedians.length > 0;
-      const matchDataSource = dataSource === 'all' ||
-        (dataSource === 'confirmed' && hasComedians) ||
-        (dataSource === 'available' && !hasComedians);
-      if (!matchDataSource) return false;
+    // Reset pagination when filters change
+    const currentFilterKey = `${date}-${loc}-${q}-${dataSource}-${showFavoritesOnly}`;
+    const filtersChanged = paginationState.currentFilterKey !== currentFilterKey;
+    if (filtersChanged) {
+      paginationState.page = 1;
+      paginationState.currentFilterKey = currentFilterKey;
+      visibleShows = [];
+      cachedSortedShows = null; // Clear cache when filters change
+      cachedFilterKey = null;
+    }
 
-      if (date && (s.displayDate || s.date) !== date) return false;
+    // Use cached results if available (for pagination "Load More")
+    let sortedShows;
+    if (cachedSortedShows && cachedFilterKey === currentFilterKey) {
+      sortedShows = cachedSortedShows;
+    } else {
+      const filtered = allShows.filter(s => {
+        const hasComedians = Array.isArray(s.comedians) && s.comedians.length > 0;
+        const matchDataSource = dataSource === 'all' ||
+          (dataSource === 'confirmed' && hasComedians) ||
+          (dataSource === 'available' && !hasComedians);
+        if (!matchDataSource) return false;
 
-      if (loc && loc !== 'all') {
-        const vk = venueKey(s.venue);
-        const lk = venueKey(s.location);
-        const ck = venueKey(s.cityCode);
-        if (vk !== loc && lk !== loc && ck !== loc) return false;
+        if (date && (s.displayDate || s.date) !== date) return false;
+
+        if (loc && loc !== 'all') {
+          const vk = venueKey(s.venue);
+          const lk = venueKey(s.location);
+          const ck = venueKey(s.cityCode);
+          if (vk !== loc && lk !== loc && ck !== loc) return false;
+        }
+
+        if (q) {
+          const derived = detectShowTitle(s);
+          const hay = [
+            s.venue,
+            s.location,
+            s.city, s.cityCode,
+            s.showTitle, s.title, s.showDescription, s.note, derived,
+            ...(Array.isArray(s.comedians) ? s.comedians.map(c => c.name || c) : [])
+          ].filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+
+        if (showFavoritesOnly && favoriteComedians.size > 0) {
+          const comedians = Array.isArray(s.comedians) ? s.comedians : [];
+          const hasFavorite = comedians.some(c => {
+            const name = (typeof c === 'string' ? c : c.name || '').toLowerCase().trim();
+            return favoriteComedians.has(name);
+          });
+          if (!hasFavorite) return false;
+        }
+
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<li class="empty">No shows match your filters.</li>';
+        return;
       }
 
-      if (q) {
-        const derived = detectShowTitle(s);
-        const hay = [
-          s.venue,
-          s.location,
-          s.city, s.cityCode,
-          s.showTitle, s.title, s.showDescription, s.note, derived,
-          ...(Array.isArray(s.comedians) ? s.comedians.map(c => c.name || c) : [])
-        ].filter(Boolean).join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      // Optimization #1: Schwartzian transform - precompute sort keys once per item
+      // instead of recomputing them repeatedly during O(n log n) comparisons
+      const decorated = filtered.map(show => ({
+        show,
+        dateKey: show.displayDate || show.date || '',
+        timeKey: sortKeyTime(show.time || ''),
+        venueKey: friendlyVenueLabel(venueKey(show.venue), show.venue || ''),
+        titleKey: detectShowTitle(show) || ''
+      }));
 
-      if (showFavoritesOnly && favoriteComedians.size > 0) {
-        const comedians = Array.isArray(s.comedians) ? s.comedians : [];
-        const hasFavorite = comedians.some(c => {
-          const name = (typeof c === 'string' ? c : c.name || '').toLowerCase().trim();
-          return favoriteComedians.has(name);
-        });
-        if (!hasFavorite) return false;
-      }
+      decorated.sort((a, b) => {
+        const dc = a.dateKey.localeCompare(b.dateKey);
+        if (dc !== 0) return dc;
+        const tc = a.timeKey.localeCompare(b.timeKey);
+        if (tc !== 0) return tc;
+        const vc = a.venueKey.localeCompare(b.venueKey);
+        if (vc !== 0) return vc;
+        return a.titleKey.localeCompare(b.titleKey);
+      });
 
-      return true;
-    });
+      sortedShows = decorated.map(d => d.show);
+      cachedSortedShows = sortedShows;
+      cachedFilterKey = currentFilterKey;
+    }
 
-    listEl.innerHTML = '';
-    if (!filtered.length) {
-      listEl.innerHTML = '<li class="empty">No shows match your filters.</li>';
-      return;
+    // Calculate pagination
+    const totalShows = sortedShows.length;
+
+    // Only clear and re-render if we're on page 1, otherwise append
+    if (paginationState.page === 1) {
+      listEl.innerHTML = '';
+      visibleShows = [];
+      render._lastDate = null; // Reset date divider tracking
+    } else {
+      // Remove existing load more button if present
+      const existingLoadMore = listEl.querySelector('.load-more-container');
+      if (existingLoadMore) existingLoadMore.remove();
     }
 
     const showAllDates = !date;
 
-    filtered
-      .sort((a, b) => {
-        const ad = (a.displayDate || a.date || '').localeCompare(b.displayDate || b.date || '');
-        if (ad !== 0) return ad;
-        const ta = sortKeyTime(a.time || '');
-        const tb = sortKeyTime(b.time || '');
-        if (ta !== tb) return ta.localeCompare(tb);
-        // Tiebreakers for deterministic order
-        const va = friendlyVenueLabel(venueKey(a.venue), a.venue || '');
-        const vb = friendlyVenueLabel(venueKey(b.venue), b.venue || '');
-        const vc = va.localeCompare(vb);
-        if (vc !== 0) return vc;
-        return (detectShowTitle(a) || '').localeCompare(detectShowTitle(b) || '');
-      })
-      .forEach(show => {
-        // Insert a visible date divider when browsing all dates
-        const ds = show.displayDate || show.date || '';
-        if (showAllDates) {
-          if (!render._lastDate || render._lastDate !== ds) {
-            const divider = document.createElement('li');
-            divider.className = 'date-break';
-            const d = safeParseYMD(ds);
-            if (d) {
-              const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
-              const mo = d.toLocaleDateString(undefined, { month: 'short' });
-              const dy = d.getDate();
-              divider.innerHTML = `<div class="date-divider"><span class="wd">${wd}</span><span class="md">${mo} ${dy}</span></div>`;
-            } else {
-              divider.innerHTML = `<div class="date-divider"><span class="md">${ds}</span></div>`;
-            }
-            listEl.appendChild(divider);
-            render._lastDate = ds;
-          }
-        }
-        const li = document.createElement('li');
-        li.className = 'show';
-        const sid = makeShowId(show);
-        if (sid) li.id = `show-${sid}`;
-        const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || 'Unknown')).join(', ');
-        let price = '';
-        const rawPrice =
-          show.coverPrice !== undefined && show.coverPrice !== null && show.coverPrice !== ''
-            ? show.coverPrice
-            : show.cover;
-        if (rawPrice !== undefined && rawPrice !== null && rawPrice !== '') {
-          const num =
-            typeof rawPrice === 'number'
-              ? rawPrice
-              : parseFloat(String(rawPrice).replace(/[^0-9.]/g, ''));
-          if (!Number.isNaN(num)) {
-            price = `$${Math.round(num)}`;
-          }
-        }
-        const sold = show.soldout ? '<span class="badge sold-out" title="Sold out">Sold out</span>' : '';
-        // Venue display with Mint/VU override
-        let displayVenue = (show.location && String(show.location).trim())
-          ? show.location
-          : friendlyVenueLabel(venueKey(show.venue), show.venue || '');
-        // If API indicates Mint or roomId 2, standardize to Village Underground
-        if (show.mint === true || show.roomId === 2 || /village underground/i.test(String(displayVenue))) {
-          displayVenue = 'Village Underground';
-        }
-        const mintBadge = show.mint ? '<span class="badge mint" title="Streaming on Mint Comedy">Mint</span>' : '';
-        const almostBadge = show.almostSoldOut ? '<span class="badge almost" title="This show is almost sold out">Almost sold out</span>' : '';
-        const availableBadge = (!show.soldout && !show.almostSoldOut) ? '<span class="badge available" title="Seats available">Available</span>' : '';
-        // New Year's Eve badge for Dec 31 shows
-        const isNYE = ds.endsWith('-12-31');
-        const nyeBadge = isNYE ? '<span class="badge nye" title="New Year\'s Eve Show">New Year\'s Eve</span>' : '';
-        // Holiday show badge - use isHoliday flag from API (detected from description field)
-        const isHoliday = show.isHoliday === true;
-        const holidayBadge = isHoliday ? '<span class="badge holiday" title="Holiday Show">Holiday Show</span>' : '';
-        // Brunch badge for Sunday 1:30pm shows
-        const isBrunch = show.showTitle === 'Brunch';
-        const brunchBadge = isBrunch ? '<span class="badge brunch" title="Brunch Show">Brunch</span>' : '';
-        const eventTitle = detectShowTitle(show);
-        const seriesName = detectSeriesName(show);
-        const rawNote = (show.showDescription || show.note || '').trim();
-        const noteClass = /important\s*note/i.test(rawNote) ? 'show-note important' : 'show-note';
-        // Build per-comedian spans with bio tooltips
-        // Sort by name length for optimal packing (shorter names together)
-        const sortedComedians = (show.comedians || []).slice().sort((a, b) => {
-          const nameA = typeof a === 'string' ? a : (a.name || '');
-          const nameB = typeof b === 'string' ? b : (b.name || '');
-          return nameA.length - nameB.length;
-        });
-        const comedianFragments = sortedComedians.map(c => {
-          if (!c) return null;
+    // Get only the shows we need to render (respecting pagination)
+    const startIdx = (paginationState.page - 1) * SHOWS_PER_PAGE;
+    const endIdx = paginationState.page * SHOWS_PER_PAGE;
+    const showsToRender = sortedShows.slice(0, endIdx);
+    const newShows = sortedShows.slice(startIdx, endIdx);
 
-          const name = typeof c === 'string' ? c : (c.name || 'Unknown');
-          const bio = typeof c === 'string' ? '' : (c.bio || '');
-          let website = typeof c === 'string' ? '' : (c.website || '');
-          const isPseudo = isPseudonym(name);
-          const pseudonymDetails = isPseudo ? getPseudonymDetails(name) : null;
+    // Update pagination state
+    paginationState.hasMore = showsToRender.length < totalShows;
 
-          // Build tooltip text: pseudonym gets real name, otherwise use bio
-          let tooltipText = '';
-          if (pseudonymDetails) {
-            tooltipText = `🌟 Possibly ${pseudonymDetails.realName}`;
-            if (bio) {
-              tooltipText += `\n\n${bio}`;
-            }
-          } else if (bio) {
-            tooltipText = bio;
-          }
+    // Optimization #2: Use DocumentFragment for batch DOM insertion
+    const fragment = document.createDocumentFragment();
 
-          const pseudoClass = isPseudo ? ' celebrity-pseudonym' : '';
-          const isFav = isFavorite(name);
-          const favClass = isFav ? ' favorited' : '';
-
-          const wrapper = document.createElement('span');
-          wrapper.className = `comedian-wrapper${favClass}`;
-
-          const favStar = document.createElement('button');
-          favStar.className = `fav-star${favClass}`;
-          favStar.dataset.comedian = name;
-          favStar.setAttribute('aria-label', isFav ? 'Remove from favorites' : 'Add to favorites');
-          favStar.title = isFav ? 'Remove from favorites' : 'Add to favorites';
-          favStar.textContent = '★';
-          wrapper.appendChild(favStar);
-
-          if (website) {
-            const link = document.createElement('a');
-            link.href = website;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.className = `comedian${pseudoClass}`;
-            if (tooltipText) {
-              link.dataset.bio = tooltipText;
-              link.setAttribute('aria-label', tooltipText);
-            }
-            link.textContent = name;
-            wrapper.appendChild(link);
-          } else {
-            const span = document.createElement('span');
-            span.className = `comedian${pseudoClass}`;
-            if (tooltipText) {
-              span.dataset.bio = tooltipText;
-              span.setAttribute('aria-label', tooltipText);
-            }
-            span.textContent = name;
-            wrapper.appendChild(span);
-          }
-
-          return wrapper;
-        }).filter(Boolean);
-
-        const comediansHtml = comedianFragments.map(frag => frag.outerHTML).join(' ');
-
-        const dateLabel = (() => {
-          const ds = show.displayDate || show.date;
-          if (!ds) return '';
+    newShows.forEach(show => {
+      // Insert a visible date divider when browsing all dates
+      const ds = show.displayDate || show.date || '';
+      if (showAllDates) {
+        if (!render._lastDate || render._lastDate !== ds) {
+          const divider = document.createElement('li');
+          divider.className = 'date-break';
           const d = safeParseYMD(ds);
-          if (!d) return '';
-          const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
-          const mo = (d.getMonth() + 1);
-          const dy = d.getDate();
-          return `${wd} ${mo}/${dy}`;
-        })();
+          if (d) {
+            const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
+            const mo = d.toLocaleDateString(undefined, { month: 'short' });
+            const dy = d.getDate();
+            divider.innerHTML = `<div class="date-divider"><span class="wd">${wd}</span><span class="md">${mo} ${dy}</span></div>`;
+          } else {
+            divider.innerHTML = `<div class="date-divider"><span class="md">${ds}</span></div>`;
+          }
+          fragment.appendChild(divider);
+          render._lastDate = ds;
+        }
+      }
+      const li = document.createElement('li');
+      li.className = 'show';
+      const sid = makeShowId(show);
+      if (sid) li.id = `show-${sid}`;
+      const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || 'Unknown')).join(', ');
+      let price = '';
+      const rawPrice =
+        show.coverPrice !== undefined && show.coverPrice !== null && show.coverPrice !== ''
+          ? show.coverPrice
+          : show.cover;
+      if (rawPrice !== undefined && rawPrice !== null && rawPrice !== '') {
+        const num =
+          typeof rawPrice === 'number'
+            ? rawPrice
+            : parseFloat(String(rawPrice).replace(/[^0-9.]/g, ''));
+        if (!Number.isNaN(num)) {
+          price = `$${Math.round(num)}`;
+        }
+      }
+      const hasSoldOut = show.soldout;
+      // Venue display with Mint/VU override
+      let displayVenue = (show.location && String(show.location).trim())
+        ? show.location
+        : friendlyVenueLabel(venueKey(show.venue), show.venue || '');
+      // If API indicates Mint or roomId 2, standardize to Village Underground
+      if (show.mint === true || show.roomId === 2 || /village underground/i.test(String(displayVenue))) {
+        displayVenue = 'Village Underground';
+      }
+      const hasMint = show.mint;
+      const hasAlmost = show.almostSoldOut;
+      const hasAvailable = !show.soldout && !show.almostSoldOut;
+      // New Year's Eve badge for Dec 31 shows
+      const isNYE = ds.endsWith('-12-31');
+      // Holiday show badge - use isHoliday flag from API (detected from description field)
+      const isHoliday = show.isHoliday === true;
+      // Brunch badge for Sunday 1:30pm shows
+      const isBrunch = show.showTitle === 'Brunch';
+      const eventTitle = detectShowTitle(show);
+      const seriesName = detectSeriesName(show);
+      const rawNote = stripTimePrefix(show.showDescription || show.note || '');
+      const noteClass = /important\s*note/i.test(rawNote) ? 'show-note important' : 'show-note';
+      // Build per-comedian spans with bio tooltips
+      // Sort by name length for optimal packing (shorter names together)
+      const sortedComedians = (show.comedians || []).slice().sort((a, b) => {
+        const nameA = typeof a === 'string' ? a : (a.name || '');
+        const nameB = typeof b === 'string' ? b : (b.name || '');
+        return nameA.length - nameB.length;
+      });
+      const comedianFragments = sortedComedians.map(c => {
+        if (!c) return null;
 
-        const extUrl = show.forwardUrl || show.website || show.externalUrl || show.url || '';
-        const timePeriod = getTimePeriod(show.time);
-        const timePeriodBadge = timePeriod ? `<div class="time-period ${timePeriod.class}">${timePeriod.label}</div>` : '';
+        const name = typeof c === 'string' ? c : (c.name || 'Unknown');
+        const bio = typeof c === 'string' ? '' : (c.bio || '');
+        let website = typeof c === 'string' ? '' : (c.website || '');
+        const isPseudo = isPseudonym(name);
+        const pseudonymDetails = isPseudo ? getPseudonymDetails(name) : null;
 
-        li.innerHTML = `
+        // Build tooltip text: pseudonym gets real name, otherwise use bio
+        let tooltipText = '';
+        if (pseudonymDetails) {
+          tooltipText = `🌟 Possibly ${pseudonymDetails.realName}`;
+          if (bio) {
+            tooltipText += `\n\n${bio}`;
+          }
+        } else if (bio) {
+          tooltipText = bio;
+        }
+
+        const pseudoClass = isPseudo ? ' celebrity-pseudonym' : '';
+        const isFav = isFavorite(name);
+        const favClass = isFav ? ' favorited' : '';
+
+        const wrapper = document.createElement('span');
+        wrapper.className = `comedian-wrapper${favClass}`;
+
+        const favStar = document.createElement('button');
+        favStar.className = `fav-star${favClass}`;
+        favStar.dataset.comedian = name;
+        favStar.setAttribute('aria-label', isFav ? 'Remove from favorites' : 'Add to favorites');
+        favStar.title = isFav ? 'Remove from favorites' : 'Add to favorites';
+        favStar.textContent = '★';
+        wrapper.appendChild(favStar);
+
+        if (website) {
+          const link = document.createElement('a');
+          link.href = website;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = `comedian${pseudoClass}`;
+          link.dataset.website = website;
+          if (tooltipText) {
+            link.dataset.bio = tooltipText;
+            link.setAttribute('aria-label', tooltipText);
+          }
+          link.textContent = name;
+          wrapper.appendChild(link);
+        } else {
+          const span = document.createElement('span');
+          span.className = `comedian${pseudoClass}`;
+          if (tooltipText) {
+            span.dataset.bio = tooltipText;
+            span.setAttribute('aria-label', tooltipText);
+          }
+          span.textContent = name;
+          wrapper.appendChild(span);
+        }
+
+        return wrapper;
+      }).filter(Boolean);
+
+      const comediansHtml = comedianFragments.map(frag => frag.outerHTML).join(' ');
+
+      const dateLabel = (() => {
+        const ds = show.displayDate || show.date;
+        if (!ds) return '';
+        const d = safeParseYMD(ds);
+        if (!d) return '';
+        const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
+        const mo = (d.getMonth() + 1);
+        const dy = d.getDate();
+        return `${wd} ${mo}/${dy}`;
+      })();
+
+      const extUrl = show.forwardUrl || show.website || show.externalUrl || show.url || '';
+      const timePeriod = getTimePeriod(show.time);
+      const timePeriodBadge = timePeriod ? `<div class="time-period ${timePeriod.class}">${timePeriod.label}</div>` : '';
+
+      li.innerHTML = `
           <div class="show-time"><div class="t"></div></div>
           <div class="show-main"></div>
           <div class="show-ctas">
@@ -709,135 +810,135 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="secondary-ctas"></div>
           </div>`;
 
-        const timeDiv = li.querySelector('.show-time .t');
-        if (timeDiv) timeDiv.textContent = show.time || '';
+      const timeDiv = li.querySelector('.show-time .t');
+      if (timeDiv) timeDiv.textContent = show.time || '';
 
-        if (dateLabel || timePeriodBadge || sold || availableBadge || almostBadge) {
-          const timeDivContainer = li.querySelector('.show-time');
-          if (timeDivContainer) {
-            const frag = document.createDocumentFragment();
-            if (dateLabel) {
-              const dDiv = document.createElement('div');
-              dDiv.className = 'd';
-              dDiv.textContent = dateLabel;
-              frag.appendChild(dDiv);
-            }
-            if (timePeriodBadge) {
-              const tempDiv = document.createElement('div');
-              tempDiv.innerHTML = timePeriodBadge;
-              frag.appendChild(tempDiv.firstChild);
-            }
-            if (sold) {
-              const tempDiv = document.createElement('div');
-              tempDiv.innerHTML = sold;
-              frag.appendChild(tempDiv.firstChild);
-            }
-            if (availableBadge) {
-              const tempDiv = document.createElement('div');
-              tempDiv.innerHTML = availableBadge;
-              frag.appendChild(tempDiv.firstChild);
-            }
-            if (almostBadge) {
-              const tempDiv = document.createElement('div');
-              tempDiv.innerHTML = almostBadge;
-              frag.appendChild(tempDiv.firstChild);
-            }
-            timeDivContainer.appendChild(frag);
+      if (dateLabel || timePeriodBadge || hasSoldOut || hasAvailable || hasAlmost) {
+        const timeDivContainer = li.querySelector('.show-time');
+        if (timeDivContainer) {
+          const frag = document.createDocumentFragment();
+          if (dateLabel) {
+            const dDiv = document.createElement('div');
+            dDiv.className = 'd';
+            dDiv.textContent = dateLabel;
+            frag.appendChild(dDiv);
           }
+          if (timePeriodBadge) {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = timePeriodBadge;
+            frag.appendChild(tempDiv.firstChild);
+          }
+          // Use cloneBadge for efficient badge insertion
+          if (hasSoldOut) frag.appendChild(cloneBadge('soldOut'));
+          if (hasAvailable) frag.appendChild(cloneBadge('available'));
+          if (hasAlmost) frag.appendChild(cloneBadge('almost'));
+          timeDivContainer.appendChild(frag);
         }
+      }
 
-        const showMain = li.querySelector('.show-main');
+      const showMain = li.querySelector('.show-main');
 
-        const venueDiv = document.createElement('div');
-        venueDiv.className = 'show-venue';
-        const venueText = document.createTextNode(displayVenue);
-        venueDiv.appendChild(venueText);
-        if (mintBadge) {
-          const tempDiv = document.createElement('div');
-          tempDiv.innerHTML = mintBadge;
-          venueDiv.appendChild(tempDiv.firstChild);
-        }
-        if (nyeBadge) {
-          const tempDiv = document.createElement('div');
-          tempDiv.innerHTML = nyeBadge;
-          venueDiv.appendChild(tempDiv.firstChild);
-        }
-        if (holidayBadge) {
-          const tempDiv = document.createElement('div');
-          tempDiv.innerHTML = holidayBadge;
-          venueDiv.appendChild(tempDiv.firstChild);
-        }
-        if (brunchBadge) {
-          const tempDiv = document.createElement('div');
-          tempDiv.innerHTML = brunchBadge;
-          venueDiv.appendChild(tempDiv.firstChild);
-        }
-        showMain.appendChild(venueDiv);
+      const venueDiv = document.createElement('div');
+      venueDiv.className = 'show-venue';
+      const venueText = document.createTextNode(displayVenue);
+      venueDiv.appendChild(venueText);
+      // Use cloneBadge for efficient badge insertion
+      if (hasMint) venueDiv.appendChild(cloneBadge('mint'));
+      if (isNYE) venueDiv.appendChild(cloneBadge('nye'));
+      if (isHoliday) venueDiv.appendChild(cloneBadge('holiday'));
+      if (isBrunch) venueDiv.appendChild(cloneBadge('brunch'));
+      showMain.appendChild(venueDiv);
 
-        if (eventTitle && !isBrunch) {
-          const titleDiv = document.createElement('div');
-          titleDiv.className = 'show-title';
-          titleDiv.textContent = eventTitle;
-          showMain.appendChild(titleDiv);
-        }
+      if (eventTitle && !isBrunch) {
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'show-title';
+        titleDiv.textContent = eventTitle;
+        showMain.appendChild(titleDiv);
+      }
 
-        if (seriesName) {
-          const seriesDiv = document.createElement('div');
-          seriesDiv.className = 'show-series';
-          seriesDiv.textContent = seriesName;
-          showMain.appendChild(seriesDiv);
-        }
+      if (seriesName) {
+        const seriesDiv = document.createElement('div');
+        seriesDiv.className = 'show-series';
+        seriesDiv.textContent = seriesName;
+        showMain.appendChild(seriesDiv);
+      }
 
-        if (rawNote) {
-          const noteDiv = document.createElement('div');
-          noteDiv.className = noteClass;
-          noteDiv.textContent = rawNote;
-          showMain.appendChild(noteDiv);
-        }
+      if (rawNote) {
+        const noteDiv = document.createElement('div');
+        noteDiv.className = noteClass;
+        noteDiv.textContent = rawNote;
+        showMain.appendChild(noteDiv);
+      }
 
-        if (comediansHtml) {
-          const comediansDiv = document.createElement('div');
-          comediansDiv.className = 'show-comedians';
-          comediansDiv.innerHTML = comediansHtml;
-          showMain.appendChild(comediansDiv);
-        } else if (!eventTitle && !seriesName && !isNYE && !isHoliday && !isBrunch) {
-          const comediansDiv = document.createElement('div');
-          comediansDiv.className = 'show-comedians no-lineup';
-          comediansDiv.innerHTML = '<em>no comedians listed yet</em>';
-          showMain.appendChild(comediansDiv);
-        }
+      if (comediansHtml) {
+        const comediansDiv = document.createElement('div');
+        comediansDiv.className = 'show-comedians';
+        comediansDiv.innerHTML = comediansHtml;
+        showMain.appendChild(comediansDiv);
+      } else if (!eventTitle && !seriesName && !isNYE && !isHoliday && !isBrunch) {
+        const comediansDiv = document.createElement('div');
+        comediansDiv.className = 'show-comedians no-lineup';
+        comediansDiv.innerHTML = '<em>no comedians listed yet</em>';
+        showMain.appendChild(comediansDiv);
+      }
 
-        const primaryCtas = li.querySelector('.show-ctas .primary-ctas');
-        if (price) {
-          const priceSpan = document.createElement('span');
-          priceSpan.className = 'price';
-          priceSpan.setAttribute('aria-label', 'Cover price');
-          priceSpan.textContent = price;
-          primaryCtas.appendChild(priceSpan);
-        }
-        if (show.reservationUrl) {
-          const reserveBtn = document.createElement('a');
-          reserveBtn.className = 'btn';
-          reserveBtn.href = show.reservationUrl;
-          reserveBtn.target = '_blank';
-          reserveBtn.rel = 'noopener noreferrer';
-          reserveBtn.textContent = 'Reserve';
-          primaryCtas.appendChild(reserveBtn);
-        }
+      const primaryCtas = li.querySelector('.show-ctas .primary-ctas');
+      if (price) {
+        const priceSpan = document.createElement('span');
+        priceSpan.className = 'price';
+        priceSpan.setAttribute('aria-label', 'Cover price');
+        priceSpan.textContent = price;
+        primaryCtas.appendChild(priceSpan);
+      }
+      if (show.reservationUrl) {
+        const reserveBtn = document.createElement('a');
+        reserveBtn.className = 'btn';
+        reserveBtn.href = show.reservationUrl;
+        reserveBtn.target = '_blank';
+        reserveBtn.rel = 'noopener noreferrer';
+        reserveBtn.textContent = 'Reserve';
+        primaryCtas.appendChild(reserveBtn);
+      }
 
-        if (extUrl) {
-          const secondaryCtas = li.querySelector('.show-ctas .secondary-ctas');
-          const websiteBtn = document.createElement('a');
-          websiteBtn.className = 'btn btn-secondary';
-          websiteBtn.href = extUrl;
-          websiteBtn.target = '_blank';
-          websiteBtn.rel = 'noopener noreferrer';
-          websiteBtn.textContent = 'Website';
-          secondaryCtas.appendChild(websiteBtn);
-        }
+      if (extUrl) {
+        const secondaryCtas = li.querySelector('.show-ctas .secondary-ctas');
+        const websiteBtn = document.createElement('a');
+        websiteBtn.className = 'btn btn-secondary';
+        websiteBtn.href = extUrl;
+        websiteBtn.target = '_blank';
+        websiteBtn.rel = 'noopener noreferrer';
+        websiteBtn.textContent = 'Website';
+        secondaryCtas.appendChild(websiteBtn);
+      }
 
-        listEl.appendChild(li);
+      fragment.appendChild(li);
+    });
+
+    // Single DOM append for all show cards (reduces reflows from N to 1)
+    listEl.appendChild(fragment);
+
+    // Add "Load More" button if there are more shows
+    if (paginationState.hasMore && sortedShows.length > SHOWS_PER_PAGE) {
+      const loadMoreContainer = document.createElement('li');
+      loadMoreContainer.className = 'load-more-container';
+      loadMoreContainer.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 2rem 0;';
+
+      const loadMoreBtn = document.createElement('button');
+      loadMoreBtn.className = 'btn load-more-btn';
+      loadMoreBtn.textContent = `Load More Shows (${sortedShows.length - (paginationState.page * SHOWS_PER_PAGE)} remaining)`;
+      loadMoreBtn.style.cssText = 'min-width: 200px; padding: 0.75rem 1.5rem; font-size: 1rem;';
+
+      loadMoreBtn.addEventListener('click', () => {
+        paginationState.page++;
+        render();
       });
+
+      loadMoreContainer.appendChild(loadMoreBtn);
+      listEl.appendChild(loadMoreContainer);
+    }
+
+    // Update visible shows tracking
+    visibleShows = showsToRender;
 
     // If an autocomplete target is pending, scroll and highlight
     if (pendingScrollToShowId) {
@@ -861,7 +962,42 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     }
+
+    // Setup observation for infinite scroll load more button
+    watchLoadMore();
   };
+
+  // Setup infinite scroll with IntersectionObserver
+  let infiniteScrollObserver = null;
+
+  const setupInfiniteScroll = () => {
+    // Create intersection observer for auto-loading more shows
+    infiniteScrollObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && paginationState.hasMore && !paginationState.isLoading) {
+          // Auto-load more when load button scrolls into view
+          paginationState.page++;
+          render();
+        }
+      });
+    }, {
+      root: document.querySelector('main'), // Use main as scroll container
+      rootMargin: '200px', // Start loading 200px before reaching bottom
+      threshold: 0
+    });
+  };
+
+  // Watch for load more button after render
+  const watchLoadMore = () => {
+    if (!infiniteScrollObserver) return;
+    const loadMoreBtn = listEl.querySelector('.load-more-btn');
+    if (loadMoreBtn) {
+      infiniteScrollObserver.observe(loadMoreBtn);
+    }
+  };
+
+  // Initialize infinite scroll
+  setupInfiniteScroll();
 
   listEl.addEventListener('click', (e) => {
     const star = e.target.closest('.fav-star');
@@ -1468,75 +1604,79 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Simple tooltip for comedian bios (hover/tap)
+  // Pre-create tooltip structure once for better performance
   const tooltip = document.createElement('div');
   tooltip.className = 'tooltip hidden';
+
+  // Pre-create child elements (reused on each show)
+  const tooltipTextDiv = document.createElement('div');
+  tooltipTextDiv.className = 'tooltip-text';
+  tooltip.appendChild(tooltipTextDiv);
+
+  const tooltipBtnRow = document.createElement('div');
+  tooltipBtnRow.className = 'tooltip-btn-row';
+
+  const tooltipWebsiteBtn = document.createElement('a');
+  tooltipWebsiteBtn.target = '_blank';
+  tooltipWebsiteBtn.rel = 'noopener noreferrer';
+  tooltipWebsiteBtn.className = 'tooltip-btn';
+  tooltipWebsiteBtn.textContent = 'Visit Website';
+
+  const tooltipFavBtn = document.createElement('button');
+  tooltipFavBtn.className = 'tooltip-fav-btn';
+
   document.body.appendChild(tooltip);
+
   let tooltipVisible = false;
   let currentComedian = null;
   let isTouch = false;
+  // Cache touch detection result (doesn't change during session)
+  let _isTouchCached = null;
 
-  // Detect if this is a touch device
+  // Detect if this is a touch device (cached)
   const isTouchDevice = () => {
-    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (_isTouchCached === null) {
+      _isTouchCached = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    }
+    return _isTouchCached;
   };
 
   const showTip = (text, x, y, websiteUrl = null, comedianName = null) => {
-    // Clear tooltip content
-    tooltip.innerHTML = '';
+    // Update text content (faster than rebuilding DOM)
+    tooltipTextDiv.textContent = text;
 
-    // Add text content safely (replace newlines with br, escape HTML)
-    const textDiv = document.createElement('div');
-    text.split('\n').forEach((line, index) => {
-      if (index > 0) {
-        textDiv.appendChild(document.createElement('br'));
-      }
-      textDiv.appendChild(document.createTextNode(line));
-    });
-    tooltip.appendChild(textDiv);
-
-    // Add buttons row (favorite + website)
+    // Handle buttons row
     const hasFavorite = comedianName && isTouchDevice();
-    const hasWebsite = websiteUrl;
+    const hasWebsite = !!websiteUrl;
+
+    // Remove button row if present (we'll re-add if needed)
+    if (tooltipBtnRow.parentNode === tooltip) {
+      tooltip.removeChild(tooltipBtnRow);
+    }
+    // Clear button row
+    tooltipBtnRow.innerHTML = '';
 
     if (hasFavorite || hasWebsite) {
-      const isFav = comedianName ? isFavorite(comedianName) : false;
-
-      const btnRow = document.createElement('div');
-      btnRow.className = 'tooltip-btn-row';
-
       if (hasWebsite) {
-        const websiteBtn = document.createElement('a');
-        websiteBtn.href = websiteUrl;
-        websiteBtn.target = '_blank';
-        websiteBtn.rel = 'noopener noreferrer';
-        websiteBtn.className = 'tooltip-btn';
-        websiteBtn.textContent = 'Visit Website';
-        btnRow.appendChild(websiteBtn);
+        tooltipWebsiteBtn.href = websiteUrl;
+        tooltipBtnRow.appendChild(tooltipWebsiteBtn);
       }
       if (hasFavorite) {
-        const favBtn = document.createElement('button');
-        favBtn.className = `tooltip-fav-btn${isFav ? ' favorited' : ''}`;
-        favBtn.dataset.comedian = comedianName;
-        favBtn.textContent = isFav ? '★ Favorited' : '☆ Favorite';
-        btnRow.appendChild(favBtn);
+        const isFav = isFavorite(comedianName);
+        tooltipFavBtn.className = isFav ? 'tooltip-fav-btn favorited' : 'tooltip-fav-btn';
+        tooltipFavBtn.dataset.comedian = comedianName;
+        tooltipFavBtn.textContent = isFav ? '★ Favorited' : '☆ Favorite';
+        tooltipBtnRow.appendChild(tooltipFavBtn);
       }
-      tooltip.appendChild(btnRow);
+      tooltip.appendChild(tooltipBtnRow);
     }
+
     tooltip.classList.remove('hidden');
-    // Position after text content paints to get offsetWidth
-    requestAnimationFrame(() => {
-      const pad = 12;
-      const edgeMargin = 16;
-      let left = x + pad;
-      // Push tooltip away from right edge with more breathing room
-      if (left + tooltip.offsetWidth + edgeMargin > window.innerWidth) {
-        left = window.innerWidth - tooltip.offsetWidth - edgeMargin;
-      }
-      tooltip.style.left = Math.max(edgeMargin, left) + 'px';
-      tooltip.style.top = Math.max(edgeMargin, y + pad) + 'px';
-    });
     tooltipVisible = true;
+    // Set initial position immediately (refined in rAF after measuring)
+    tooltip.style.transform = `translate3d(${x + 12}px, ${y + 12}px, 0)`;
   };
+
   const hideTip = () => {
     tooltip.classList.add('hidden');
     tooltipVisible = false;
@@ -1619,28 +1759,118 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, { passive: false }); // passive: false needed for preventDefault
 
-  // Handle mouse events (works alongside touch logic for hybrid devices)
-  document.addEventListener('mouseover', (e) => {
-    // console.log('mouseover', e.target); // Debug log (disabled)
-    // Removed isTouch check to ensure mouse always works even if touch was recently detected elsewhere
-    const el = e.target.closest('.comedian');
-    if (el) {
-      // Debug info to verify bio presence
-      // console.log('Hovered comedian:', el.textContent, 'Bio:', el.dataset.bio);
+  // Performance: Cache dimensions and use rAF
+  let tooltipWidth = 0;
+  let tooltipHeight = 0;
+  let rafId = null;
+  let lastShowTime = 0;
+  const SHOW_GUARD_MS = 100;
+
+  // Initialize tooltip styles for GPU acceleration
+  tooltip.style.left = '0';
+  tooltip.style.top = '0';
+  // Use will-change to hint browser about movement
+  tooltip.style.willChange = 'transform';
+
+  const updateTooltipPosition = (clientX, clientY) => {
+    if (!tooltipVisible) return;
+
+    const pad = 12;
+    const edgeMargin = 16;
+
+    // Calculate naive position
+    let x = clientX + pad;
+    let y = clientY + pad;
+
+    // Clamp to viewport edges (prevent overflow)
+    // Use cached dimensions to avoid layout thrashing (checking offsetWidth repeatedly)
+    const viewWidth = window.innerWidth;
+    const viewHeight = window.innerHeight;
+
+    if (x + tooltipWidth + edgeMargin > viewWidth) {
+      x = viewWidth - tooltipWidth - edgeMargin;
     }
+    // Optional: Clamp bottom edge too
+    if (y + tooltipHeight + edgeMargin > viewHeight) {
+      y = clientY - tooltipHeight - pad; // Flip to top if no space below
+    }
+
+    // Ensure we don't go off top/left
+    x = Math.max(edgeMargin, x);
+    y = Math.max(edgeMargin, y);
+
+    // GPU Accelerated movement
+    tooltip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  };
+
+  // Hide debounce timer (needs to be declared early so all handlers can access it)
+  let hideTimer = null;
+  const HIDE_DELAY_MS = 150; // Grace period before hiding
+
+  // 1. Show tooltip on mouseover (Delegated)
+  document.addEventListener('mouseover', (e) => {
+    const el = e.target.closest('.comedian');
     if (el && el.dataset.bio) {
-      currentComedian = el;
-      showTip(el.dataset.bio, e.clientX, e.clientY, el.dataset.website, el.textContent.trim());
-    } else if (tooltipVisible) {
-      hideTip();
+      // Cancel any pending hide timer
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+
+      // If switching elements
+      if (currentComedian !== el) {
+        currentComedian = el;
+        lastShowTime = Date.now();
+
+        // Show execution
+        showTip(el.dataset.bio, e.clientX, e.clientY, el.dataset.website, el.textContent.trim());
+
+        // Measure once when showing
+        requestAnimationFrame(() => {
+          tooltipWidth = tooltip.offsetWidth;
+          tooltipHeight = tooltip.offsetHeight;
+          updateTooltipPosition(e.clientX, e.clientY);
+        });
+      }
     }
   });
 
+  // 2. Hide tooltip via global tracking (with debounce)
   document.addEventListener('mousemove', (e) => {
     if (!tooltipVisible) return;
-    tooltip.style.left = (e.clientX + 8) + 'px';
-    tooltip.style.top = (e.clientY + 8) + 'px';
-  });
+
+    // Use rAF for visual updates (decouples 1000hz mouse polling from 60hz render)
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      updateTooltipPosition(e.clientX, e.clientY);
+      rafId = null;
+    });
+
+    // Check if we should hide (with debounce) - skip during show guard period
+    if (Date.now() - lastShowTime < SHOW_GUARD_MS) return;
+
+    // Fast path: check if target is the tooltip element itself
+    const target = e.target;
+    const isOnTooltip = target === tooltip || tooltip.contains(target);
+    const isOnComedian = !isOnTooltip && (target === currentComedian || (currentComedian && currentComedian.contains(target)));
+
+    // Only do expensive closest() if neither fast-path matched
+    const isValid = isOnTooltip || isOnComedian || target.closest('.comedian');
+
+    if (isValid) {
+      // Mouse is on a valid target - cancel any pending hide
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+    } else if (!hideTimer) {
+      // Mouse moved to empty space - start hide timer if not already started
+      hideTimer = setTimeout(() => {
+        hideTip();
+        hideTimer = null;
+      }, HIDE_DELAY_MS);
+    }
+  }, { passive: true });
 
   // Fallback click handler for non-touch devices or if touch events aren't working
   document.addEventListener('click', (e) => {
@@ -1651,9 +1881,17 @@ document.addEventListener('DOMContentLoaded', () => {
         hideTip();
       } else {
         currentComedian = el;
+        lastShowTime = Date.now();
+
         showTip(el.dataset.bio, e.clientX || el.getBoundingClientRect().x, e.clientY || el.getBoundingClientRect().y, el.dataset.website, el.textContent.trim());
+
+        requestAnimationFrame(() => {
+          tooltipWidth = tooltip.offsetWidth;
+          tooltipHeight = tooltip.offsetHeight;
+          updateTooltipPosition(e.clientX, e.clientY);
+        });
       }
-    } else if (tooltipVisible) {
+    } else if (tooltipVisible && !e.target.closest('.tooltip')) {
       hideTip();
     }
   });

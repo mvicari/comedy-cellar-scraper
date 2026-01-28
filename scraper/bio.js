@@ -9,18 +9,9 @@ const {
     extractWebsiteFromText,
     extractSocialMediaFromText
 } = require('./text');
+const { createLogger } = require('../utils/logger-factory');
 
-let logger;
-try {
-    logger = require('../utils/logger').child('Scraper:Bio');
-} catch (error) {
-    logger = {
-        debug: console.debug || console.log,
-        info: console.info || console.log,
-        warn: console.warn,
-        error: console.error
-    };
-}
+const logger = createLogger('Scraper:Bio');
 
 // Helper to fix common URL typos from Comedy Cellar's data
 function fixWebsiteUrl(url) {

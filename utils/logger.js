@@ -1,5 +1,6 @@
 const winston = require('winston');
 const path = require('path');
+const { AsyncLocalStorage } = require('async_hooks');
 const config = require('../config/default');
 
 // Create logs directory if it doesn't exist
@@ -9,11 +10,41 @@ if (!fs.existsSync(logDir)) {
     fs.mkdirSync(logDir, { recursive: true });
 }
 
-// Define log format
+// Create AsyncLocalStorage for correlation context
+const asyncLocalStorage = new AsyncLocalStorage();
+
+/**
+ * Get current correlation ID from async context
+ * @returns {string|null} Correlation ID or null
+ */
+function getCorrelationId() {
+    const store = asyncLocalStorage.getStore();
+    return store?.correlationId || null;
+}
+
+/**
+ * Run function within a correlation context
+ * @param {Function} fn - Function to run
+ * @param {string} correlationId - Correlation ID
+ * @returns {*} Function result
+ */
+function runWithCorrelationId(fn, correlationId) {
+    return asyncLocalStorage.run({ correlationId }, fn);
+}
+
+// Define log format with correlation ID support
 const logFormat = winston.format.combine(
     winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
     winston.format.errors({ stack: true }),
     winston.format.splat(),
+    winston.format((info) => {
+        // Add correlation ID from async context if available
+        const correlationId = getCorrelationId();
+        if (correlationId) {
+            info.correlationId = correlationId;
+        }
+        return info;
+    })(),
     winston.format.json()
 );
 
@@ -26,7 +57,12 @@ const logger = winston.createLogger({
         new winston.transports.Console({
             format: winston.format.combine(
                 winston.format.colorize(),
-                winston.format.simple()
+                winston.format.printf(({ level, message, timestamp, module, correlationId, ...meta }) => {
+                    const corrId = correlationId ? `[${correlationId}] ` : '';
+                    const mod = module ? `[${module}] ` : '';
+                    const metaStr = Object.keys(meta).length > 0 ? JSON.stringify(meta) : '';
+                    return `${timestamp} ${level}: ${corrId}${mod}${message} ${metaStr}`;
+                })
             )
         })
     ]
@@ -50,5 +86,10 @@ logger.child = function (module) {
         error: (message, meta = {}) => logger.error(message, { module, ...meta })
     };
 };
+
+// Export correlation context utilities
+logger.getCorrelationId = getCorrelationId;
+logger.runWithCorrelationId = runWithCorrelationId;
+logger.asyncLocalStorage = asyncLocalStorage;
 
 module.exports = logger;

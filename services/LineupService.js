@@ -4,6 +4,7 @@ const logger = require('../utils/logger').child('LineupService');
 const config = require('../config/default');
 const fs = require('fs').promises;
 const path = require('path');
+const { VENUE_NAMES } = require('../constants/venues');
 
 const CACHE_FILE = path.join(process.cwd(), 'data', 'lineup-cache.json');
 
@@ -389,19 +390,14 @@ class LineupService {
     }
 
     /**
-     * Get available locations (hardcoded)
+     * Get available locations
      * @returns {Object} Object mapping location keys to names
      * @returns {string} returns.macdougal - Comedy Cellar MacDougal St
      * @returns {string} returns.fatblackpussycat - Fat Black Pussycat
      * @returns {string} returns.villageunderground - Village Underground
      */
     getLocations() {
-        // Hardcoded for now as it was in server.js, ideally should come from config or scraper
-        return {
-            macdougal: 'Comedy Cellar (MacDougal St)',
-            fatblackpussycat: 'Fat Black Pussycat',
-            villageunderground: 'Village Underground'
-        };
+        return { ...VENUE_NAMES };
     }
 }
 

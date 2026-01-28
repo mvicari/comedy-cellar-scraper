@@ -1,108 +1,88 @@
 /**
- * Venue Constants
- * Single source of truth for venue codes, names, and aliases
+ * Shared venue constants used across the application
+ * Centralizes venue mappings to avoid duplication
  */
 
-const VENUE_CODES = {
-    MACDOUGAL: 'macdougal',
-    FAT_BLACK_PUSSYCAT: 'fatblackpussycat',
-    VILLAGE_UNDERGROUND: 'villageunderground',
-    LAS_VEGAS: 'lasvegas'
-};
-
+// Venue code to display name mapping
 const VENUE_NAMES = {
-    // MacDougal Street aliases
-    [VENUE_CODES.MACDOUGAL]: 'Comedy Cellar (MacDougal St)',
-    macdougalst: 'Comedy Cellar (MacDougal St)',
-    macdougalstreet: 'Comedy Cellar (MacDougal St)',
-    comedycellar: 'Comedy Cellar (MacDougal St)',
-    ccomedycellar: 'Comedy Cellar (MacDougal St)',
-    cellarmacdougal: 'Comedy Cellar (MacDougal St)',
-    ccmacdougal: 'Comedy Cellar (MacDougal St)',
-    comedycellarmacdougal: 'Comedy Cellar (MacDougal St)',
-    comedycellarmacdougalst: 'Comedy Cellar (MacDougal St)',
-
-    // Village Underground aliases
-    [VENUE_CODES.VILLAGE_UNDERGROUND]: 'Village Underground',
-    villageunderground: 'Village Underground',
-    vu: 'Village Underground',
-    villageu: 'Village Underground',
-    cellarvu: 'Village Underground',
-    cellarvillageunderground: 'Village Underground',
-    comedycellarvillageunderground: 'Village Underground',
-
-    // Fat Black Pussycat aliases
-    [VENUE_CODES.FAT_BLACK_PUSSYCAT]: 'Fat Black Pussycat',
-    fatblackpussy: 'Fat Black Pussycat',
-    fbpc: 'Fat Black Pussycat',
+    macdougal: 'Comedy Cellar (MacDougal St)',
     fatblackpussycat: 'Fat Black Pussycat',
-    fatblackpussycatlounge: 'Fat Black Pussycat',
-    fbpclounge: 'Fat Black Pussycat',
-
-    // Las Vegas (Rio) aliases
-    [VENUE_CODES.LAS_VEGAS]: 'Comedy Cellar Las Vegas (Rio)',
-    vegas: 'Comedy Cellar Las Vegas (Rio)',
-    rio: 'Comedy Cellar Las Vegas (Rio)',
-    riolasvegas: 'Comedy Cellar Las Vegas (Rio)',
-    comedycellarlasvegas: 'Comedy Cellar Las Vegas (Rio)',
-    ccvegas: 'Comedy Cellar Las Vegas (Rio)'
+    villageunderground: 'Village Underground'
 };
 
-/**
- * Get friendly venue label for a venue key
- * @param {string} key - Venue code or alias
- * @param {string} fallback - Fallback value if key not found
- * @returns {string} Friendly venue name
- */
-function getFriendlyVenueLabel(key, fallback = '') {
-    return VENUE_NAMES[key] || fallback || key;
-}
+// Room mapping for API responses
+const ROOM_MAPPING = {
+    1: { name: 'Comedy Cellar (MacDougal St)', code: 'macdougal' },
+    2: { name: 'Village Underground', code: 'villageunderground' },
+    3: { name: 'Fat Black Pussycat (Bar)', code: 'fatblackpussycat', roomId: 'bar' },
+    5: { name: 'Fat Black Pussycat (Lounge)', code: 'fatblackpussycat', roomId: 'lounge' }
+};
+
+// Venue display names with proper formatting
+const VENUE_DISPLAY_NAMES = {
+    macdougal: 'Comedy Cellar (MacDougal St)',
+    fatblackpussycat: 'Fat Black Pussycat',
+    villageunderground: 'Village Underground'
+};
+
+// Venue detection patterns for HTML parsing
+const VENUE_PATTERNS = [
+    { pattern: /\b(Comedy Cellar|MacDougal Street|MacDougal|main stage|main room|main|the cellar|cellar)\b/i, code: 'macdougal' },
+    { pattern: /\b(Fat Black Pussycat|Fat Black|FBPC)\b/i, code: 'fatblackpussycat' },
+    { pattern: /\b(Village Underground|Village)\b/i, code: 'villageunderground' }
+];
 
 /**
- * Get venue code from various formats
- * @param {string} venue - Venue name, code, or mixed format
- * @returns {string} Normalized venue code
+ * Get venue code from venue name/text
+ * @param {string} venue - Venue name or text
+ * @returns {string} Venue code
  */
-function normalizeVenueCode(venue) {
-    if (!venue) return null;
-    const venueLower = venue.toLowerCase();
+function getVenueCode(venue) {
+    const venueLower = (venue || '').toLowerCase();
 
-    // Check if it's already a code
-    if (Object.values(VENUE_CODES).includes(venueLower)) {
-        return venueLower;
+    if (venueLower.includes('fat black pussycat') || venueLower.includes('fat black') || venueLower.includes('fbpc')) {
+        return 'fatblackpussycat';
     }
-
-    // Check if it matches a friendly name
-    for (const [code, name] of Object.entries(VENUE_NAMES)) {
-        if (name.toLowerCase() === venueLower || venueLower.includes(name.toLowerCase().replace(/\s+/g, ''))) {
-            return code;
-        }
+    if (venueLower.includes('village underground') || venueLower === 'village') {
+        return 'villageunderground';
     }
-
-    return venueLower;
+    if (
+        venueLower.includes('macdougal') ||
+        venueLower.includes('comedy cellar') ||
+        venueLower.includes('cellar') ||
+        venueLower === 'main' ||
+        venueLower.includes('main stage') ||
+        venueLower.includes('main room')
+    ) {
+        return 'macdougal';
+    }
+    return 'macdougal'; // Default
 }
 
 /**
- * Get all venue codes
- * @returns {string[]} Array of venue codes
+ * Get display name for a venue code
+ * @param {string} code - Venue code
+ * @returns {string} Display name
  */
-function getAllVenueCodes() {
-    return Object.values(VENUE_CODES);
+function getVenueDisplayName(code) {
+    return VENUE_DISPLAY_NAMES[code] || code;
 }
 
 /**
- * Get all venue names
- * @returns {string[]} Array of venue names
+ * Get room mapping for API room ID
+ * @param {number} roomId - API room ID
+ * @returns {Object|null} Room mapping
  */
-function getAllVenueNames() {
-    return Array.from(new Set(Object.values(VENUE_NAMES)));
+function getRoomMapping(roomId) {
+    return ROOM_MAPPING[roomId] || null;
 }
 
 module.exports = {
-    VENUE_CODES,
     VENUE_NAMES,
-    getFriendlyVenueLabel,
-    normalizeVenueCode,
-    getAllVenueCodes,
-    getAllVenueNames
+    ROOM_MAPPING,
+    VENUE_DISPLAY_NAMES,
+    VENUE_PATTERNS,
+    getVenueCode,
+    getVenueDisplayName,
+    getRoomMapping
 };

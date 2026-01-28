@@ -7,19 +7,11 @@ const { extractShowsFromHtml } = require('./scraper/parsing');
 const { markAlmostSoldOutFromReservation } = require('./scraper/reservation');
 const { removeDuplicates } = require('./scraper/dedupe');
 const ComedyCellarAPIClient = require('./lib/ComedyCellarAPIClient');
+const { VENUE_NAMES } = require('./constants/venues');
 
-// Load logger if available, otherwise create a basic console logger
-let logger;
-try {
-    logger = require('./utils/logger').child('Scraper');
-} catch (error) {
-    logger = {
-        debug: console.debug || console.log,
-        info: console.info || console.log,
-        warn: console.warn,
-        error: console.error
-    };
-}
+// Load logger using factory to avoid duplication
+const { createLogger } = require('./utils/logger-factory');
+const logger = createLogger('Scraper');
 
 // Load config if available, otherwise use defaults
 let config;
@@ -104,17 +96,20 @@ class ComprehensiveComedyCellarScraper {
                 return diffDays > MAX_EMPTY_DAYS;
             };
 
-            // Simple bounded concurrency runner over the date list
-            const limit = Math.max(1, Number(config.scraping.concurrency || 3));
-            const delayMs = Math.max(0, Number(config.scraping.delayMs || 0));
+            // Optimized bounded concurrency runner with adaptive rate limiting
+            // Cap at 10 to avoid overwhelming the server
+            const limit = Math.max(1, Math.min(Number(config.scraping.concurrency || 5), 10));
+            const baseDelayMs = Math.max(50, Number(config.scraping.delayMs || 100)); // Minimum 50ms delay
             let idx = 0;
+            let consecutiveErrors = 0;
+            const maxConsecutiveErrors = 5;
+            let adaptiveDelay = baseDelayMs;
+
             const runWorker = async () => {
                 while (idx < dates.length) {
                     // Check if we should stop before picking a new date
-                    // We peek at the next date to decide
                     if (idx < dates.length && shouldAbort(dates[idx])) {
                         logger.debug(`Stopping scraper: No shows found for ${MAX_EMPTY_DAYS} days after last confirmed show.`);
-                        // Fast-forward index to end to stop other workers
                         idx = dates.length;
                         break;
                     }
@@ -122,7 +117,6 @@ class ComprehensiveComedyCellarScraper {
                     const current = idx++;
                     const date = dates[current];
 
-                    // Double check in case of race condition
                     if (!date) break;
 
                     try {
@@ -135,16 +129,36 @@ class ComprehensiveComedyCellarScraper {
                             logger.debug(`${date}: ${shows.length} shows collected.`);
                             allShows.push(...shows);
 
-                            // Update the horizon
                             const showDate = new Date(date);
                             if (showDate > lastDateWithShows) {
                                 lastDateWithShows = showDate;
                             }
+
+                            // Success: reduce adaptive delay slightly (but not below base)
+                            consecutiveErrors = 0;
+                            adaptiveDelay = Math.max(baseDelayMs, adaptiveDelay * 0.9);
                         }
                     } catch (error) {
                         logger.warn(`Error collecting shows for ${date}: ${error.message}`);
+                        consecutiveErrors++;
+
+                        // Exponential backoff on error
+                        if (consecutiveErrors >= maxConsecutiveErrors) {
+                            const backoffMultiplier = Math.pow(2, consecutiveErrors - maxConsecutiveErrors);
+                            const backoffMs = Math.min(5000, adaptiveDelay * backoffMultiplier);
+                            logger.warn(`Too many consecutive errors (${consecutiveErrors}), backing off for ${backoffMs}ms`);
+                            await new Promise((resolve) => setTimeout(resolve, backoffMs));
+                        }
+
+                        // Increase adaptive delay
+                        adaptiveDelay = Math.min(2000, adaptiveDelay * 1.2);
                     } finally {
-                        if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+                        // Apply adaptive delay with jitter to prevent thundering herd
+                        const jitter = Math.random() * 0.3 * adaptiveDelay; // 0-30% jitter
+                        const actualDelay = Math.floor(adaptiveDelay + jitter);
+                        if (actualDelay > 0) {
+                            await new Promise((resolve) => setTimeout(resolve, actualDelay));
+                        }
                     }
                 }
             };
@@ -218,7 +232,7 @@ class ComprehensiveComedyCellarScraper {
                 lastUpdated: new Date().toISOString(),
                 source: 'comprehensive_scraper',
                 totalShows: showsWithSource.length,
-                venues: this.venues,
+                venues: VENUE_NAMES,
                 dateRange: {
                     start: dates[0],
                     end: dates[dates.length - 1],

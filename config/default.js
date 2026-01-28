@@ -78,7 +78,7 @@ module.exports = {
     rateLimit: {
         windowMs: 900000, // 15 minutes
         maxRequests: 100, // Max requests per window
-        webSocketMaxMessagesPerMinute: 100,
-        webSocketMaxConnectionsPerIP: 10
+        webSocketMaxMessagesPerMinute: 100, // Max WebSocket messages per minute per client
+        webSocketMaxConnectionsPerIP: 10 // Max concurrent WebSocket connections per IP
     }
 };

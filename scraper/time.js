@@ -1,17 +1,7 @@
 // Time utilities for the scraper
+const { createLogger } = require('../utils/logger-factory');
 
-// Load logger with fallback to console to avoid hard dependency
-let logger;
-try {
-    logger = require('../utils/logger').child('Scraper:Time');
-} catch (error) {
-    logger = {
-        debug: console.debug || console.log,
-        info: console.info || console.log,
-        warn: console.warn,
-        error: console.error
-    };
-}
+const logger = createLogger('Scraper:Time');
 
 /**
  * Convert various 12h formats to 24h format (HH:mm:ss)
