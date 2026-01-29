@@ -1846,8 +1846,9 @@ document.addEventListener('DOMContentLoaded', () => {
       rafId = null;
     });
 
-    // Check if we should hide (with debounce) - skip during show guard period
-    if (Date.now() - lastShowTime < SHOW_GUARD_MS) return;
+    // Check if we should hide (with debounce) - only skip if tooltip is visible
+    // If tooltip is NOT visible, we want to allow the self-healing checks below to run immediately
+    if (tooltipVisible && Date.now() - lastShowTime < SHOW_GUARD_MS) return;
 
     // Fast path: check if target is the tooltip element itself
     const target = e.target;
