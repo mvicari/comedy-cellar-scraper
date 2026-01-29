@@ -1863,6 +1863,23 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(hideTimer);
         hideTimer = null;
       }
+
+      // Self-healing: If mouse is over a comedian but tooltip is hidden or stale, show it
+      // This fixes race conditions where mouseover might be missed during rapid movement
+      const el = target.closest('.comedian');
+      if (el && el.dataset.bio) {
+        if (!tooltipVisible || currentComedian !== el) {
+          currentComedian = el;
+          lastShowTime = Date.now();
+          showTip(el.dataset.bio, e.clientX, e.clientY, el.dataset.website, el.textContent.trim());
+
+          requestAnimationFrame(() => {
+            tooltipWidth = tooltip.offsetWidth;
+            tooltipHeight = tooltip.offsetHeight;
+            updateTooltipPosition(e.clientX, e.clientY);
+          });
+        }
+      }
     } else if (!hideTimer) {
       // Mouse moved to empty space - start hide timer if not already started
       hideTimer = setTimeout(() => {
