@@ -128,7 +128,7 @@ jobs:
       - name: Health check
         run: |
           echo "🏥 Checking DigitalOcean deployment health..."
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://ccscraper.littlebrain.one/api/lineup)
+          STATUS=$(curl -s -L --retry 3 --retry-delay 5 -o /dev/null -w "%{http_code}" https://ccscraper.littlebrain.one/api/lineup)
           if [ "$STATUS" -eq 200 ]; then
             echo "✅ DigitalOcean app is healthy (HTTP $STATUS)"
           else
@@ -139,7 +139,7 @@ jobs:
       - name: Validate API response
         run: |
           echo "🔍 Validating API response structure..."
-          RESPONSE=$(curl -s https://ccscraper.littlebrain.one/api/lineup)
+          RESPONSE=$(curl -s -L --retry 3 --retry-delay 5 https://ccscraper.littlebrain.one/api/lineup)
           if echo "$RESPONSE" | jq -e '.shows' > /dev/null 2>&1; then
             SHOW_COUNT=$(echo "$RESPONSE" | jq '.shows | length')
             echo "✅ API returned valid JSON with $SHOW_COUNT shows"
