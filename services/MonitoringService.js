@@ -17,6 +17,8 @@ class MonitoringService {
         this.startTime = Date.now();
         this.requestCount = 0;
         this.errorCount = 0;
+        this.clientErrorCount = 0;
+        this.serverErrorCount = 0;
         this.responseTimeSum = 0;
         this.slowQueries = [];
         this.recentErrors = [];
@@ -73,6 +75,7 @@ class MonitoringService {
             // Error rate
             if (this.requestCount > 0) {
                 this.metrics.set('error_rate', this.errorCount / this.requestCount);
+                this.metrics.set('server_error_rate', this.serverErrorCount / this.requestCount);
             }
 
             // Check thresholds and generate alerts
@@ -85,7 +88,7 @@ class MonitoringService {
     checkThresholds() {
         const memoryUsage = this.metrics.get('memory_usage') || 0;
         const memoryTotal = this.metrics.get('memory_total') || 1;
-        const errorRate = this.metrics.get('error_rate') || 0;
+        const errorRate = this.metrics.get('server_error_rate') || 0;
         const avgResponseTime = this.metrics.get('response_time_avg') || 0;
 
         // Memory usage alert
@@ -97,7 +100,8 @@ class MonitoringService {
             });
         }
 
-        // Error rate alert
+        // Server error rate alert. Client-side probe noise like /.git/config should stay visible
+        // in recentErrors, but should not mark the deployment unhealthy.
         if (errorRate > this.thresholds.errorRate) {
             this.generateAlert('high_error_rate', {
                 current: errorRate,
@@ -162,6 +166,14 @@ class MonitoringService {
         if (res.statusCode >= 400) {
             this.errorCount++;
             this.metrics.set('errors_total', this.errorCount);
+
+            if (res.statusCode >= 500) {
+                this.serverErrorCount++;
+                this.metrics.set('server_errors_total', this.serverErrorCount);
+            } else {
+                this.clientErrorCount++;
+                this.metrics.set('client_errors_total', this.clientErrorCount);
+            }
 
             const errorDetails = {
                 method: req.method,
@@ -279,7 +291,10 @@ class MonitoringService {
             requests: {
                 total: this.requestCount,
                 errors: this.errorCount,
+                clientErrors: this.clientErrorCount,
+                serverErrors: this.serverErrorCount,
                 errorRate: this.requestCount > 0 ? this.errorCount / this.requestCount : 0,
+                serverErrorRate: this.requestCount > 0 ? this.serverErrorCount / this.requestCount : 0,
                 avgResponseTime: this.requestCount > 0 ? this.responseTimeSum / this.requestCount : 0
             },
             slowQueries: this.slowQueries.slice(-10), // Last 10 slow queries
@@ -331,7 +346,7 @@ class MonitoringService {
         }
 
         // Error rate health check
-        const errorRate = this.requestCount > 0 ? this.errorCount / this.requestCount : 0;
+        const errorRate = this.requestCount > 0 ? this.serverErrorCount / this.requestCount : 0;
         health.checks.errorRate = {
             status: errorRate > 0.1 ? 'warning' : 'healthy',
             current: Math.round(errorRate * 100) / 100,

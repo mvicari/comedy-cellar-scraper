@@ -1,0 +1,69 @@
+jest.mock('../../utils/logger', () => ({
+    child: () => ({
+        info: jest.fn(),
+        error: jest.fn(),
+        debug: jest.fn(),
+        warn: jest.fn()
+    })
+}));
+
+jest.mock('../../services/DatabaseService', () => ({
+    getInstance: jest.fn(() => ({
+        getStats: jest.fn().mockResolvedValue({ shows: 1 })
+    }))
+}));
+
+const MonitoringService = require('../../services/MonitoringService');
+
+function createRequest(url = '/api/lineup') {
+    return {
+        method: 'GET',
+        url,
+        ip: '127.0.0.1',
+        get: jest.fn(() => 'jest')
+    };
+}
+
+function createResponse(statusCode) {
+    return { statusCode };
+}
+
+describe('MonitoringService', () => {
+    let service;
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        service = new MonitoringService();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    test('keeps client errors visible without generating server error alerts', async () => {
+        service.trackRequest(createRequest('/.git/config'), createResponse(404), 12);
+        service.collectSystemMetrics();
+
+        const performance = service.getPerformanceStats();
+        expect(performance.requests.errors).toBe(1);
+        expect(performance.requests.clientErrors).toBe(1);
+        expect(performance.requests.serverErrors).toBe(0);
+        expect(performance.requests.serverErrorRate).toBe(0);
+        expect(performance.recentErrors).toHaveLength(1);
+        expect(performance.alerts).toHaveLength(0);
+
+        const health = await service.getHealthCheck();
+        expect(health.checks.errorRate.status).toBe('healthy');
+    });
+
+    test('uses server errors for health and alert thresholds', () => {
+        service.trackRequest(createRequest('/api/lineup'), createResponse(500), 12);
+        service.collectSystemMetrics();
+
+        const performance = service.getPerformanceStats();
+        expect(performance.requests.serverErrors).toBe(1);
+        expect(performance.requests.serverErrorRate).toBe(1);
+        expect(performance.alerts).toHaveLength(1);
+        expect(performance.alerts[0].type).toBe('high_error_rate');
+    });
+});
