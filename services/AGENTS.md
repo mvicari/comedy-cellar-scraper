@@ -16,7 +16,6 @@ Business logic layer that orchestrates data acquisition, caching, scheduling, an
 | `MonitoringService.js` | 417 | Health checks, metrics aggregation |
 | `SchedulerService.js` | 278 | Cron job management |
 | `ValidationService.js` | 329 | Joi schema definitions, validation |
-| `WebSocketService.js` | 110 | Real-time update broadcasting |
 
 ---
 
@@ -168,23 +167,6 @@ const lineupQuerySchema = Joi.object({
 - `validateAdminRequest(body)` - Admin endpoint validation
 
 **Pattern**: Always `stripUnknown: true` to prevent unexpected properties
-
----
-
-## WebSocketService (services/WebSocketService.js)
-
-**Purpose**: Broadcasts real-time updates to connected clients
-
-**Key Methods**:
-- `broadcast(data)` - Sends JSON to all connected clients
-- `getClientCount()` - Returns active connections
-
-**Events Broadcasted**:
-- `lineup:updated` - New lineup data available
-- `show:added` - Individual show added
-- `error:occurred` - Scraper failure notification
-
-**Integration**: Called by `refresh-lineup.js` after successful scrape
 
 ---
 

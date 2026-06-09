@@ -1,12 +1,12 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const CACHE_NAME = 'comedy-cellar-v11';
-const STATIC_CACHE = 'comedy-cellar-static-v11';
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v11';
+const CACHE_NAME = 'comedy-cellar-v12';
+const STATIC_CACHE = 'comedy-cellar-static-v12';
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v12';
 
 // This will force the service worker to update when changed
-const BUILD_VERSION = '1.0.8';
+const BUILD_VERSION = '1.1.0';
 
 // Files to cache on install
 const STATIC_FILES = [

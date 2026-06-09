@@ -59,8 +59,7 @@ comedy-cellar-scraper/
 ├── services/                    # Business logic layer (7 files)
 ├── routes/                       # API endpoints (4 files)
 ├── scraper/                      # HTML parsing utilities (7 files)
-├── public/                       # Frontend PWA (no build step)
-└── websocket/                    # WebSocket server
+└── public/                       # Frontend PWA (no build step)
 ```
 
 ### Data Flow
@@ -81,8 +80,7 @@ SchedulerService (cron every 5 min)
     → ComedyCellarAPIClient.getShowsForDate() [for each date]
     → Fallback to HTML scraping if API fails
     → Dedupe, filter past shows, sort
-    → Save to disk (lineup-cache.json)
-    → WebSocketService broadcasts update
+    → Save to disk (lineup-cache.json + public/lineup.json)
 ```
 
 ### Key Components
@@ -175,7 +173,6 @@ logger.info('Message', { context: value });
 ### Patterns
 - No bundler - keep browser-compatible ES6
 - LocalStorage: favorites, theme preference
-- WebSocket: listens for lineup updates
 - Fallback: `lineup.json` when API unavailable
 
 ### Accessibility

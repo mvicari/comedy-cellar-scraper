@@ -1,6 +1,6 @@
 # AGENTS.md — Frontend (public/)
 
-Vanilla JavaScript PWA with no build step. Uses Service Worker for offline support and WebSocket for real-time updates.
+Vanilla JavaScript PWA with no build step. Uses Service Worker for offline support; data updates arrive via re-fetch (no WebSocket layer).
 
 ---
 
@@ -60,7 +60,6 @@ let appState = {
 **renderShows()** - Rebuilds DOM based on filteredShows state
 **filterShows()** - Applies all filters and updates filteredShows
 **updateLiveTimestamp()** - Every 30s, shows "Updated X min ago"
-**setupWebSocket()** - Listens for lineup updates, auto-refreshes on broadcast
 
 ### Event Listeners
 
@@ -163,7 +162,7 @@ try {
 - `v1-static-cache` - Core assets
 - `v1-images-cache` - Images
 
-**Update Pattern**: On WebSocket message, invalidate `v1-api-cache`
+**Update Pattern**: API responses are cached network-first with short TTL; pull-to-refresh and reload re-fetch
 
 ---
 

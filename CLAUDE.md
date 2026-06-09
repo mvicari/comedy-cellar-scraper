@@ -31,14 +31,14 @@ A Comedy Cellar lineup viewer: Express backend scrapes comedycellar.com and serv
 4. `routes/api.js` serves `GET /api/lineup` (date/location filters, optional pagination, ETag caching), `/api/locations`, `/api/stats`, `POST /api/refresh`.
 5. Frontend (`public/script.js`) fetches `/api/lineup` once (falls back to `lineup.json`), then does ALL filtering/sorting/rendering client-side.
 
-**Important: SQLite/Drizzle is NOT in the lineup data path.** `db/schema.js`, migrations, and `services/DatabaseService.js` exist, but only the admin stats endpoint touches them. Lineup persistence is the JSON files above. Similarly, `services/WebSocketService.js` runs on the backend but **the frontend has no WebSocket client** — updates reach users via re-fetch only.
+**Important: SQLite/Drizzle is NOT in the lineup data path.** `db/schema.js`, migrations, and `services/DatabaseService.js` exist, but only the admin stats endpoint touches them. Lineup persistence is the JSON files above. There is no WebSocket layer — updates reach users via re-fetch only.
 
 **The merge logic is the trickiest code.** `comprehensive-scraper.js#attachHtmlDetails` matches API shows to HTML shows by timestamp → reservation URL → fuzzy venue+time (±5 min), then merges comedians/bios/locations field-by-field. Venue identity is messy throughout: the same venue appears as `venue`, `location`, `cityCode`, `roomId`, normalized via `venueKey()` (lowercase, strip non-letters) and the alias map in `constants/venues.js` (duplicated inline in `public/script.js`).
 
 **Frontend** (`public/`, no framework, no build):
-- `script.js` — one large DOMContentLoaded block: fetch, client-side filters (date/location/lineup-status/search/favorites), paginated render with infinite scroll, calendar popup, comedian bio tooltips, dark mode, pull-to-refresh, localStorage favorites.
-- `AutoComplete.js` — search suggestions: plain substring match over **comedian names only** (no fuzzy lib, despite older docs).
-- `style.css` — ~5,200 lines with **three separate `:root` blocks** (later ones override earlier); check all three before changing design tokens.
+- `script.js` — one large DOMContentLoaded block: fetch, client-side filters (date/weekend/location/lineup-status/search/favorites), URL query-param sync, paginated render with infinite scroll and per-date "lineup TBA" collapse, calendar popup, comedian bio tooltips, ICS export, dark mode, pull-to-refresh, localStorage favorites.
+- `AutoComplete.js` — search suggestions: plain substring match over comedian names, venues, and special-show titles (no fuzzy lib).
+- `style.css` — ~5,300 lines; design tokens live in the single `:root` block at the top (light) plus the `body.dark-mode` block. Both themes share the purple accent family.
 - `sw.js` — service worker: static cache + network-first for app assets; bump `CACHE_NAME`/`BUILD_VERSION` when changing caching behavior.
 
 **Cache-busting gotcha:** `public/index.html` references `style.css?v=X` / `script.js?v=X`. On DigitalOcean these query strings are served as-committed and static assets get 1-year immutable cache headers (`server.js`), so **bump the `?v=` when editing CSS/JS**. The Pages workflow injects the commit SHA automatically, but DO does not.
