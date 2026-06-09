@@ -2,231 +2,59 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Quick Start Commands
+## Commands
 
-**Development**
 ```bash
 npm install          # Install dependencies
 npm start            # Start Express server (localhost:3000)
-npm run dev          # Auto-restart server on changes (nodemon)
-```
+npm run dev          # Auto-restart on changes (nodemon)
 
-**Testing & Quality**
-```bash
 npm test             # Run Jest tests
-npm test:watch       # Run Jest in watch mode
-npm test:coverage    # Generate coverage report
-npm lint             # Run ESLint
-npm lint:fix         # Auto-fix ESLint issues
+npm test -- tests/scraper.parsing.test.js          # Single test file
+npm test -- --testNamePattern="description"        # Single test by name
+npm run lint         # ESLint (npm run lint:fix to auto-fix)
+
+node comprehensive-scraper.js 30    # Run scraper standalone for N days, prints JSON
+node scripts/build-lineup.js        # Regenerate public/lineup.json (DAYS_AHEAD env var)
 ```
 
-**Database**
-```bash
-npm run db:generate  # Generate migration from schema.js changes
-npm run db:migrate   # Apply pending migrations
-npm run db:push:sqlite # Push schema to database without migrations
-npm run db:studio    # Open Drizzle Studio to view/edit database
-npm run db:check     # Validate schema against database
-```
+Tests live in `tests/` (`*.test.js` / `*.spec.js`). There is no frontend build step — `public/` is served as-is.
 
-**Docker**
-```bash
-npm run docker:build # Build Docker image
-npm run docker:run   # Run Docker container on port 3000
-```
+## Architecture
 
-## Architecture Overview
+A Comedy Cellar lineup viewer: Express backend scrapes comedycellar.com and serves a vanilla-JS PWA frontend.
 
-### High-Level Structure
+**Data flow (the part worth internalizing):**
+1. `comprehensive-scraper.js` fetches each date via the Cellar's reservations API (`lib/ComedyCellarAPIClient.js`), falling back to and enriching with HTML scraping (`scraper/parsing.js` via Cheerio). Bounded concurrency with adaptive delay/backoff; stops after 21 consecutive empty days (`config.scraping.maxEmptyDays`). Default horizon: 90 days (`LineupService` fallback — `config/default.js` defines no `daysAhead`).
+2. `services/LineupService.js` is the facade: holds all shows **in memory**, persists state to `data/lineup-cache.json`, and mirrors a simplified `public/lineup.json` for static-hosting fallback on every save.
+3. `services/SchedulerService.js` re-scrapes on cron (`CRON_DATA_REFRESH`, default every 5 min) and on server startup.
+4. `routes/api.js` serves `GET /api/lineup` (date/location filters, optional pagination, ETag caching), `/api/locations`, `/api/stats`, `POST /api/refresh`.
+5. Frontend (`public/script.js`) fetches `/api/lineup` once (falls back to `lineup.json`), then does ALL filtering/sorting/rendering client-side.
 
-The application is a **Comedy Cellar lineup viewer** with:
-- **Express backend** that scrapes Comedy Cellar website, serves API routes, and manages WebSocket connections
-- **Vanilla JavaScript PWA frontend** (`public/`) - lightweight single-page app with service worker for offline support
-- **SQLite database** (Drizzle ORM) storing shows, comedians, venues, analytics, cache, and settings
-- **Web scraper** (`comprehensive-scraper.js`) that extracts show/comedian data via Cheerio
-- **Static JSON fallback** (`lineup.json`) for GitHub Pages deployment when API is unavailable
+**Important: SQLite/Drizzle is NOT in the lineup data path.** `db/schema.js`, migrations, and `services/DatabaseService.js` exist, but only the admin stats endpoint touches them. Lineup persistence is the JSON files above. Similarly, `services/WebSocketService.js` runs on the backend but **the frontend has no WebSocket client** — updates reach users via re-fetch only.
 
-### Backend Architecture
+**The merge logic is the trickiest code.** `comprehensive-scraper.js#attachHtmlDetails` matches API shows to HTML shows by timestamp → reservation URL → fuzzy venue+time (±5 min), then merges comedians/bios/locations field-by-field. Venue identity is messy throughout: the same venue appears as `venue`, `location`, `cityCode`, `roomId`, normalized via `venueKey()` (lowercase, strip non-letters) and the alias map in `constants/venues.js` (duplicated inline in `public/script.js`).
 
-**Core entry point**: `server.js`
-- Initializes Express, WebSocket server, Drizzle database, services
-- Sets up CORS, rate limiting, compression, Helmet security headers
-- Registers routes under `/api` and `/ws`
-- Schedules cron jobs for periodic scraping
+**Frontend** (`public/`, no framework, no build):
+- `script.js` — one large DOMContentLoaded block: fetch, client-side filters (date/location/lineup-status/search/favorites), paginated render with infinite scroll, calendar popup, comedian bio tooltips, dark mode, pull-to-refresh, localStorage favorites.
+- `AutoComplete.js` — search suggestions: plain substring match over **comedian names only** (no fuzzy lib, despite older docs).
+- `style.css` — ~5,200 lines with **three separate `:root` blocks** (later ones override earlier); check all three before changing design tokens.
+- `sw.js` — service worker: static cache + network-first for app assets; bump `CACHE_NAME`/`BUILD_VERSION` when changing caching behavior.
 
-**Scraping layer**: `comprehensive-scraper.js`
-- Web scraper using Cheerio to parse Comedy Cellar HTML
-- Extracts shows (date, time, venue, comedians, pricing, reservation links)
-- Stores data in memory with `getAllShows()` interface
-- Runs on startup and via scheduled cron jobs
+**Cache-busting gotcha:** `public/index.html` references `style.css?v=X` / `script.js?v=X`. On DigitalOcean these query strings are served as-committed and static assets get 1-year immutable cache headers (`server.js`), so **bump the `?v=` when editing CSS/JS**. The Pages workflow injects the commit SHA automatically, but DO does not.
 
-**API routes**: `routes/api.js`
-- `GET /api/lineup` - Returns shows with optional date/location filters
-- `GET /api/locations` - Returns available venues
-- Other analytical/admin endpoints
+## Deployment
 
-**Services** (`services/`):
-- `DatabaseService.js` - Drizzle ORM queries, show/comedian persistence
-- `CacheService.js` - In-memory cache with expiration and warm-up
-- `ValidationService.js` - Input validation and data sanitization
-- `MonitoringService.js` - Health checks and metrics
-- `SchedulerService.js` - Cron job scheduling
-
-**WebSocket server** (`websocket/`):
-- Real-time updates for new shows and lineup changes
-- Broadcast mechanism for connected clients
-
-**Utilities** (`utils/`):
-- `logger.js` - Winston-based structured logging
-- Configuration loading from `.env`
-
-### Frontend Architecture
-
-**Vanilla JavaScript PWA** (`public/`):
-- `index.html` - Single-page app structure with semantic HTML
-- `script.js` (726 lines) - Core application logic:
-  - Show fetching and rendering
-  - Date, location, and search filtering
-  - Fuzzy search with Fuse.js integration
-  - DOM manipulation and event handling
-- `AutoComplete.js` - Autocomplete dropdown with fuzzy matching for comedian/venue search
-- `style.css` (2,495 lines) - Comprehensive CSS with responsive design
-- `sw.js` - Service Worker for offline caching and PWA functionality
-- `manifest.json` - PWA metadata (theme color #705697, installable)
-- `lineup.json` - Static JSON fallback (generated by build script)
-
-**Data flow**:
-1. Page loads, fetches from `/api/lineup` or fallback to `lineup.json`
-2. Shows stored in memory and rendered to DOM
-3. User interactions (filter changes, search) trigger re-render
-4. Filters apply client-side (date, location, comedian search)
-5. AutoComplete provides suggestions as user types (≥2 characters)
-6. Service Worker caches responses for offline access
-
-### Database Schema (`db/schema.js`)
-
-**Tables** (Drizzle ORM):
-- `shows` - Comedy show details (date, venue, comedians, pricing, reservation URLs)
-- `comedians` - Comedian profiles (name, bio, stats)
-- `showComedians` - Many-to-many relationship (lineup order, headliner flag)
-- `venues` - Venue info (name, address, capacity)
-- `analytics` - User interaction events (session, event type, timestamp)
-- `cache` - Cache store for API responses with TTL
-- `settings` - App configuration key-value pairs (public/private)
-
-**Important**: Database files are stored as `.js` (not `.ts`) for production compatibility.
+Two deployments from `main`:
+- **DigitalOcean App Platform** (primary, https://ccscraper.littlebrain.one behind Cloudflare): auto-deploys on push; 512MB Basic tier, so be memory-conscious. `/health` is the DO health check.
+- **GitHub Pages** (static fallback): `.github/workflows/deploy-optimized.yml` runs tests + lint, rebuilds `lineup.json` (365 days) every 2 hours, deploys `public/` only when data changed. The same workflow health-checks the DO app after pushes.
 
 ## Configuration
 
-**Environment variables** (`.env`):
-- `PORT` - Server port (default 3000)
-- `NODE_ENV` - Environment (development/production)
-- `API_BASE_URL` - Target for scraping (https://www.comedycellar.com)
-- `SCRAPE_DAYS_AHEAD` - Fallback lineup horizon in days (default 60)
-- `SCRAPE_AUTO_DETECT_MAX_DATE` - Auto-detect furthest reservation date (default true)
-- `LOG_LEVEL` - Logger verbosity (debug/info/warn/error)
-- `RATE_LIMIT_MAX_REQUESTS`, `RATE_LIMIT_WINDOW_MS` - API rate limits
-- `ANALYTICS_ENABLED` - Toggle analytics collection
-- `WEBSOCKET_PORT` - WebSocket server port (8080)
-- `ADMIN_API_KEY` - Secure key for admin endpoints
+`.env` (see `dotenv_example`) overrides `config/default.js`. Key vars: `PORT`, `NODE_ENV`, `CRON_DATA_REFRESH`, `LOG_LEVEL`, `RATE_LIMIT_*`, `CORS_ALLOWED_ORIGINS`, `ADMIN_API_KEY` (required for `/admin` and admin endpoints; access denied if unset), `SCRAPE_ENRICH_RES_ALMOST` (extra per-show request for "almost sold out", off by default).
 
-**Runtime config** (`config/default.js`):
-- Server, WebSocket, API, cache, analytics, logging, scraping, rate limit settings
-- Overwrites with environment variables
+## Conventions
 
-## Data Flow: How Shows Load
-
-**On server startup**:
-1. `server.js` calls `ComprehensiveComedyCellarScraper.scrape()`
-2. Scraper fetches Comedy Cellar pages, parses with Cheerio
-3. Stores shows in memory via `setAllShows()`
-4. Database persists shows to `shows` table
-5. Cache warms up with common queries
-
-**On frontend request**:
-1. Frontend calls `GET /api/lineup` via fetch API
-2. Backend checks cache (`CacheService`)
-3. If miss, queries database via `DatabaseService`
-4. Returns JSON with shows array and lastUpdated timestamp
-5. Frontend filters by date/location/search, renders to DOM
-
-**Real-time updates**:
-1. Scheduled cron job runs periodic scrape (configurable interval)
-2. WebSocket broadcasts changes to connected clients
-3. Frontend re-fetches and re-renders lineup
-
-## Important Details
-
-**Scraping strategy**:
-- **Auto-detection enabled by default**: Scraper intelligently probes the reservations API to find the furthest available date
-- Uses exponential probing (30 → 60 → 120 → 240 days...) then binary search to pinpoint exact furthest date
-- Results cached for 1 hour to avoid repeated probing
-- Falls back to `SCRAPE_DAYS_AHEAD` (default 60) if auto-detection fails or is disabled
-- Set `SCRAPE_AUTO_DETECT_MAX_DATE=false` to disable auto-detection and use only configured days
-- `enrichReservationAlmost` (env var `SCRAPE_ENRICH_RES_ALMOST`) adds extra check per show for "Almost sold out" status (disabled by default to avoid slowdown)
-- Retry logic with configurable attempts and delay
-
-**Search & filters** (frontend):
-- Suggestions use Fuse.js fuzzy matching across venue, location, city code, comedian names, title heuristics
-- AutoComplete requires ≥2 characters, shows grouped suggestions
-- Filters: date (picker), location (multiselect), search (text)
-- Sorting: deterministic by date, then by time, then by venue
-
-**Mobile optimization**:
-- Header control fonts ≥16px to prevent iOS auto-zoom
-- AutoComplete portal tracks visual viewport changes
-- PWA installable with cache strategy (offline fallback to `lineup.json`)
-
-**Rate limiting**:
-- Express rate limiter on `/api` routes (default 100 req/15 min)
-- Per-IP basis, configurable window and threshold
-
-**Production builds**:
-- Static frontend files in `public/` served directly by Express
-- Database files must be `.js` (not `.ts`) for Node.js 18+ compatibility
-- `lineup.json` generated via `scripts/build-lineup.js` for GitHub Pages deployment
-- No build step required for frontend (vanilla JS/CSS/HTML)
-
-## Testing
-
-**Jest setup** (`jest.config.js`):
-- Test files: `test/**/*.test.js`, `tests/**/*.spec.js`
-- Coverage threshold: 70% across all metrics
-- Node environment (no browser globals by default)
-- Test timeout: 10 seconds
-
-**Example test location**: `test/Show.test.js`
-
-Run single test file:
-```bash
-npm test -- test/Show.test.js
-npm test -- --testNamePattern="test description"
-```
-
-## Linting
-
-**ESLint** (`.eslintrc.js`):
-- Standard config extended
-- 4-space indentation, semicolons required
-- Max line length 120 chars (warnings for comments, strings, templates)
-- Console allowed (warn/error/info/debug/log)
-- Unused vars/args with `_` prefix allowed
-
-**Note**: Frontend uses vanilla JavaScript (no TypeScript, no build step)
-
-## Deployment Notes
-
-**GitHub Pages fallback**:
-- Static `public/lineup.json` generated via `scripts/build-lineup.js`
-- Deployment script must run build before pushing Pages artifacts
-- If scraping fails, script keeps previous JSON (graceful degradation)
-
-**Railway/Heroku**:
-- Set `PORT` and `NODE_ENV=production`
-- Database: SQLite persisted to volume or mounted storage
-- WebSocket: Proxy to port 8080 if behind load balancer
-
-**Local development**:
-- Ensure `.env` exists (or copy from `dotenv_example`)
-- Database auto-initializes on first run
-- Logs written to `logs/app.log`
+- ESLint standard config: 4-space indent, semicolons, max line 120. Unused vars allowed with `_` prefix.
+- Backend is CommonJS `.js` throughout (no TypeScript).
+- Per-directory `AGENTS.md` files exist (`db/`, `routes/`, `scraper/`, `services/`, `public/`) but contain stale claims (e.g., `public/AGENTS.md` describes a frontend `setupWebSocket()` that doesn't exist) — trust the code over them.
