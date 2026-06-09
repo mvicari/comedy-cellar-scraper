@@ -37,9 +37,10 @@ A Comedy Cellar lineup viewer: Express backend scrapes comedycellar.com and serv
 
 **Frontend** (`public/`, no framework, no build):
 - `script.js` — one large DOMContentLoaded block: fetch, client-side filters (date/weekend/location/lineup-status/search/favorites), URL query-param sync, paginated render with infinite scroll and per-date "lineup TBA" collapse, calendar popup, comedian bio tooltips, ICS export, dark mode, pull-to-refresh, localStorage favorites.
+- **render() pagination is subtle:** the list renders in 20-item pages and only *appends* when the render is exactly the next page of an unchanged item list. Anything that shifts item positions (TBA expand/collapse, favorite toggles) must set `paginationState.structuralDirty = true` so render() repaints all rendered pages — otherwise the re-appended window duplicates earlier shows.
 - `AutoComplete.js` — search suggestions: plain substring match over comedian names, venues, and special-show titles (no fuzzy lib).
 - `style.css` — ~5,300 lines; design tokens live in the single `:root` block at the top (light) plus the `body.dark-mode` block. Both themes share the purple accent family.
-- `sw.js` — service worker: static cache + network-first for app assets; bump `CACHE_NAME`/`BUILD_VERSION` when changing caching behavior.
+- `sw.js` — service worker: static cache + network-first for app assets; bump `CACHE_NAME`/`BUILD_VERSION` when changing caching behavior. The network-first rules match **exact pathnames** (`/style.css`, `/script.js`, `/AutoComplete.js`) — renaming a frontend file without updating sw.js silently demotes it to cache-first (this happened with the styles.css → style.css rename).
 
 **Cache-busting gotcha:** `public/index.html` references `style.css?v=X` / `script.js?v=X`. On DigitalOcean these query strings are served as-committed and static assets get 1-year immutable cache headers (`server.js`), so **bump the `?v=` when editing CSS/JS**. The Pages workflow injects the commit SHA automatically, but DO does not.
 
@@ -57,4 +58,4 @@ Two deployments from `main`:
 
 - ESLint standard config: 4-space indent, semicolons, max line 120. Unused vars allowed with `_` prefix.
 - Backend is CommonJS `.js` throughout (no TypeScript).
-- Per-directory `AGENTS.md` files exist (`db/`, `routes/`, `scraper/`, `services/`, `public/`) but contain stale claims (e.g., `public/AGENTS.md` describes a frontend `setupWebSocket()` that doesn't exist) — trust the code over them.
+- Per-directory `AGENTS.md` files exist (`db/`, `routes/`, `scraper/`, `services/`, `public/`); the worst staleness was corrected in June 2026, but they drift — trust the code over them.
