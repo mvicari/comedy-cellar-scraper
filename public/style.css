@@ -5215,3 +5215,182 @@ body.dark-mode .show-ctas a.btn.btn-secondary:hover {
         max-width: 300px;
     }
 }
+
+/* ============================================================
+   Phase 3 UI: date button, quick chips, results bar, TBA rows,
+   seats-left, calendar footer (uses existing theme tokens)
+   ============================================================ */
+
+/* Date display button replaces the old date <select> inside the pill wrapper */
+.minimal .date-filter-wrapper #filter-date-btn {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 110px;
+    height: 40px !important;
+    border: none !important;
+    background: transparent !important;
+    border-radius: 20px 0 0 20px !important;
+    padding: 0 8px 0 16px !important;
+    text-align: left;
+    font-size: 14px;
+    color: var(--fg);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.minimal .date-filter-wrapper #filter-date-btn.active {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* Quick date chips: always visible under the header controls */
+.minimal .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0 2px;
+}
+
+.minimal .quick-chips .chip {
+    height: 30px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 15px;
+    background: var(--control-bg);
+    color: var(--fg);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.minimal .quick-chips .chip:hover:not(:disabled) {
+    background: var(--hover-bg);
+}
+
+.minimal .quick-chips .chip.active {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.minimal .quick-chips .chip:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* Results bar: count + removable active-filter chips */
+.results-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 10px 4px 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.results-bar .count {
+    font-weight: 600;
+    color: var(--fg);
+    margin-right: 4px;
+}
+
+.results-bar .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--card-bg);
+    color: var(--fg);
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.results-bar .filter-chip:hover {
+    border-color: var(--accent);
+}
+
+.results-bar .filter-chip .x {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.results-bar .filter-chip:hover .x {
+    color: var(--accent);
+}
+
+.results-bar .filter-chip.clear-all {
+    border-style: dashed;
+    color: var(--muted);
+}
+
+/* Collapsed "lineup TBA" group row */
+.list .tba-group {
+    list-style: none;
+    padding: 0;
+    margin: 2px 0;
+}
+
+.list .tba-group .tba-toggle {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px dashed var(--border);
+    border-radius: var(--border-radius);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.list .tba-group .tba-toggle:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+}
+
+/* Seats-left scarcity hint in the CTA column */
+.seats-left {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--warning-fg);
+    white-space: nowrap;
+}
+
+/* Calendar footer ("All dates" clear button) */
+.calendar-footer {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 2px;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+}
+
+.calendar-footer button {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.calendar-footer button:hover {
+    background: var(--hover-bg);
+}
+
+/* Empty state clear button */
+.empty .btn-clear-filters {
+    margin-left: 8px;
+    padding: 6px 14px;
+    font-size: 13px;
+}

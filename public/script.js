@@ -14,23 +14,27 @@ const debounce = (func, wait) => {
 // Load config
 // config/default is for Node.js only
 
+// A show "has a lineup" when comedians are listed or it's a titled special show
+const hasLineupInfo = (s) =>
+  (Array.isArray(s.comedians) && s.comedians.length > 0) || !!s.showTitle;
+
 // Filter shows by data source (confirmed/available/all)
 const filterShowsByDataSource = (shows, dataSource) => {
   if (dataSource === 'all') return shows;
-  return shows.filter(s => {
-    const hasComedians = Array.isArray(s.comedians) && s.comedians.length > 0;
-    return dataSource === 'confirmed' ? hasComedians : !hasComedians;
-  });
+  return shows.filter(s => (dataSource === 'confirmed' ? hasLineupInfo(s) : !hasLineupInfo(s)));
 };
 
 document.addEventListener('DOMContentLoaded', () => {
   const headerEl = document.querySelector('header');
   const mainEl = document.querySelector('main');
-  const dateSelect = document.getElementById('filter-date');
+  const dateFilterBtn = document.getElementById('filter-date-btn');
   const locationSelect = document.getElementById('filter-location');
   const dataSourceSelect = document.getElementById('filter-data-source');
   const searchInput = document.getElementById('filter-search');
-  const tonightBtn = document.getElementById('tonight-btn');
+  const chipTonight = document.getElementById('chip-tonight');
+  const chipTomorrow = document.getElementById('chip-tomorrow');
+  const chipWeekend = document.getElementById('chip-weekend');
+  const resultsBar = document.getElementById('results-bar');
   const favoritesBtn = document.getElementById('favorites-btn');
   const themeToggle = document.getElementById('theme-toggle');
   const listEl = document.getElementById('shows');
@@ -215,6 +219,11 @@ document.addEventListener('DOMContentLoaded', () => {
   let allShows = [];
   let autoComplete = null;
   let availableDates = [];
+  // Date filter state: a single YYYY-MM-DD, or a Set of dates (This Weekend), or neither (all dates)
+  let selectedDate = '';
+  let weekendDates = null;
+  // Dates whose "lineup TBA" group the user has expanded
+  const expandedTBADates = new Set();
   let celebrityPseudonyms = { patterns: [] }; // Celebrity pseudonym database
   let lastUpdatedTimestamp = null; // Store the actual timestamp for dynamic updates
 
@@ -341,6 +350,138 @@ document.addEventListener('DOMContentLoaded', () => {
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const dy = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${dy}`;
+  };
+
+  // "Wed 6/10" style label for a YYYY-MM-DD string
+  const formatDateLabel = (ymd) => {
+    const dt = safeParseYMD(ymd);
+    if (!dt) return ymd;
+    const wd = dt.toLocaleDateString(undefined, { weekday: 'short' });
+    return `${wd} ${dt.getMonth() + 1}/${dt.getDate()}`;
+  };
+
+  const todayYMD = () => toLocalYMD(new Date());
+  const tomorrowYMD = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return toLocalYMD(d);
+  };
+
+  // Upcoming Fri/Sat/Sun (including today when the weekend is underway)
+  const weekendYMDs = () => {
+    const out = new Set();
+    const d = new Date();
+    for (let i = 0; i < 7; i++) {
+      const dow = d.getDay();
+      if (dow === 5 || dow === 6 || dow === 0) out.add(toLocalYMD(d));
+      if (dow === 0 && out.size) break; // stop once Sunday is included
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  };
+
+  const updateDateButtonLabel = () => {
+    if (!dateFilterBtn) return;
+    let label = 'All dates';
+    if (weekendDates) label = 'This Weekend';
+    else if (selectedDate) label = formatDateLabel(selectedDate);
+    dateFilterBtn.textContent = label;
+    dateFilterBtn.classList.toggle('active', !!(selectedDate || weekendDates));
+  };
+
+  const updateChipStates = () => {
+    if (chipTonight) {
+      chipTonight.classList.toggle('active', !weekendDates && selectedDate === todayYMD());
+      chipTonight.disabled = !availableDates.includes(todayYMD());
+    }
+    if (chipTomorrow) {
+      chipTomorrow.classList.toggle('active', !weekendDates && selectedDate === tomorrowYMD());
+      chipTomorrow.disabled = !availableDates.includes(tomorrowYMD());
+    }
+    if (chipWeekend) {
+      chipWeekend.classList.toggle('active', !!weekendDates);
+      const wknd = weekendYMDs();
+      chipWeekend.disabled = !availableDates.some(d => wknd.has(d));
+    }
+  };
+
+  // Central setter for the date filter (single date, weekend set, or all dates)
+  const setDateFilter = (date, weekend = null) => {
+    selectedDate = date || '';
+    weekendDates = weekend;
+    updateDateButtonLabel();
+    updateChipStates();
+    render();
+  };
+
+  const clearAllFilters = () => {
+    selectedDate = '';
+    weekendDates = null;
+    if (locationSelect) locationSelect.value = 'all';
+    if (dataSourceSelect) dataSourceSelect.value = 'confirmed';
+    if (searchInput) searchInput.value = '';
+    showFavoritesOnly = false;
+    if (favoritesBtn) {
+      favoritesBtn.classList.remove('active');
+      favoritesBtn.setAttribute('aria-pressed', 'false');
+    }
+    populateDates(allShows);
+    updateDateButtonLabel();
+    render();
+  };
+
+  // --- Shareable URL state ---
+  const syncUrl = () => {
+    try {
+      const p = new URLSearchParams();
+      if (weekendDates) p.set('date', 'weekend');
+      else if (selectedDate) p.set('date', selectedDate);
+      if (locationSelect && locationSelect.value && locationSelect.value !== 'all') p.set('loc', locationSelect.value);
+      const src = dataSourceSelect ? dataSourceSelect.value : 'confirmed';
+      if (src && src !== 'confirmed') p.set('src', src);
+      const q = searchInput ? searchInput.value.trim() : '';
+      if (q) p.set('q', q);
+      if (showFavoritesOnly) p.set('fav', '1');
+      const qs = p.toString();
+      const url = qs ? `${location.pathname}?${qs}` : location.pathname;
+      if (url !== `${location.pathname}${location.search}`) {
+        history.replaceState(null, '', url);
+      }
+    } catch { /* URL state is best-effort */ }
+  };
+
+  const applyParamsFromUrl = () => {
+    try {
+      const p = new URLSearchParams(location.search);
+      const d = p.get('date') || '';
+      if (d === 'weekend') {
+        weekendDates = weekendYMDs();
+        selectedDate = '';
+      } else if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        selectedDate = d;
+        weekendDates = null;
+      } else {
+        selectedDate = '';
+        weekendDates = null;
+      }
+      const loc = p.get('loc');
+      if (locationSelect) {
+        locationSelect.value = loc || 'all';
+        if (locationSelect.selectedIndex === -1) locationSelect.value = 'all';
+      }
+      const src = p.get('src');
+      if (dataSourceSelect) {
+        dataSourceSelect.value = (src === 'all' || src === 'available') ? src : 'confirmed';
+      }
+      if (searchInput) searchInput.value = p.get('q') || '';
+      showFavoritesOnly = p.get('fav') === '1';
+      if (favoritesBtn) {
+        favoritesBtn.classList.toggle('active', showFavoritesOnly);
+        favoritesBtn.setAttribute('aria-pressed', String(showFavoritesOnly));
+      }
+      updateDateButtonLabel();
+      updateChipStates();
+    } catch { /* URL state is best-effort */ }
   };
 
   // Detect a series name (phrases that end with the word "series")
@@ -493,6 +634,89 @@ document.addEventListener('DOMContentLoaded', () => {
   // Helper to clone a badge template
   const cloneBadge = (key) => badgeTemplates[key] ? badgeTemplates[key].cloneNode(true) : null;
 
+  // Results bar: "N shows" plus a removable chip per active filter
+  const updateResultsBar = (count) => {
+    if (!resultsBar) return;
+    resultsBar.innerHTML = '';
+
+    const countSpan = document.createElement('span');
+    countSpan.className = 'count';
+    countSpan.textContent = `${count} show${count === 1 ? '' : 's'}`;
+    resultsBar.appendChild(countSpan);
+
+    const chips = [];
+    if (weekendDates) {
+      chips.push({ label: 'This Weekend', clear: () => setDateFilter('') });
+    } else if (selectedDate) {
+      chips.push({ label: formatDateLabel(selectedDate), clear: () => setDateFilter('') });
+    }
+    if (locationSelect && locationSelect.value && locationSelect.value !== 'all') {
+      const opt = locationSelect.options[locationSelect.selectedIndex];
+      chips.push({
+        label: opt ? opt.textContent : locationSelect.value,
+        clear: () => { locationSelect.value = 'all'; render(); }
+      });
+    }
+    const src = dataSourceSelect ? dataSourceSelect.value : 'confirmed';
+    if (src !== 'confirmed' && dataSourceSelect) {
+      const opt = dataSourceSelect.options[dataSourceSelect.selectedIndex];
+      chips.push({
+        label: opt ? opt.textContent : src,
+        clear: () => {
+          dataSourceSelect.value = 'confirmed';
+          populateDates(allShows);
+          render();
+        }
+      });
+    }
+    const q = searchInput ? searchInput.value.trim() : '';
+    if (q) {
+      chips.push({
+        label: `“${q}”`,
+        clear: () => { searchInput.value = ''; render(); }
+      });
+    }
+    if (showFavoritesOnly) {
+      chips.push({
+        label: '★ Favorites',
+        clear: () => {
+          showFavoritesOnly = false;
+          if (favoritesBtn) {
+            favoritesBtn.classList.remove('active');
+            favoritesBtn.setAttribute('aria-pressed', 'false');
+          }
+          render();
+        }
+      });
+    }
+
+    chips.forEach(c => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'filter-chip';
+      chip.title = 'Remove this filter';
+      chip.appendChild(document.createTextNode(c.label));
+      const x = document.createElement('span');
+      x.className = 'x';
+      x.setAttribute('aria-hidden', 'true');
+      x.textContent = '✕';
+      chip.appendChild(x);
+      chip.addEventListener('click', c.clear);
+      resultsBar.appendChild(chip);
+    });
+
+    if (chips.length) {
+      const clearAll = document.createElement('button');
+      clearAll.type = 'button';
+      clearAll.className = 'filter-chip clear-all';
+      clearAll.textContent = 'Clear all';
+      clearAll.addEventListener('click', clearAllFilters);
+      resultsBar.appendChild(clearAll);
+    }
+
+    resultsBar.hidden = false;
+  };
+
   const render = () => {
     hideTip();
     if (allShows && allShows.length) {
@@ -500,11 +724,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const q = searchInput.value.trim().toLowerCase();
     const loc = locationSelect.value;
-    const date = dateSelect.value;
+    const date = selectedDate;
+    const weekendKey = weekendDates ? [...weekendDates].join(',') : '';
     const dataSource = dataSourceSelect ? dataSourceSelect.value : 'all';
 
     // Reset pagination when filters change
-    const currentFilterKey = `${date}-${loc}-${q}-${dataSource}-${showFavoritesOnly}`;
+    const currentFilterKey = `${date}-${weekendKey}-${loc}-${q}-${dataSource}-${showFavoritesOnly}`;
     const filtersChanged = paginationState.currentFilterKey !== currentFilterKey;
     if (filtersChanged) {
       paginationState.page = 1;
@@ -520,13 +745,14 @@ document.addEventListener('DOMContentLoaded', () => {
       sortedShows = cachedSortedShows;
     } else {
       const filtered = allShows.filter(s => {
-        const hasComedians = Array.isArray(s.comedians) && s.comedians.length > 0;
         const matchDataSource = dataSource === 'all' ||
-          (dataSource === 'confirmed' && hasComedians) ||
-          (dataSource === 'available' && !hasComedians);
+          (dataSource === 'confirmed' && hasLineupInfo(s)) ||
+          (dataSource === 'available' && !hasLineupInfo(s));
         if (!matchDataSource) return false;
 
-        if (date && (s.displayDate || s.date) !== date) return false;
+        const ds = s.displayDate || s.date;
+        if (date && ds !== date) return false;
+        if (weekendDates && !weekendDates.has(ds)) return false;
 
         if (loc && loc !== 'all') {
           const vk = venueKey(s.venue);
@@ -559,11 +785,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
       });
 
-      if (!filtered.length) {
-        listEl.innerHTML = '<li class="empty">No shows match your filters.</li>';
-        return;
-      }
-
       // Optimization #1: Schwartzian transform - precompute sort keys once per item
       // instead of recomputing them repeatedly during O(n log n) comparisons
       const decorated = filtered.map(show => ({
@@ -589,8 +810,56 @@ document.addEventListener('DOMContentLoaded', () => {
       cachedFilterKey = currentFilterKey;
     }
 
-    // Calculate pagination
-    const totalShows = sortedShows.length;
+    // Update results bar with total + active filter chips
+    updateResultsBar(sortedShows.length);
+
+    // Empty state with an exit
+    if (!sortedShows.length) {
+      listEl.innerHTML = '';
+      const empty = document.createElement('li');
+      empty.className = 'empty';
+      empty.appendChild(document.createTextNode('No shows match your filters. '));
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'btn btn-clear-filters';
+      clearBtn.textContent = 'Clear filters';
+      clearBtn.addEventListener('click', clearAllFilters);
+      empty.appendChild(clearBtn);
+      listEl.appendChild(empty);
+      syncUrl();
+      return;
+    }
+
+    // Build the render item list. When browsing "All shows" across dates, collapse
+    // lineup-less shows into one expandable "lineup TBA" row per date.
+    const collapseTBA = dataSource === 'all' && !date;
+    let renderItems;
+    if (collapseTBA) {
+      renderItems = [];
+      let i = 0;
+      while (i < sortedShows.length) {
+        const ds = sortedShows[i].displayDate || sortedShows[i].date || '';
+        const dateShows = [];
+        while (i < sortedShows.length && (sortedShows[i].displayDate || sortedShows[i].date || '') === ds) {
+          dateShows.push(sortedShows[i]);
+          i++;
+        }
+        dateShows.filter(hasLineupInfo).forEach(s => renderItems.push({ type: 'show', show: s, date: ds }));
+        const tba = dateShows.filter(s => !hasLineupInfo(s));
+        if (tba.length) {
+          if (expandedTBADates.has(ds)) {
+            tba.forEach(s => renderItems.push({ type: 'show', show: s, date: ds }));
+            renderItems.push({ type: 'tba-toggle', expanded: true, date: ds, count: tba.length });
+          } else {
+            renderItems.push({ type: 'tba-toggle', expanded: false, date: ds, count: tba.length });
+          }
+        }
+      }
+    } else {
+      renderItems = sortedShows.map(s => ({ type: 'show', show: s, date: s.displayDate || s.date || '' }));
+    }
+
+    const totalItems = renderItems.length;
 
     // Only clear and re-render if we're on page 1, otherwise append
     if (paginationState.page === 1) {
@@ -605,38 +874,57 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const showAllDates = !date;
 
-    // Get only the shows we need to render (respecting pagination)
+    // Get only the items we need to render (respecting pagination)
     const startIdx = (paginationState.page - 1) * SHOWS_PER_PAGE;
     const endIdx = paginationState.page * SHOWS_PER_PAGE;
-    const showsToRender = sortedShows.slice(0, endIdx);
-    const newShows = sortedShows.slice(startIdx, endIdx);
+    const newItems = renderItems.slice(startIdx, endIdx);
 
     // Update pagination state
-    paginationState.hasMore = showsToRender.length < totalShows;
+    paginationState.hasMore = endIdx < totalItems;
 
     // Optimization #2: Use DocumentFragment for batch DOM insertion
     const fragment = document.createDocumentFragment();
 
-    newShows.forEach(show => {
+    newItems.forEach(item => {
       // Insert a visible date divider when browsing all dates
-      const ds = show.displayDate || show.date || '';
+      const itemDate = item.date;
       if (showAllDates) {
-        if (!render._lastDate || render._lastDate !== ds) {
+        if (!render._lastDate || render._lastDate !== itemDate) {
           const divider = document.createElement('li');
           divider.className = 'date-break';
-          const d = safeParseYMD(ds);
+          const d = safeParseYMD(itemDate);
           if (d) {
             const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
             const mo = d.toLocaleDateString(undefined, { month: 'short' });
             const dy = d.getDate();
             divider.innerHTML = `<div class="date-divider"><span class="wd">${wd}</span><span class="md">${mo} ${dy}</span></div>`;
           } else {
-            divider.innerHTML = `<div class="date-divider"><span class="md">${ds}</span></div>`;
+            divider.innerHTML = `<div class="date-divider"><span class="md">${itemDate}</span></div>`;
           }
           fragment.appendChild(divider);
-          render._lastDate = ds;
+          render._lastDate = itemDate;
         }
       }
+
+      // Collapsed/expanded "lineup TBA" group row
+      if (item.type === 'tba-toggle') {
+        const li = document.createElement('li');
+        li.className = 'tba-group';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tba-toggle';
+        btn.dataset.date = item.date;
+        btn.setAttribute('aria-expanded', String(item.expanded));
+        btn.textContent = item.expanded
+          ? 'Hide lineup-TBA shows'
+          : `+ ${item.count} more show${item.count === 1 ? '' : 's'} · lineup TBA`;
+        li.appendChild(btn);
+        fragment.appendChild(li);
+        return;
+      }
+
+      const show = item.show;
+      const ds = itemDate;
       const li = document.createElement('li');
       li.className = 'show';
       const sid = makeShowId(show);
@@ -843,6 +1131,16 @@ document.addEventListener('DOMContentLoaded', () => {
         priceSpan.textContent = price;
         primaryCtas.appendChild(priceSpan);
       }
+      // Scarcity hint: only when seats are genuinely running low (API provides available/max)
+      const seatsLeft = Number.isFinite(show.available) ? show.available : null;
+      const seatsScarce = !show.soldout && seatsLeft !== null && seatsLeft > 0 &&
+        (seatsLeft <= 25 || (Number.isFinite(show.max) && show.max > 0 && seatsLeft / show.max <= 0.2));
+      if (seatsScarce) {
+        const seatsSpan = document.createElement('span');
+        seatsSpan.className = 'seats-left';
+        seatsSpan.textContent = seatsLeft === 1 ? '1 seat left' : `${seatsLeft} seats left`;
+        primaryCtas.appendChild(seatsSpan);
+      }
       if (show.reservationUrl) {
         const reserveBtn = document.createElement('a');
         reserveBtn.className = 'btn';
@@ -870,15 +1168,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // Single DOM append for all show cards (reduces reflows from N to 1)
     listEl.appendChild(fragment);
 
-    // Add "Load More" button if there are more shows
-    if (paginationState.hasMore && sortedShows.length > SHOWS_PER_PAGE) {
+    // Add "Load More" button if there are more items
+    if (paginationState.hasMore && totalItems > SHOWS_PER_PAGE) {
       const loadMoreContainer = document.createElement('li');
       loadMoreContainer.className = 'load-more-container';
       loadMoreContainer.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 2rem 0;';
 
       const loadMoreBtn = document.createElement('button');
       loadMoreBtn.className = 'btn load-more-btn';
-      loadMoreBtn.textContent = `Load More Shows (${sortedShows.length - (paginationState.page * SHOWS_PER_PAGE)} remaining)`;
+      loadMoreBtn.textContent = `Load More Shows (${totalItems - endIdx} remaining)`;
       loadMoreBtn.style.cssText = 'min-width: 200px; padding: 0.75rem 1.5rem; font-size: 1rem;';
 
       loadMoreBtn.addEventListener('click', () => {
@@ -891,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Update visible shows tracking
-    visibleShows = showsToRender;
+    visibleShows = renderItems.slice(0, endIdx).filter(it => it.type === 'show').map(it => it.show);
 
     // If an autocomplete target is pending, scroll and highlight
     if (pendingScrollToShowId) {
@@ -918,6 +1216,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Setup observation for infinite scroll load more button
     watchLoadMore();
+
+    // Reflect current filters in the URL (shareable links)
+    syncUrl();
   };
 
   // Setup infinite scroll with IntersectionObserver
@@ -960,6 +1261,18 @@ document.addEventListener('DOMContentLoaded', () => {
       const comedianName = star.dataset.comedian;
       if (comedianName) {
         toggleFavorite(comedianName);
+      }
+      return;
+    }
+
+    // Expand/collapse a "lineup TBA" group
+    const tbaBtn = e.target.closest('.tba-toggle');
+    if (tbaBtn) {
+      const d = tbaBtn.dataset.date;
+      if (d) {
+        if (expandedTBADates.has(d)) expandedTBADates.delete(d);
+        else expandedTBADates.add(d);
+        render();
       }
     }
   });
@@ -1016,22 +1329,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const set = new Set(filteredShows.map(s => (s.displayDate || s.date)).filter(Boolean));
     availableDates = [...set].sort();
-    const opts = ['<option value="">All dates</option>']
-      .concat(availableDates.map(d => {
-        const dt = safeParseYMD(d);
-        if (dt) {
-          const wd = dt.toLocaleDateString(undefined, { weekday: 'short' });
-          const mo = dt.getMonth() + 1;
-          const dy = dt.getDate();
-          const label = `${wd} ${mo}/${dy}`; // e.g., Mon 9/22
-          return `<option value="${d}">${label}</option>`;
-        }
-        return `<option value="${d}">${d}</option>`;
-      }));
-    dateSelect.innerHTML = opts.join('');
 
-    // Default to All dates (no auto-select)
-    if (!dateSelect.value) dateSelect.value = '';
+    // Drop a selected date that's no longer available under the current source filter
+    if (selectedDate && !availableDates.includes(selectedDate)) {
+      selectedDate = '';
+      updateDateButtonLabel();
+    }
+    updateChipStates();
   };
 
   const fetchWithTimeout = (url, opts = {}, ms = 7000) => {
@@ -1047,9 +1351,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // When a comedian is selected, clear filters to show all their shows
         try {
           // Clear date and location filters to show all shows for this comedian
-          if (dateSelect) {
-            dateSelect.value = '';
-          }
+          selectedDate = '';
+          weekendDates = null;
+          updateDateButtonLabel();
+          updateChipStates();
           if (locationSelect) {
             locationSelect.value = 'all';
           }
@@ -1065,7 +1370,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }, {
         minLength: 2,
         maxSuggestions: 8,
-        debounceDelay: 150
+        debounceDelay: 150,
+        showClearButton: true
       });
     }
   } catch (_) {
@@ -1147,6 +1453,8 @@ document.addEventListener('DOMContentLoaded', () => {
       lastUpdatedTimestamp = data.lastUpdated;
       updateLastUpdatedDisplay();
       await populateLocations(allShows);
+      // Apply any shared-link filters once controls have their options
+      applyParamsFromUrl();
       populateDates(allShows);
       render();
       hideSkeleton();
@@ -1160,45 +1468,34 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // Wire events
-  [dateSelect, locationSelect].forEach(el => el.addEventListener('change', render));
+  if (locationSelect) locationSelect.addEventListener('change', render);
   searchInput.addEventListener('input', debounce(render, 150));
 
-  // Tonight button - quick filter to today's shows
-  if (tonightBtn) {
-    tonightBtn.addEventListener('click', () => {
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const dd = String(today.getDate()).padStart(2, '0');
-      const todayStr = `${yyyy}-${mm}-${dd}`;
-
-      // Check if today is in the available dates
-      if (dateSelect) {
-        const options = Array.from(dateSelect.options).map(opt => opt.value);
-        if (options.includes(todayStr)) {
-          dateSelect.value = todayStr;
-          tonightBtn.classList.add('active');
-          render();
-        } else {
-          // Show subtle feedback that there are no shows tonight
-          tonightBtn.classList.add('no-shows');
-          setTimeout(() => tonightBtn.classList.remove('no-shows'), 1500);
-        }
-      }
-    });
-
-    // Remove active state when date changes to something else
-    dateSelect.addEventListener('change', () => {
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const dd = String(today.getDate()).padStart(2, '0');
-      const todayStr = `${yyyy}-${mm}-${dd}`;
-      if (dateSelect.value !== todayStr) {
-        tonightBtn.classList.remove('active');
-      }
+  // Quick date chips: clicking an active chip toggles back to all dates
+  if (chipTonight) {
+    chipTonight.addEventListener('click', () => {
+      const t = todayYMD();
+      setDateFilter(selectedDate === t && !weekendDates ? '' : t);
     });
   }
+  if (chipTomorrow) {
+    chipTomorrow.addEventListener('click', () => {
+      const t = tomorrowYMD();
+      setDateFilter(selectedDate === t && !weekendDates ? '' : t);
+    });
+  }
+  if (chipWeekend) {
+    chipWeekend.addEventListener('click', () => {
+      setDateFilter('', weekendDates ? null : weekendYMDs());
+    });
+  }
+
+  // Back/forward navigation restores filter state from the URL
+  window.addEventListener('popstate', () => {
+    applyParamsFromUrl();
+    populateDates(allShows);
+    render();
+  });
 
   if (favoritesBtn) {
     favoritesBtn.addEventListener('click', () => {
@@ -1210,13 +1507,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (dataSourceSelect) {
-    // When data source changes, update date dropdown, calendar, and re-render
+    // When data source changes, update available dates, calendar, and re-render
+    // (populateDates also clears a selected date that's no longer available)
     dataSourceSelect.addEventListener('change', () => {
       populateDates(allShows);
-      // Clear date selection if current date is not in filtered list
-      if (dateSelect.value && !availableDates.includes(dateSelect.value)) {
-        dateSelect.value = '';
-      }
       // Update calendar if it's visible
       if (!calendarPopup.classList.contains('hidden')) {
         updateAvailableShowDates();
@@ -1225,9 +1519,9 @@ document.addEventListener('DOMContentLoaded', () => {
       render();
     });
 
-    // Set default to 'all' on page load
+    // Default to confirmed lineups on page load
     if (!dataSourceSelect.value) {
-      dataSourceSelect.value = 'all';
+      dataSourceSelect.value = 'confirmed';
     }
 
     // Calendar functionality
@@ -1313,16 +1607,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Highlight selected date
-        if (dateSelect.value === dateStr) {
+        if (selectedDate === dateStr) {
           dayEl.classList.add('selected');
         }
 
         // Click handler
         if (hasShows) {
           dayEl.addEventListener('click', () => {
-            dateSelect.value = dateStr;
             closeCalendar();
-            render();
+            setDateFilter(dateStr);
           });
         }
 
@@ -1373,19 +1666,19 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
 
-    // Toggle calendar visibility
-    calendarToggle.addEventListener('click', (e) => {
+    // Toggle calendar visibility (icon button and the date display button both open it)
+    const toggleCalendar = (e) => {
       e.stopPropagation();
       const isHidden = calendarPopup.classList.contains('hidden');
       if (isHidden) {
         updateAvailableShowDates();
 
         // Start with current selected date or today
-        if (dateSelect.value) {
-          const selectedDate = safeParseYMD(dateSelect.value);
-          if (selectedDate) {
-            currentCalendarMonth = selectedDate.getMonth();
-            currentCalendarYear = selectedDate.getFullYear();
+        if (selectedDate) {
+          const selDate = safeParseYMD(selectedDate);
+          if (selDate) {
+            currentCalendarMonth = selDate.getMonth();
+            currentCalendarYear = selDate.getFullYear();
           }
         }
 
@@ -1396,7 +1689,20 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         closeCalendar();
       }
-    });
+    };
+
+    calendarToggle.addEventListener('click', toggleCalendar);
+    if (dateFilterBtn) dateFilterBtn.addEventListener('click', toggleCalendar);
+
+    // "All dates" footer button clears the date filter
+    const calendarClear = document.getElementById('calendar-clear');
+    if (calendarClear) {
+      calendarClear.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeCalendar();
+        setDateFilter('');
+      });
+    }
 
     // Navigate months - handle both click and touch
     const handlePrevMonth = (e) => {
@@ -1446,7 +1752,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Close calendar when clicking outside or on backdrop
     document.addEventListener('click', (e) => {
-      if (!calendarPopup.contains(e.target) && e.target !== calendarToggle) {
+      if (!calendarPopup.contains(e.target) && e.target !== calendarToggle && e.target !== dateFilterBtn) {
         closeCalendar();
       }
     });

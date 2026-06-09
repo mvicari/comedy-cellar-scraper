@@ -89,9 +89,8 @@
       <div class="header-controls" aria-label="Filters">
         <div class="row">
           <div class="date-filter-wrapper">
-            <select id="filter-date" aria-label="Date">
-              <option value="">All dates</option>
-            </select>
+            <button id="filter-date-btn" type="button" aria-label="Filter by date" aria-haspopup="dialog"
+              title="Filter by date">All dates</button>
             <button id="calendar-toggle" type="button" aria-label="Open calendar" title="Open calendar">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5" fill="none" />
@@ -104,14 +103,21 @@
           <select id="filter-location" aria-label="Location">
             <option value="all">All locations</option>
           </select>
-          <select id="filter-data-source" aria-label="Show source">
-            <option value="all" selected>All Shows</option>
-            <option value="confirmed">Confirmed Lineup</option>
-            <option value="available">No Lineup Available</option>
+          <select id="filter-data-source" aria-label="Lineup filter">
+            <option value="confirmed" selected>Has lineup</option>
+            <option value="all">All shows</option>
+            <option value="available">Lineup TBA</option>
           </select>
           <input id="filter-search" type="search" placeholder="Search comedians or show titles" aria-label="Search"
             enterkeyhint="search" autocapitalize="off" autocorrect="off" />
         </div>
+      </div>
+
+      <!-- Quick date chips (always visible, even when filters are collapsed) -->
+      <div class="quick-chips" role="group" aria-label="Quick date filters">
+        <button id="chip-tonight" class="chip" type="button">Tonight</button>
+        <button id="chip-tomorrow" class="chip" type="button">Tomorrow</button>
+        <button id="chip-weekend" class="chip" type="button">This Weekend</button>
       </div>
 
       <!-- Calendar backdrop -->
@@ -125,6 +131,9 @@
           <button id="calendar-next-month" type="button" aria-label="Next month">›</button>
         </div>
         <div id="calendar-grid" class="calendar-grid"></div>
+        <div class="calendar-footer">
+          <button id="calendar-clear" type="button">All dates</button>
+        </div>
       </div>
     </div>
   </header>
@@ -137,6 +146,7 @@
       <div class="pull-refresh-spinner"></div>
       <span class="pull-refresh-text">Pull to refresh</span>
     </div>
+    <div id="results-bar" class="results-bar" hidden></div>
     <ol id="shows" class="list" aria-live="polite"></ol>
   </main>
   <footer class="footer">
