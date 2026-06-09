@@ -5198,15 +5198,29 @@ body.dark-mode .show-ctas a.btn.btn-secondary:hover {
     font-weight: 600;
 }
 
-/* Quick date chips: full-width row of the header grid, below title + controls,
-   aligned with the filter controls so they read as one block */
+/* Quick date chips: live in the controls column so they read as part of the
+   filter cluster (under the inputs when expanded, beside the title when collapsed) */
 .minimal .quick-chips {
-    grid-column: 1 / -1;
+    grid-column: 2;
+    grid-row: 2;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: clamp(6px, 1vw, 10px);
-    padding: 2px 0 0;
+}
+
+/* When the filter panel is collapsed, the chips are the only filter UI:
+   tuck them against the right edge like a header toolbar */
+.minimal .header-controls.collapsed+.quick-chips {
+    justify-content: flex-end;
+}
+
+/* Single-column header on small screens: chips become a normal full-width row */
+@media (max-width: 640px) {
+    .minimal .quick-chips {
+        grid-column: 1;
+        grid-row: auto;
+    }
 }
 
 .minimal .quick-chips .chip {
