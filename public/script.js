@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const chipTonight = document.getElementById('chip-tonight');
   const chipTomorrow = document.getElementById('chip-tomorrow');
   const chipWeekend = document.getElementById('chip-weekend');
-  const resultsBar = document.getElementById('results-bar');
+  const showCountEl = document.getElementById('show-count');
   const favoritesBtn = document.getElementById('favorites-btn');
   const themeToggle = document.getElementById('theme-toggle');
   const listEl = document.getElementById('shows');
@@ -277,13 +277,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const updateFavBanner = () => {
     let banner = document.getElementById('fav-banner');
     if (!banner) {
-      const bar = document.getElementById('results-bar');
-      if (!bar || !bar.parentNode) return;
+      if (!listEl || !listEl.parentNode) return;
       banner = document.createElement('div');
       banner.id = 'fav-banner';
       banner.className = 'fav-banner';
       banner.hidden = true;
-      bar.parentNode.insertBefore(banner, bar);
+      listEl.parentNode.insertBefore(banner, listEl);
     }
     if (!favoriteComedians.size || showFavoritesOnly ||
       sessionStorage.getItem(FAV_BANNER_DISMISS_KEY) === '1') {
@@ -987,87 +986,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // Helper to clone a badge template
   const cloneBadge = (key) => badgeTemplates[key] ? badgeTemplates[key].cloneNode(true) : null;
 
-  // Results bar: "N shows" plus a removable chip per active filter
+  // Show count under the page title (active filters are visible in the
+  // filter controls themselves, so no separate chips row)
   const updateResultsBar = (count) => {
-    if (!resultsBar) return;
-    resultsBar.innerHTML = '';
-
-    const countSpan = document.createElement('span');
-    countSpan.className = 'count';
-    countSpan.textContent = `${count} show${count === 1 ? '' : 's'}`;
-    resultsBar.appendChild(countSpan);
-
-    const chips = [];
-    if (weekendDates) {
-      chips.push({ label: 'This Weekend', clear: () => setDateFilter('') });
-    } else if (selectedDate) {
-      chips.push({ label: formatDateLabel(selectedDate), clear: () => setDateFilter('') });
-    }
-    if (locationSelect && locationSelect.value && locationSelect.value !== 'all') {
-      const opt = locationSelect.options[locationSelect.selectedIndex];
-      chips.push({
-        label: opt ? opt.textContent : locationSelect.value,
-        clear: () => { locationSelect.value = 'all'; render(); }
-      });
-    }
-    const src = dataSourceSelect ? dataSourceSelect.value : 'confirmed';
-    if (src !== 'confirmed' && dataSourceSelect) {
-      const opt = dataSourceSelect.options[dataSourceSelect.selectedIndex];
-      chips.push({
-        label: opt ? opt.textContent : src,
-        clear: () => {
-          dataSourceSelect.value = 'confirmed';
-          populateDates(allShows);
-          render();
-        }
-      });
-    }
-    const q = searchInput ? searchInput.value.trim() : '';
-    if (q) {
-      chips.push({
-        label: `“${q}”`,
-        clear: () => { searchInput.value = ''; render(); }
-      });
-    }
-    if (showFavoritesOnly) {
-      chips.push({
-        label: '★ Favorites',
-        clear: () => {
-          showFavoritesOnly = false;
-          if (favoritesBtn) {
-            favoritesBtn.classList.remove('active');
-            favoritesBtn.setAttribute('aria-pressed', 'false');
-          }
-          render();
-        }
-      });
-    }
-
-    chips.forEach(c => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'filter-chip';
-      chip.title = 'Remove this filter';
-      chip.appendChild(document.createTextNode(c.label));
-      const x = document.createElement('span');
-      x.className = 'x';
-      x.setAttribute('aria-hidden', 'true');
-      x.textContent = '✕';
-      chip.appendChild(x);
-      chip.addEventListener('click', c.clear);
-      resultsBar.appendChild(chip);
-    });
-
-    if (chips.length) {
-      const clearAll = document.createElement('button');
-      clearAll.type = 'button';
-      clearAll.className = 'filter-chip clear-all';
-      clearAll.textContent = 'Clear all';
-      clearAll.addEventListener('click', clearAllFilters);
-      resultsBar.appendChild(clearAll);
-    }
-
-    resultsBar.hidden = false;
+    if (!showCountEl) return;
+    showCountEl.textContent = `${count} show${count === 1 ? '' : 's'}`;
   };
 
   const render = () => {
