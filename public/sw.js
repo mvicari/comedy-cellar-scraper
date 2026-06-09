@@ -15,8 +15,7 @@ const STATIC_FILES = [
     // Note: CSS and main JS are fetched network-first below to avoid stale assets
     '/AutoComplete.js',
     '/favicon.svg',
-    '/manifest.json',
-    'https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js'
+    '/manifest.json'
 ];
 
 // Install event

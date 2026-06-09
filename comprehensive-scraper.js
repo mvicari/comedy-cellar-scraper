@@ -7,7 +7,7 @@ const { extractShowsFromHtml } = require('./scraper/parsing');
 const { markAlmostSoldOutFromReservation } = require('./scraper/reservation');
 const { removeDuplicates } = require('./scraper/dedupe');
 const ComedyCellarAPIClient = require('./lib/ComedyCellarAPIClient');
-const { VENUE_NAMES } = require('./constants/venues');
+const { VENUE_NAMES, getVenueCode } = require('./constants/venues');
 
 // Load logger using factory to avoid duplication
 const { createLogger } = require('./utils/logger-factory');
@@ -328,9 +328,13 @@ class ComprehensiveComedyCellarScraper {
                 }
 
                 if (match) {
-                    // Prefer HTML location if it's more specific (e.g. includes room name)
+                    // Prefer HTML location if it's more specific (e.g. includes room name),
+                    // but never adopt one that contradicts the API show's venue
+                    // (e.g. a MacDougal label landing on a Village Underground show)
                     if (htmlShow.location && (!match.location || (htmlShow.location.length > match.location.length))) {
-                        match.location = htmlShow.location;
+                        if (!match.venue || getVenueCode(htmlShow.location) === match.venue) {
+                            match.location = htmlShow.location;
+                        }
                     }
                     if (!match.city && htmlShow.city) match.city = htmlShow.city;
                     if (!match.cityCode && htmlShow.cityCode) match.cityCode = htmlShow.cityCode;

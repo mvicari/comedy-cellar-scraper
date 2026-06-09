@@ -23,37 +23,6 @@ const filterShowsByDataSource = (shows, dataSource) => {
   });
 };
 
-// Service Worker auto-update: detect new versions and reload automatically
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').then(registration => {
-    // Check for updates immediately and periodically
-    registration.update();
-    setInterval(() => registration.update(), 60 * 60 * 1000); // Check hourly
-
-    // When a new service worker is waiting, activate it and reload
-    registration.addEventListener('updatefound', () => {
-      const newWorker = registration.installing;
-      if (newWorker) {
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            // New version available - tell it to take over and reload
-            newWorker.postMessage({ action: 'skipWaiting' });
-          }
-        });
-      }
-    });
-  }).catch(err => console.log('SW registration failed:', err));
-
-  // When the new service worker takes control, reload the page
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!refreshing) {
-      refreshing = true;
-      window.location.reload();
-    }
-  });
-}
-
 document.addEventListener('DOMContentLoaded', () => {
   const headerEl = document.querySelector('header');
   const mainEl = document.querySelector('main');
@@ -315,20 +284,6 @@ document.addEventListener('DOMContentLoaded', () => {
     .toLowerCase()
     .replace(/[^a-z]/g, '');
 
-  const getTimePeriod = (timeStr) => {
-    if (!timeStr) return null;
-    const match = timeStr.match(/(\d{1,2}):?(\d{2})?\s*(am|pm)?/i);
-    if (!match) return null;
-    let hour = parseInt(match[1], 10);
-    const ampm = (match[3] || '').toLowerCase();
-    if (ampm === 'pm' && hour !== 12) hour += 12;
-    if (ampm === 'am' && hour === 12) hour = 0;
-    if (hour >= 12 && hour < 17) return { label: 'Afternoon', class: 'afternoon' };
-    if (hour >= 17 && hour < 21) return { label: 'Evening', class: 'evening' };
-    if (hour >= 21 || hour < 4) return { label: 'Late Night', class: 'late-night' };
-    return null;
-  };
-
   // Friendly venue label mapping (inlined from constants/venues.js)
   const VENUE_NAMES = {
     // MacDougal Street aliases
@@ -378,6 +333,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const dt = new Date(y, mo, d);
     if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== d) return null;
     return dt;
+  };
+
+  // Format a Date as YYYY-MM-DD using local parts (toISOString shifts days for UTC+ timezones)
+  const toLocalYMD = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dy = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dy}`;
   };
 
   // Detect a series name (phrases that end with the word "series")
@@ -521,7 +484,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const badgeTemplates = {
     mint: createBadgeTemplate('Mint', 'mint', 'Streaming on Mint Comedy'),
     soldOut: createBadgeTemplate('Sold out', 'sold-out', 'Sold out'),
-    available: createBadgeTemplate('Available', 'available', 'Seats available'),
     almost: createBadgeTemplate('Almost sold out', 'almost', 'This show is almost sold out'),
     nye: createBadgeTemplate('New Year\'s Eve', 'nye', 'New Year\'s Eve Show'),
     holiday: createBadgeTemplate('Holiday Show', 'holiday', 'Holiday Show'),
@@ -705,11 +667,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const hasMint = show.mint;
       const hasAlmost = show.almostSoldOut;
-      const hasAvailable = !show.soldout && !show.almostSoldOut;
       // New Year's Eve badge for Dec 31 shows
       const isNYE = ds.endsWith('-12-31');
-      // Holiday show badge - use isHoliday flag from API (detected from description field)
-      const isHoliday = show.isHoliday === true;
+      // Holiday show badge - API sets isHolidayShow (detected from description/note fields)
+      const isHoliday = show.isHolidayShow === true || show.isHoliday === true;
       // Brunch badge for Sunday 1:30pm shows
       const isBrunch = show.showTitle === 'Brunch';
       const eventTitle = detectShowTitle(show);
@@ -799,8 +760,6 @@ document.addEventListener('DOMContentLoaded', () => {
       })();
 
       const extUrl = show.forwardUrl || show.website || show.externalUrl || show.url || '';
-      const timePeriod = getTimePeriod(show.time);
-      const timePeriodBadge = timePeriod ? `<div class="time-period ${timePeriod.class}">${timePeriod.label}</div>` : '';
 
       li.innerHTML = `
           <div class="show-time"><div class="t"></div></div>
@@ -813,7 +772,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const timeDiv = li.querySelector('.show-time .t');
       if (timeDiv) timeDiv.textContent = show.time || '';
 
-      if (dateLabel || timePeriodBadge || hasSoldOut || hasAvailable || hasAlmost) {
+      if (dateLabel || hasSoldOut || hasAlmost) {
         const timeDivContainer = li.querySelector('.show-time');
         if (timeDivContainer) {
           const frag = document.createDocumentFragment();
@@ -823,14 +782,8 @@ document.addEventListener('DOMContentLoaded', () => {
             dDiv.textContent = dateLabel;
             frag.appendChild(dDiv);
           }
-          if (timePeriodBadge) {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = timePeriodBadge;
-            frag.appendChild(tempDiv.firstChild);
-          }
           // Use cloneBadge for efficient badge insertion
           if (hasSoldOut) frag.appendChild(cloneBadge('soldOut'));
-          if (hasAvailable) frag.appendChild(cloneBadge('available'));
           if (hasAlmost) frag.appendChild(cloneBadge('almost'));
           timeDivContainer.appendChild(frag);
         }
@@ -1341,7 +1294,7 @@ document.addEventListener('DOMContentLoaded', () => {
       for (let day = 1; day <= daysInMonth; day++) {
         const date = new Date(year, month, day);
         date.setHours(0, 0, 0, 0);
-        const dateStr = date.toISOString().split('T')[0]; // YYYY-MM-DD format
+        const dateStr = toLocalYMD(date); // YYYY-MM-DD format
 
         const dayEl = document.createElement('div');
         dayEl.className = 'calendar-day';
@@ -1396,7 +1349,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!dateStr) return null;
         try {
           const d = safeParseYMD(dateStr);
-          return d ? d.toISOString().split('T')[0] : null;
+          return d ? toLocalYMD(d) : null;
         } catch {
           return null;
         }
@@ -1923,10 +1876,27 @@ document.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator && !location.hostname.endsWith('github.io')) {
     try {
       navigator.serviceWorker.register('/sw.js').then(reg => {
+        // Check for updates immediately and periodically
+        reg.update();
+        setInterval(() => reg.update(), 60 * 60 * 1000); // Check hourly
+
         // If a waiting SW exists (updated), ask it to activate immediately
         if (reg.waiting) {
           reg.waiting.postMessage({ action: 'skipWaiting' });
         }
+
+        // When a newly installed SW is ready, activate it immediately
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          if (newWorker) {
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                newWorker.postMessage({ action: 'skipWaiting' });
+              }
+            });
+          }
+        });
+
         // If a new SW takes control, reload once to get fresh assets
         let reloaded = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
