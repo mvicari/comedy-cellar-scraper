@@ -5198,19 +5198,22 @@ body.dark-mode .show-ctas a.btn.btn-secondary:hover {
     font-weight: 600;
 }
 
-/* Quick date chips: always visible under the header controls */
+/* Quick date chips: full-width row of the header grid, below title + controls,
+   aligned with the filter controls so they read as one block */
 .minimal .quick-chips {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 0 2px;
+    align-items: center;
+    gap: clamp(6px, 1vw, 10px);
+    padding: 2px 0 0;
 }
 
 .minimal .quick-chips .chip {
-    height: 30px;
-    padding: 0 14px;
+    height: 32px;
+    padding: 0 16px;
     border: none;
-    border-radius: 15px;
+    border-radius: 16px;
     background: var(--control-bg);
     color: var(--fg);
     font-size: 13px;
