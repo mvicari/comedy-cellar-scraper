@@ -30,7 +30,7 @@
   <link rel="manifest" href="manifest.json?v=1.0.7" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="mask-icon" href="safari-pinned-tab.svg" color="#bd93f9" />
-  <link rel="stylesheet" href="style.css?v=5.0.2" />
+  <link rel="stylesheet" href="style.css?v=5.0.3" />
 </head>
 
 <body class="minimal">
@@ -122,13 +122,13 @@
           <input id="filter-search" type="search" placeholder="Search comedians or show titles" aria-label="Search"
             enterkeyhint="search" autocapitalize="off" autocorrect="off" />
         </div>
-      </div>
 
-      <!-- Quick date chips (always visible, even when filters are collapsed) -->
-      <div class="quick-chips" role="group" aria-label="Quick date filters">
-        <button id="chip-tonight" class="chip" type="button">Tonight</button>
-        <button id="chip-tomorrow" class="chip" type="button">Tomorrow</button>
-        <button id="chip-weekend" class="chip" type="button">This Weekend</button>
+        <!-- Quick date chips (collapse together with the other filters) -->
+        <div class="quick-chips" role="group" aria-label="Quick date filters">
+          <button id="chip-tonight" class="chip" type="button">Tonight</button>
+          <button id="chip-tomorrow" class="chip" type="button">Tomorrow</button>
+          <button id="chip-weekend" class="chip" type="button">This Weekend</button>
+        </div>
       </div>
 
       <!-- Calendar backdrop -->
