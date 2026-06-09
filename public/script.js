@@ -83,6 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoriteComedians]));
     favRevision++;
     updateFavCountBadge();
+    syncPushFavorites(); // keep server copy current while push-subscribed
   };
 
   // Small count badge on the header favorites button
@@ -148,6 +149,17 @@ document.addEventListener('DOMContentLoaded', () => {
       list.appendChild(li);
     });
     favManagerEl.appendChild(list);
+
+    if (pushSupported()) {
+      const pushRow = document.createElement('button');
+      pushRow.type = 'button';
+      pushRow.className = 'fav-manager-push';
+      pushRow.textContent = pushToggleLabel();
+      pushRow.title = 'Get a notification when a favorite is added to a lineup';
+      pushRow.addEventListener('click', () => handlePushToggle(pushRow));
+      favManagerEl.appendChild(pushRow);
+    }
+
     document.body.appendChild(favManagerEl);
 
     // Position under the anchor, clamped to the viewport
@@ -170,6 +182,94 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       document.addEventListener('click', onDoc);
     }, 0);
+  };
+
+  // --- Web Push notifications for favorites ---
+  const PUSH_FLAG_KEY = 'comedy-cellar-push-enabled';
+  const pushSupported = () =>
+    'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  const urlBase64ToUint8Array = (base64String) => {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  };
+
+  const getPushSubscription = async () => {
+    if (!pushSupported()) return null;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      return await reg.pushManager.getSubscription();
+    } catch {
+      return null;
+    }
+  };
+
+  const postPushSubscription = async (sub) => {
+    await fetch('/api/push/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscription: sub.toJSON(), favorites: [...favoriteComedians] })
+    });
+  };
+
+  const subscribePush = async () => {
+    const keyRes = await fetch('/api/push/public-key');
+    if (!keyRes.ok) throw new Error('Push not available on this server');
+    const { publicKey } = await keyRes.json();
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey)
+    });
+    await postPushSubscription(sub);
+    localStorage.setItem(PUSH_FLAG_KEY, '1');
+  };
+
+  const unsubscribePush = async () => {
+    const sub = await getPushSubscription();
+    if (sub) {
+      try {
+        await fetch('/api/push/unsubscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: sub.endpoint })
+        });
+      } catch { /* best effort */ }
+      await sub.unsubscribe();
+    }
+    localStorage.removeItem(PUSH_FLAG_KEY);
+  };
+
+  // Keep the server's copy of the favorites list in sync while subscribed
+  const syncPushFavorites = debounce(async () => {
+    if (localStorage.getItem(PUSH_FLAG_KEY) !== '1') return;
+    const sub = await getPushSubscription();
+    if (!sub) return;
+    try { await postPushSubscription(sub); } catch { /* retried on next change */ }
+  }, 2000);
+
+  const pushToggleLabel = () =>
+    localStorage.getItem(PUSH_FLAG_KEY) === '1' ? '🔔 Notifications on' : '🔔 Notify me';
+
+  const handlePushToggle = async (btn) => {
+    if (!pushSupported()) return;
+    btn.disabled = true;
+    try {
+      if (localStorage.getItem(PUSH_FLAG_KEY) === '1') {
+        await unsubscribePush();
+      } else {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') await subscribePush();
+      }
+    } catch (e) {
+      console.error('Push toggle failed:', e);
+    }
+    btn.disabled = false;
+    btn.textContent = pushToggleLabel();
   };
 
   // Banner: favorites performing within the next 7 days
@@ -238,6 +338,16 @@ document.addEventListener('DOMContentLoaded', () => {
       openFavManager(manageBtn);
     });
     banner.appendChild(manageBtn);
+
+    if (pushSupported()) {
+      const bellBtn = document.createElement('button');
+      bellBtn.type = 'button';
+      bellBtn.className = 'fav-banner-btn';
+      bellBtn.textContent = pushToggleLabel();
+      bellBtn.title = 'Get a notification when a favorite is added to a lineup';
+      bellBtn.addEventListener('click', () => handlePushToggle(bellBtn));
+      banner.appendChild(bellBtn);
+    }
 
     const dismissBtn = document.createElement('button');
     dismissBtn.type = 'button';

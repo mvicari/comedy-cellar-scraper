@@ -1,12 +1,12 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const CACHE_NAME = 'comedy-cellar-v12';
-const STATIC_CACHE = 'comedy-cellar-static-v12';
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v12';
+const CACHE_NAME = 'comedy-cellar-v13';
+const STATIC_CACHE = 'comedy-cellar-static-v13';
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v13';
 
 // This will force the service worker to update when changed
-const BUILD_VERSION = '1.1.1';
+const BUILD_VERSION = '1.2.0';
 
 // Files to cache on install
 const STATIC_FILES = [
@@ -300,46 +300,42 @@ async function updateLineupCache() {
  * Handle push notifications
  */
 self.addEventListener('push', (event) => {
-    if (event.data) {
-        const data = event.data.json();
-
-        const options = {
-            body: data.body,
-            icon: '/icon-192x192.png',
-            badge: '/badge-72x72.png',
-            vibrate: [100, 50, 100],
-            data: data.data,
-            actions: [
-                {
-                    action: 'view',
-                    title: 'View Show',
-                    icon: '/icon-192x192.png'
-                },
-                {
-                    action: 'dismiss',
-                    title: 'Dismiss',
-                    icon: '/icon-192x192.png'
-                }
-            ]
-        };
-
-        event.waitUntil(
-            self.registration.showNotification(data.title, options)
-        );
+    if (!event.data) return;
+    let data = {};
+    try {
+        data = event.data.json();
+    } catch (_) {
+        data = { title: 'Comedy Cellar Lineups', body: event.data.text() };
     }
+
+    event.waitUntil(
+        self.registration.showNotification(data.title || 'Comedy Cellar Lineups', {
+            body: data.body || '',
+            icon: '/og-image.png',
+            vibrate: [100, 50, 100],
+            data: { url: data.url || '/' }
+        })
+    );
 });
 
 /**
- * Handle notification clicks
+ * Handle notification clicks: focus an open tab or open the target URL
  */
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
+    const url = (event.notification.data && event.notification.data.url) || '/';
 
-    if (event.action === 'view') {
-        event.waitUntil(
-            clients.openWindow('/')
-        );
-    }
+    event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+            for (const client of windowClients) {
+                if ('focus' in client) {
+                    client.navigate(url);
+                    return client.focus();
+                }
+            }
+            return clients.openWindow(url);
+        })
+    );
 });
 
 /**

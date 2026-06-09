@@ -4132,3 +4132,22 @@ body.dark-mode .show-ctas a.btn.btn-secondary:hover {
 .btn-ics {
     white-space: nowrap;
 }
+
+/* Push notifications toggle row in the favorites manager */
+.fav-manager-push {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--control-bg);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fav-manager-push:hover {
+    background: var(--hover-bg);
+}

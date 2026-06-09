@@ -26,3 +26,9 @@ SCRAPE_DELAY_MS=100
 # Rate Limiting
 RATE_LIMIT_WINDOW_MS=900000
 RATE_LIMIT_MAX_REQUESTS=100
+
+# Web Push (generate with: npx web-push generate-vapid-keys)
+# Leave unset to disable push notifications entirely
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=mailto:you@example.com

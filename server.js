@@ -23,6 +23,7 @@ const DatabaseService = require('./services/DatabaseService');
 const CacheService = require('./services/CacheService');
 const MonitoringService = require('./services/MonitoringService');
 const LineupService = require('./services/LineupService');
+const PushService = require('./services/PushService');
 const SchedulerService = require('./services/SchedulerService');
 
 // Routes
@@ -30,13 +31,15 @@ const apiRoutes = require('./routes/api');
 const monitoringRoutes = require('./routes/monitoring');
 const analyticsRoutes = require('./routes/analytics');
 const adminRoutes = require('./routes/admin');
+const pushRoutes = require('./routes/push');
 
 // Initialize services
 const analyticsStore = new AnalyticsStore();
 const databaseService = new DatabaseService();
 const cacheService = new CacheService();
 const monitoringService = new MonitoringService();
-const lineupService = new LineupService(cacheService);
+const pushService = new PushService();
+const lineupService = new LineupService(cacheService, pushService);
 const schedulerService = new SchedulerService(lineupService);
 
 // Initialize Routes with Services
@@ -44,6 +47,7 @@ apiRoutes.initializeLineupService(lineupService);
 monitoringRoutes.initializeMonitoringRoutes(monitoringService);
 analyticsRoutes.initializeAnalyticsRoutes(analyticsStore);
 adminRoutes.initializeAdminRoutes({ cacheService, databaseService, lineupService });
+pushRoutes.initializePushRoutes(pushService);
 
 // Initialize database and warm up cache
 initializeDatabase().then(success => {
@@ -193,6 +197,8 @@ app.get('/health', (req, res) => {
 app.use('/api', apiLimiter, apiRoutes.router); // General API routes (lineup, locations, stats, refresh)
 app.use('/api', apiLimiter, monitoringRoutes.router); // Monitoring routes (health, metrics, performance)
 app.use('/api/analytics', apiLimiter, analyticsRoutes.router); // Analytics routes
+app.use('/api', apiLimiter, pushRoutes.router); // Web Push subscription routes
+// Admin router applies auth middleware to everything that reaches it — keep it last
 app.use('/api', apiLimiter, adminRoutes.router); // Admin routes (db-stats, cache-stats, clear-cache, pricing-diagnostics)
 
 // Serve the main page

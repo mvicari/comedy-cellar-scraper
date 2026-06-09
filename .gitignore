@@ -120,6 +120,7 @@ data/analytics/analytics-*.json
 data/*.db-wal
 data/*.db-shm
 data/lineup-cache.json
+data/push-subscriptions.json
 
 # Local logs
 npm-logfile.txt

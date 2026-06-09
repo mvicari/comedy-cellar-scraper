@@ -39,6 +39,7 @@
     "joi": "^18.0.1",
     "node-cron": "^4.2.1",
     "uuid": "^13.0.0",
+    "web-push": "^3.6.7",
     "winston": "^3.11.0"
   },
   "devDependencies": {

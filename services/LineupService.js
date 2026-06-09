@@ -18,9 +18,11 @@ class LineupService {
     /**
      * Initialize LineupService
      * @param {CacheService} cacheService - Cache service instance
+     * @param {PushService} [pushService] - Optional push notification service
      */
-    constructor(cacheService) {
+    constructor(cacheService, pushService = null) {
         this.cacheService = cacheService;
+        this.pushService = pushService;
         this.scraper = new ComprehensiveComedyCellarScraper();
         this.apiClient = new ComedyCellarAPIClient();
 
@@ -209,10 +211,17 @@ class LineupService {
                 }
 
                 if (finalData) {
+                    const previousShows = this.state.data?.shows || [];
                     this.state.data = finalData;
                     this.state.lastUpdated = new Date().toISOString();
                     await this.saveStateToFile();
                     logger.info('Lineup refreshed successfully');
+
+                    // Notify push subscribers about favorites newly added to lineups
+                    if (this.pushService) {
+                        this.pushService.notifyLineupChanges(previousShows, finalData.shows)
+                            .catch(err => logger.warn('Push notification pass failed:', err.message));
+                    }
                     return finalData;
                 }
             } catch (error) {

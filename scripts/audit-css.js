@@ -31,7 +31,7 @@ const deadSpans = [];
 const report = [];
 let i = 0;
 const n = css.length;
-let atDepth = []; // stack of at-rule names we're inside
+const atDepth = []; // stack of at-rule names we're inside
 
 const findBlockEnd = (openIdx) => {
     let depth = 0;

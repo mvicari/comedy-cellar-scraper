@@ -33,6 +33,8 @@ A Comedy Cellar lineup viewer: Express backend scrapes comedycellar.com and serv
 
 **Important: SQLite/Drizzle is NOT in the lineup data path.** `db/schema.js`, migrations, and `services/DatabaseService.js` exist, but only the admin stats endpoint touches them. Lineup persistence is the JSON files above. There is no WebSocket layer — updates reach users via re-fetch only.
 
+**Web Push** (`services/PushService.js`, `routes/push.js`): after each refresh, the new show list is diffed against the previous one and subscribers whose favorited comedians were newly added to an upcoming lineup get a notification. Disabled unless `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` env vars are set. Subscriptions persist to `data/push-subscriptions.json` (gitignored). Route-mount order matters in `server.js`: the admin router applies auth middleware to everything that reaches it, so push routes must be mounted before it.
+
 **The merge logic is the trickiest code.** `comprehensive-scraper.js#attachHtmlDetails` matches API shows to HTML shows by timestamp → reservation URL → fuzzy venue+time (±5 min), then merges comedians/bios/locations field-by-field. Venue identity is messy throughout: the same venue appears as `venue`, `location`, `cityCode`, `roomId`, normalized via `venueKey()` (lowercase, strip non-letters) and the alias map in `constants/venues.js` (duplicated inline in `public/script.js`).
 
 **Frontend** (`public/`, no framework, no build):
@@ -52,7 +54,7 @@ Two deployments from `main`:
 
 ## Configuration
 
-`.env` (see `dotenv_example`) overrides `config/default.js`. Key vars: `PORT`, `NODE_ENV`, `CRON_DATA_REFRESH`, `LOG_LEVEL`, `RATE_LIMIT_*`, `CORS_ALLOWED_ORIGINS`, `ADMIN_API_KEY` (required for `/admin` and admin endpoints; access denied if unset), `SCRAPE_ENRICH_RES_ALMOST` (extra per-show request for "almost sold out", off by default).
+`.env` (see `dotenv_example`) overrides `config/default.js`. Key vars: `PORT`, `NODE_ENV`, `CRON_DATA_REFRESH`, `LOG_LEVEL`, `RATE_LIMIT_*`, `CORS_ALLOWED_ORIGINS`, `ADMIN_API_KEY` (required for `/admin` and admin endpoints; access denied if unset), `SCRAPE_ENRICH_RES_ALMOST` (extra per-show request for "almost sold out", off by default), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (Web Push; generate with `npx web-push generate-vapid-keys`).
 
 ## Conventions
 
