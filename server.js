@@ -23,7 +23,6 @@ const DatabaseService = require('./services/DatabaseService');
 const CacheService = require('./services/CacheService');
 const MonitoringService = require('./services/MonitoringService');
 const LineupService = require('./services/LineupService');
-const WebSocketService = require('./services/WebSocketService');
 const SchedulerService = require('./services/SchedulerService');
 
 // Routes
@@ -38,8 +37,7 @@ const databaseService = new DatabaseService();
 const cacheService = new CacheService();
 const monitoringService = new MonitoringService();
 const lineupService = new LineupService(cacheService);
-const webSocketService = new WebSocketService(monitoringService);
-const schedulerService = new SchedulerService(lineupService, webSocketService);
+const schedulerService = new SchedulerService(lineupService);
 
 // Initialize Routes with Services
 apiRoutes.initializeLineupService(lineupService);
@@ -263,12 +261,6 @@ const handleShutdown = async (signal) => {
                 logger.info('Scheduler stopped');
             }
 
-            // Stop WebSocket service
-            if (webSocketService && typeof webSocketService.shutdown === 'function') {
-                await webSocketService.shutdown();
-                logger.info('WebSocket service stopped');
-            }
-
             // Close database connections
             if (databaseService && typeof databaseService.close === 'function') {
                 await databaseService.close();
@@ -309,9 +301,6 @@ process.on('unhandledRejection', (reason, promise) => {
 // Start server
 const server = app.listen(PORT, () => {
     logger.info(`Comedy Cellar Scraper running on http://localhost:${PORT}`);
-
-    // Initialize WebSocket server
-    webSocketService.initialize(server, lineupService);
 
     // Start scheduler
     schedulerService.start();

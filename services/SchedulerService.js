@@ -7,9 +7,8 @@ const config = require('../config');
 const logger = require('../utils/logger').child('SchedulerService');
 
 class SchedulerService {
-    constructor(lineupService, wsServer) {
+    constructor(lineupService) {
         this.lineupService = lineupService;
-        this.wsServer = wsServer;
         this.jobs = new Map();
         this.isRunning = false;
     }
@@ -82,16 +81,6 @@ class SchedulerService {
         if (this.lineupService && typeof this.lineupService.refreshLineup === 'function') {
             await this.lineupService.refreshLineup();
             logger.info('✅ Data refresh completed successfully');
-
-            // Broadcast update to WebSocket clients
-            if (this.wsServer && typeof this.wsServer.broadcastLineupUpdate === 'function') {
-                const lineupData = {
-                    shows: this.lineupService.getAllShows(),
-                    lastUpdated: this.lineupService.state?.lastUpdated,
-                    stats: this.lineupService.getStats()
-                };
-                this.wsServer.broadcastLineupUpdate(lineupData);
-            }
         } else {
             throw new Error('LineupService not available or missing refreshLineup method');
         }
@@ -148,12 +137,6 @@ class SchedulerService {
                     stats.status = 'degraded';
                 }
             }
-        }
-
-        // Check WebSocket server
-        if (!this.wsServer) {
-            stats.issues.push('WebSocket server not available');
-            stats.status = 'degraded';
         }
 
         return stats;

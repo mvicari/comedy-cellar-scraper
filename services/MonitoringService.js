@@ -249,25 +249,6 @@ class MonitoringService {
     }
 
     /**
-   * Track WebSocket connections
-   * @param {number} connectionCount - Current active connections
-   */
-    trackWebSocketConnections(connectionCount) {
-        this.metrics.set('active_connections', connectionCount);
-        this.metrics.set('max_connections', Math.max(
-            this.metrics.get('max_connections') || 0,
-            connectionCount
-        ));
-
-        if (connectionCount > this.thresholds.connectionCount) {
-            this.generateAlert('high_connection_count', {
-                current: connectionCount,
-                threshold: this.thresholds.connectionCount
-            });
-        }
-    }
-
-    /**
    * Get current metrics
    * @returns {Object} Current system metrics
    */

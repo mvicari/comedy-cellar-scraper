@@ -4,12 +4,6 @@ module.exports = {
         port: process.env.PORT || 3000,
         env: process.env.NODE_ENV || 'development'
     },
-    websocket: {
-        port: process.env.WEBSOCKET_PORT || 8080,
-        heartbeatInterval: 30000,
-        reconnectDelay: 1000,
-        maxReconnectAttempts: 5
-    },
     api: {
         baseUrl: process.env.API_BASE_URL || 'https://www.comedycellar.com',
         timeout: parseInt(process.env.API_TIMEOUT) || 10000,
@@ -45,9 +39,7 @@ module.exports = {
     // Magic Numbers
     timeouts: {
         requestTimeout: 60000, // 60 seconds for API requests
-        scraperTimeout: 120000, // 2 minutes for scraping
-        websocketHeartbeat: 30000, // 30 seconds
-        websocketReconnectDelay: 1000 // 1 second
+        scraperTimeout: 120000 // 2 minutes for scraping
     },
 
     scraping: {
@@ -77,8 +69,6 @@ module.exports = {
 
     rateLimit: {
         windowMs: 900000, // 15 minutes
-        maxRequests: 100, // Max requests per window
-        webSocketMaxMessagesPerMinute: 100, // Max WebSocket messages per minute per client
-        webSocketMaxConnectionsPerIP: 10 // Max concurrent WebSocket connections per IP
+        maxRequests: 100 // Max requests per window
     }
 };
