@@ -77,9 +77,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const FAVORITES_KEY = 'comedy-cellar-favorites';
   let favoriteComedians = new Set(JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'));
   let showFavoritesOnly = false;
+  let favRevision = 0; // bumped on every change so cached filter results invalidate
 
   const saveFavorites = () => {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoriteComedians]));
+    favRevision++;
     updateFavCountBadge();
   };
 
@@ -393,6 +395,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let weekendDates = null;
   // Dates whose "lineup TBA" group the user has expanded
   const expandedTBADates = new Set();
+  // Date just expanded — render() widens the page window so its rows are visible
+  let pendingRevealDate = null;
   let celebrityPseudonyms = { patterns: [] }; // Celebrity pseudonym database
   let lastUpdatedTimestamp = null; // Store the actual timestamp for dynamic updates
 
@@ -403,6 +407,8 @@ document.addEventListener('DOMContentLoaded', () => {
     totalPages: 1,
     hasMore: true,
     isLoading: false,
+    lastRenderedPage: 0,
+    structuralDirty: false, // set when items shift (e.g. TBA expand) to force a full repaint
     currentFilter: { date: '', location: '' }
   };
   let visibleShows = []; // Shows currently rendered
@@ -965,8 +971,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const weekendKey = weekendDates ? [...weekendDates].join(',') : '';
     const dataSource = dataSourceSelect ? dataSourceSelect.value : 'all';
 
-    // Reset pagination when filters change
-    const currentFilterKey = `${date}-${weekendKey}-${loc}-${q}-${dataSource}-${showFavoritesOnly}`;
+    // Reset pagination when filters change (favRevision matters only when the
+    // favorites filter is active — the favorites set is part of the filter then)
+    const favKey = showFavoritesOnly ? `fav${favRevision}` : '';
+    const currentFilterKey = `${date}-${weekendKey}-${loc}-${q}-${dataSource}-${showFavoritesOnly}-${favKey}`;
     const filtersChanged = paginationState.currentFilterKey !== currentFilterKey;
     if (filtersChanged) {
       paginationState.page = 1;
@@ -1099,26 +1107,51 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const totalItems = renderItems.length;
 
-    // Only clear and re-render if we're on page 1, otherwise append
-    if (paginationState.page === 1) {
-      listEl.innerHTML = '';
-      visibleShows = [];
-      render._lastDate = null; // Reset date divider tracking
-    } else {
+    // If a TBA group was just expanded near the end of the rendered window, its
+    // revealed rows may now sit past the pagination boundary — widen the window
+    // so the user actually sees what they expanded.
+    if (pendingRevealDate) {
+      let lastIdx = -1;
+      for (let i = 0; i < renderItems.length; i++) {
+        if (renderItems[i].date === pendingRevealDate) lastIdx = i;
+      }
+      if (lastIdx >= 0) {
+        const neededPage = Math.floor(lastIdx / SHOWS_PER_PAGE) + 1;
+        if (neededPage > paginationState.page) paginationState.page = neededPage;
+      }
+      pendingRevealDate = null;
+    }
+
+    const endIdx = paginationState.page * SHOWS_PER_PAGE;
+
+    // Append only when this render is exactly the next page of an unchanged item
+    // list. Any other re-render (TBA expand/collapse, favorite toggle, etc.) must
+    // repaint everything rendered so far — items may have shifted positions, and
+    // re-appending a shifted window would duplicate earlier shows at the bottom.
+    const isAppend = paginationState.page > 1 &&
+      paginationState.page === paginationState.lastRenderedPage + 1 &&
+      !paginationState.structuralDirty;
+
+    if (isAppend) {
       // Remove existing load more button if present
       const existingLoadMore = listEl.querySelector('.load-more-container');
       if (existingLoadMore) existingLoadMore.remove();
+    } else {
+      listEl.innerHTML = '';
+      visibleShows = [];
+      render._lastDate = null; // Reset date divider tracking
     }
 
     const showAllDates = !date;
 
     // Get only the items we need to render (respecting pagination)
-    const startIdx = (paginationState.page - 1) * SHOWS_PER_PAGE;
-    const endIdx = paginationState.page * SHOWS_PER_PAGE;
+    const startIdx = isAppend ? (paginationState.page - 1) * SHOWS_PER_PAGE : 0;
     const newItems = renderItems.slice(startIdx, endIdx);
 
     // Update pagination state
     paginationState.hasMore = endIdx < totalItems;
+    paginationState.lastRenderedPage = paginationState.page;
+    paginationState.structuralDirty = false;
 
     // Optimization #2: Use DocumentFragment for batch DOM insertion
     const fragment = document.createDocumentFragment();
@@ -1520,8 +1553,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (tbaBtn) {
       const d = tbaBtn.dataset.date;
       if (d) {
-        if (expandedTBADates.has(d)) expandedTBADates.delete(d);
-        else expandedTBADates.add(d);
+        if (expandedTBADates.has(d)) {
+          expandedTBADates.delete(d);
+        } else {
+          expandedTBADates.add(d);
+          pendingRevealDate = d;
+        }
+        // Items shift positions either way; force a full repaint of rendered pages
+        paginationState.structuralDirty = true;
         render();
       }
     }
