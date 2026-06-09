@@ -29,16 +29,16 @@
     /* Time badges - Quiet Light Blue */
     --brand-gradient: #435a8a;
 
-    /* Action buttons - Quiet Light Blue */
-    --action-color: #4B69C6;
-    --action-hover: #3b53a0;
-    --btn-primary-bg: #4B69C6;
-    --btn-primary-hover: #3b53a0;
+    /* Action buttons - brand purple (shared with dark theme family) */
+    --action-color: #5c4580;
+    --action-hover: #6348b6;
+    --btn-primary-bg: #5c4580;
+    --btn-primary-hover: #6348b6;
 
     --text-light: #333333;
     /* Quiet Light Fg */
-    --text-muted: #AAAAAA;
-    /* Quiet Light Comment */
+    --text-muted: #595959;
+    /* WCAG AA (4.74:1) on light bg */
 
     --border-color: #E0E0E0;
     --card-bg: #FFFFFF;
@@ -54,10 +54,16 @@
 
     /* Minimal mappings */
     --bg: #F5F5F5;
-    --fg: #333333;
-    --muted: #AAAAAA;
+    --fg: #0f172a;
+    /* stronger foreground for readability */
+    --muted: #595959;
+    /* WCAG AA (4.74:1) on light bg */
     --border: #E0E0E0;
-    --accent: #7C5AE3;
+    --accent: #5c4580;
+    /* darker purple for contrast (4.7:1 with white) */
+
+    /* Layout: default fallback if JS hasn't measured the header yet */
+    --header-height-dynamic: 140px;
 
     /* Status Colors - Quiet Light */
     --success-bg: #e2f7dc;
@@ -93,18 +99,16 @@ body.dark-mode {
     /* Time badges - Monokai Dimmed Comment/Gray */
     --brand-gradient: #75715E;
 
-    /* Action buttons - Monokai Dimmed Red/Pink */
-    --action-color: #c7444a;
-    /* Dimmed Red */
-    --action-hover: #F92672;
-    /* Vibrant Red on hover */
-    --btn-primary-bg: #c7444a;
-    --btn-primary-hover: #F92672;
+    /* Action buttons - brand purple (matches light theme family) */
+    --action-color: #9876aa;
+    --action-hover: #ae81ff;
+    --btn-primary-bg: #9876aa;
+    --btn-primary-hover: #ae81ff;
 
     --text-light: #c5c8c6;
     /* Dimmed White */
-    --text-muted: #75715E;
-    /* Dimmed Comment */
+    --text-muted: #8f8b75;
+    /* Lightened comment tone for contrast on #1e1e1e */
 
     --border-color: #444444;
     --card-bg: #222222;
@@ -117,7 +121,7 @@ body.dark-mode {
 
     --bg: #1e1e1e;
     --fg: #c5c8c6;
-    --muted: #75715E;
+    --muted: #8f8b75;
     --border: #444444;
     --accent: #9876aa;
 
@@ -275,6 +279,17 @@ body.calendar-open header,
     border-radius: 6px;
     cursor: pointer;
     font-size: 0.9rem;
+}
+
+/* Day cells are <button>s for keyboard access; neutralize UA button styles */
+button.calendar-day {
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: inherit;
+    border: none;
+    background: transparent;
+    appearance: none;
+    -webkit-appearance: none;
 }
 
 .calendar-day:hover:not(.disabled):not(.empty) {
@@ -3024,19 +3039,7 @@ body::after {
     }
 }
 
-/* Accessible color system and typography */
-:root {
-    --bg: #F5F5F5;
-    /* editor.background */
-    --fg: #0f172a;
-    /* default foreground (stronger for readability) */
-    --muted: #595959;
-    /* Darker for WCAG AA (4.74:1) on light bg */
-    --border: #e0e0e0;
-    /* list.hoverBackground as border */
-    --accent: #5c4580;
-    /* Darker purple for better contrast (4.7:1 with white) */
-}
+/* Accessible color system tokens merged into the canonical :root block at the top */
 
 /* Explicit theme overrides via JS-applied classes */
 /* (reverted) explicit theme classes removed */
@@ -3448,13 +3451,6 @@ body::after {
     text-align: center;
     font-size: 9px;
     padding: 2px 6px;
-}
-
-/* Available badge - subtle muted green */
-.badge.available {
-    background: rgba(16, 185, 129, 0.12);
-    color: #6b9080;
-    border: none;
 }
 
 .badge.mint {
@@ -4473,13 +4469,6 @@ body.dark-mode .badge {
     color: #e4e4e7 !important;
 }
 
-body.dark-mode .badge.available {
-    background-color: rgba(52, 211, 153, 0.2) !important;
-    border-color: #34d399 !important;
-    color: #6ee7b7 !important;
-    /* Emerald 300 */
-}
-
 body.dark-mode .badge.mint {
     background-color: rgba(74, 222, 128, 0.2) !important;
     border-color: #4ade80 !important;
@@ -4747,29 +4736,6 @@ body.dark-mode .show-time {
     margin-top: 2px;
 }
 
-.time-period {
-    font-size: 0.65rem !important;
-    padding: 1px 6px !important;
-    margin-top: 4px;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.12) !important;
-    color: #fff !important;
-    backdrop-filter: blur(4px);
-}
-
-/* Override existing time-period colors to unify the look */
-.time-period.afternoon {
-    background: rgba(238, 155, 0, 0.25) !important;
-}
-
-.time-period.evening {
-    background: rgba(30, 64, 175, 0.4) !important;
-}
-
-.time-period.late-night {
-    background: rgba(107, 33, 168, 0.4) !important;
-}
-
 /* Increase max-width to allow more breathing room for filters */
 .main-content {
     max-width: 1600px !important;
@@ -4810,12 +4776,7 @@ main {
     padding-top: 140px;
 }
 
-/* Automagic Padding Logic */
-:root {
-    /* Default fallback if JS hasn't run yet */
-    --header-height-dynamic: 140px;
-}
-
+/* Automagic Padding Logic (--header-height-dynamic fallback lives in :root at the top) */
 .minimal main {
     /* Always use the dynamic height + buffer */
     padding-top: calc(var(--header-height-dynamic) + 16px) !important;
@@ -4938,14 +4899,6 @@ body.dark-mode.minimal .show-time .d {
     /* Bright Mist for Date Visibility */
     font-weight: 700 !important;
     opacity: 0.9;
-}
-
-/* Fix the overlapping period badge */
-.minimal .time-period {
-    position: relative !important;
-    display: inline-block !important;
-    margin-top: 8px !important;
-    z-index: 10 !important;
 }
 
 .minimal .show-main {
@@ -5176,7 +5129,7 @@ body.dark-mode .show-ctas a.btn.btn-secondary:hover {
     min-width: 220px;
     padding: 0.875rem 2rem;
     font-size: 1rem;
-    background: var(--action-color, #4B69C6);
+    background: var(--action-color, #5c4580);
     color: white;
     border: none;
     border-radius: 12px;

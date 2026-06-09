@@ -1264,6 +1264,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (tooltipText) {
             span.dataset.bio = tooltipText;
             span.setAttribute('aria-label', tooltipText);
+            span.setAttribute('tabindex', '0'); // keyboard access to the bio tooltip
           }
           span.textContent = name;
           wrapper.appendChild(span);
@@ -1747,10 +1748,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   if (favoritesBtn) {
+    favoritesBtn.setAttribute('aria-pressed', 'false');
     favoritesBtn.addEventListener('click', () => {
       showFavoritesOnly = !showFavoritesOnly;
       favoritesBtn.classList.toggle('active', showFavoritesOnly);
-      favoritesBtn.setAttribute('aria-pressed', showFavoritesOnly);
+      favoritesBtn.setAttribute('aria-pressed', String(showFavoritesOnly));
       render();
     });
   }
@@ -1839,15 +1841,18 @@ document.addEventListener('DOMContentLoaded', () => {
         date.setHours(0, 0, 0, 0);
         const dateStr = toLocalYMD(date); // YYYY-MM-DD format
 
-        const dayEl = document.createElement('div');
+        const dayEl = document.createElement('button');
+        dayEl.type = 'button';
         dayEl.className = 'calendar-day';
         dayEl.textContent = day;
         dayEl.dataset.date = dateStr;
+        dayEl.setAttribute('aria-label', formatDateLabel(dateStr));
 
         // Check if this date has shows based on current filter
         const hasShows = availableShowDates.has(dateStr);
         if (!hasShows) {
           dayEl.classList.add('disabled');
+          dayEl.disabled = true;
         }
 
         // Highlight today
@@ -2007,6 +2012,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     calendarBackdrop.addEventListener('click', closeCalendar);
+
+    // Escape closes the calendar
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !calendarPopup.classList.contains('hidden')) {
+        closeCalendar();
+      }
+    });
   }
 
   // Pull-to-refresh for mobile
@@ -2425,6 +2437,36 @@ document.addEventListener('DOMContentLoaded', () => {
   // Reset touch flag after a delay to allow for mixed input
   document.addEventListener('touchend', () => {
     setTimeout(() => { isTouch = false; }, 500);
+  });
+
+  // Keyboard access: show the bio tooltip on focus, hide on blur/Escape
+  document.addEventListener('focusin', (e) => {
+    const el = e.target.closest ? e.target.closest('.comedian') : null;
+    if (el && el.dataset.bio) {
+      currentComedian = el;
+      lastShowTime = Date.now();
+      const rect = el.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.bottom;
+      showTip(el.dataset.bio, x, y, el.dataset.website, el.textContent.trim());
+      requestAnimationFrame(() => {
+        tooltipWidth = tooltip.offsetWidth;
+        tooltipHeight = tooltip.offsetHeight;
+        updateTooltipPosition(x, y);
+      });
+    }
+  });
+
+  document.addEventListener('focusout', (e) => {
+    if (e.target.closest && e.target.closest('.comedian')) {
+      hideTip();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && tooltipVisible) {
+      hideTip();
+    }
   });
 
   // Register/refresh the service worker so app JS and assets update reliably
