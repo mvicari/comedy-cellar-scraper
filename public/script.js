@@ -80,6 +80,175 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const saveFavorites = () => {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoriteComedians]));
+    updateFavCountBadge();
+  };
+
+  // Small count badge on the header favorites button
+  const updateFavCountBadge = () => {
+    if (!favoritesBtn) return;
+    let badge = favoritesBtn.querySelector('.fav-count');
+    if (favoriteComedians.size > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'fav-count';
+        favoritesBtn.appendChild(badge);
+      }
+      badge.textContent = favoriteComedians.size;
+    } else if (badge) {
+      badge.remove();
+    }
+  };
+  updateFavCountBadge();
+
+  // Title-case a stored (lowercased) favorite name for display
+  const displayFavName = (name) => String(name).replace(/\b\w/g, ch => ch.toUpperCase());
+
+  // Popover for managing the favorites list
+  let favManagerEl = null;
+  const closeFavManager = () => {
+    if (favManagerEl) {
+      favManagerEl.remove();
+      favManagerEl = null;
+    }
+  };
+
+  const openFavManager = (anchorEl) => {
+    closeFavManager();
+    favManagerEl = document.createElement('div');
+    favManagerEl.className = 'fav-manager';
+    favManagerEl.setAttribute('role', 'dialog');
+    favManagerEl.setAttribute('aria-label', 'Manage favorite comedians');
+
+    const title = document.createElement('div');
+    title.className = 'fav-manager-title';
+    title.textContent = 'Favorite comedians';
+    favManagerEl.appendChild(title);
+
+    const list = document.createElement('ul');
+    list.className = 'fav-manager-list';
+    [...favoriteComedians].sort().forEach(name => {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.textContent = displayFavName(name);
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'fav-manager-remove';
+      rm.setAttribute('aria-label', `Remove ${displayFavName(name)} from favorites`);
+      rm.textContent = '✕';
+      rm.addEventListener('click', () => {
+        favoriteComedians.delete(name);
+        saveFavorites();
+        li.remove();
+        if (!favoriteComedians.size) closeFavManager();
+        render();
+      });
+      li.append(span, rm);
+      list.appendChild(li);
+    });
+    favManagerEl.appendChild(list);
+    document.body.appendChild(favManagerEl);
+
+    // Position under the anchor, clamped to the viewport
+    try {
+      const rect = anchorEl.getBoundingClientRect();
+      const width = Math.min(280, window.innerWidth - 24);
+      let left = Math.min(rect.left, window.innerWidth - width - 12);
+      favManagerEl.style.left = `${Math.max(12, left)}px`;
+      favManagerEl.style.top = `${rect.bottom + 8}px`;
+      favManagerEl.style.width = `${width}px`;
+    } catch { /* default CSS position */ }
+
+    // Close on outside click
+    setTimeout(() => {
+      const onDoc = (e) => {
+        if (favManagerEl && !favManagerEl.contains(e.target)) {
+          closeFavManager();
+          document.removeEventListener('click', onDoc);
+        }
+      };
+      document.addEventListener('click', onDoc);
+    }, 0);
+  };
+
+  // Banner: favorites performing within the next 7 days
+  const FAV_BANNER_DISMISS_KEY = 'comedy-cellar-fav-banner-dismissed';
+  const updateFavBanner = () => {
+    let banner = document.getElementById('fav-banner');
+    if (!banner) {
+      const bar = document.getElementById('results-bar');
+      if (!bar || !bar.parentNode) return;
+      banner = document.createElement('div');
+      banner.id = 'fav-banner';
+      banner.className = 'fav-banner';
+      banner.hidden = true;
+      bar.parentNode.insertBefore(banner, bar);
+    }
+    if (!favoriteComedians.size || showFavoritesOnly ||
+      sessionStorage.getItem(FAV_BANNER_DISMISS_KEY) === '1') {
+      banner.hidden = true;
+      return;
+    }
+
+    const start = todayYMD();
+    const endD = new Date();
+    endD.setDate(endD.getDate() + 6);
+    const end = toLocalYMD(endD);
+    const names = new Set();
+    for (const s of allShows) {
+      const ds = s.displayDate || s.date || '';
+      if (ds < start || ds > end) continue;
+      for (const c of (s.comedians || [])) {
+        const raw = typeof c === 'string' ? c : (c.name || '');
+        if (raw && favoriteComedians.has(raw.toLowerCase().trim())) names.add(raw);
+      }
+    }
+    if (!names.size) {
+      banner.hidden = true;
+      return;
+    }
+
+    banner.innerHTML = '';
+    const text = document.createElement('span');
+    text.className = 'fav-banner-text';
+    text.textContent = `★ ${names.size} of your favorites perform this week`;
+    banner.appendChild(text);
+
+    const viewBtn = document.createElement('button');
+    viewBtn.type = 'button';
+    viewBtn.className = 'fav-banner-btn';
+    viewBtn.textContent = 'View';
+    viewBtn.addEventListener('click', () => {
+      showFavoritesOnly = true;
+      if (favoritesBtn) {
+        favoritesBtn.classList.add('active');
+        favoritesBtn.setAttribute('aria-pressed', 'true');
+      }
+      render();
+    });
+    banner.appendChild(viewBtn);
+
+    const manageBtn = document.createElement('button');
+    manageBtn.type = 'button';
+    manageBtn.className = 'fav-banner-btn';
+    manageBtn.textContent = 'Manage';
+    manageBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openFavManager(manageBtn);
+    });
+    banner.appendChild(manageBtn);
+
+    const dismissBtn = document.createElement('button');
+    dismissBtn.type = 'button';
+    dismissBtn.className = 'fav-banner-dismiss';
+    dismissBtn.setAttribute('aria-label', 'Dismiss');
+    dismissBtn.textContent = '✕';
+    dismissBtn.addEventListener('click', () => {
+      sessionStorage.setItem(FAV_BANNER_DISMISS_KEY, '1');
+      banner.hidden = true;
+    });
+    banner.appendChild(dismissBtn);
+
+    banner.hidden = false;
   };
 
   // Theme logic
@@ -609,6 +778,74 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) { return fixed; }
   };
 
+  // --- Add-to-calendar (.ics) export ---
+  const icsEscape = (s) => String(s || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+
+  const downloadShowICS = (show, displayVenue, eventTitle) => {
+    try {
+      const ds = show.displayDate || show.date;
+      const t24 = to24h(show.time || '');
+      if (!ds || !t24) return;
+      const [y, mo, d] = ds.split('-').map(Number);
+      const [hh, mm] = t24.split(':').map(Number);
+      // Show times are NY wall-clock; emit them with TZID so calendars place them correctly
+      const start = new Date(y, mo - 1, d, hh, mm);
+      const end = new Date(start.getTime() + 90 * 60000); // default 90-minute show
+      const fmt = (dt) =>
+        `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, '0')}${String(dt.getDate()).padStart(2, '0')}` +
+        `T${String(dt.getHours()).padStart(2, '0')}${String(dt.getMinutes()).padStart(2, '0')}00`;
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
+      const dv = String(displayVenue || '');
+      let address = '';
+      if (/macdougal|comedy cellar/i.test(dv)) address = '117 MacDougal St, New York, NY 10012';
+      else if (/village underground|fat black/i.test(dv)) address = '130 W 3rd St, New York, NY 10012';
+      const location = address ? `${dv}, ${address}` : dv;
+
+      const summary = eventTitle ? `${eventTitle} — Comedy Cellar` : `Comedy Cellar — ${dv}`;
+      const comedians = (show.comedians || [])
+        .map(c => typeof c === 'string' ? c : (c.name || ''))
+        .filter(Boolean)
+        .join(', ');
+      const descParts = [];
+      if (comedians) descParts.push(`Lineup: ${comedians}`);
+      if (show.reservationUrl) descParts.push(`Reserve: ${show.reservationUrl}`);
+
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Comedy Cellar Lineup//EN',
+        'BEGIN:VEVENT',
+        `UID:${show.timestamp || makeShowId(show) || Date.now()}@ccscraper`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;TZID=America/New_York:${fmt(start)}`,
+        `DTEND;TZID=America/New_York:${fmt(end)}`,
+        `SUMMARY:${icsEscape(summary)}`,
+        descParts.length ? `DESCRIPTION:${icsEscape(descParts.join('\n'))}` : '',
+        `LOCATION:${icsEscape(location)}`,
+        show.reservationUrl ? `URL:${show.reservationUrl}` : '',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].filter(Boolean);
+
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `comedy-cellar-${ds}-${t24.replace(':', '')}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      console.error('Failed to build calendar file:', e);
+    }
+  };
+
   // Cache for filtered/sorted shows to avoid recomputation on pagination
   let cachedSortedShows = null;
   let cachedFilterKey = null;
@@ -812,6 +1049,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Update results bar with total + active filter chips
     updateResultsBar(sortedShows.length);
+    updateFavBanner();
 
     // Empty state with an exit
     if (!sortedShows.length) {
@@ -1151,8 +1389,8 @@ document.addEventListener('DOMContentLoaded', () => {
         primaryCtas.appendChild(reserveBtn);
       }
 
+      const secondaryCtas = li.querySelector('.show-ctas .secondary-ctas');
       if (extUrl) {
-        const secondaryCtas = li.querySelector('.show-ctas .secondary-ctas');
         const websiteBtn = document.createElement('a');
         websiteBtn.className = 'btn btn-secondary';
         websiteBtn.href = extUrl;
@@ -1160,6 +1398,17 @@ document.addEventListener('DOMContentLoaded', () => {
         websiteBtn.rel = 'noopener noreferrer';
         websiteBtn.textContent = 'Website';
         secondaryCtas.appendChild(websiteBtn);
+      }
+      // Add-to-calendar (.ics) download
+      if (ds && to24h(show.time || '')) {
+        const calBtn = document.createElement('button');
+        calBtn.type = 'button';
+        calBtn.className = 'btn btn-secondary btn-ics';
+        calBtn.title = 'Add to calendar';
+        calBtn.setAttribute('aria-label', 'Add this show to your calendar');
+        calBtn.textContent = '+ Cal';
+        calBtn.addEventListener('click', () => downloadShowICS(show, displayVenue, eventTitle));
+        secondaryCtas.appendChild(calBtn);
       }
 
       fragment.appendChild(li);

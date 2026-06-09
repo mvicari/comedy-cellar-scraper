@@ -292,8 +292,34 @@ class AutoComplete {
             }
         });
 
-        // Convert to array and sort by relevance
-        this.suggestions = Array.from(suggestions.values())
+        // Venue suggestions
+        const venueMap = new Map();
+        this.shows.forEach(show => {
+            const venue = this.displayVenueForShow(show);
+            if (venue && venue.toLowerCase().includes(queryLower)) {
+                if (!venueMap.has(venue)) {
+                    venueMap.set(venue, { text: venue, type: 'venue', category: 'Venues', shows: [show] });
+                } else {
+                    venueMap.get(venue).shows.push(show);
+                }
+            }
+        });
+
+        // Show title suggestions (special/titled shows)
+        const titleMap = new Map();
+        this.shows.forEach(show => {
+            const title = show.showTitle;
+            if (title && String(title).toLowerCase().includes(queryLower)) {
+                if (!titleMap.has(title)) {
+                    titleMap.set(title, { text: title, type: 'title', category: 'Shows', shows: [show] });
+                } else {
+                    titleMap.get(title).shows.push(show);
+                }
+            }
+        });
+
+        // Sort comedians by relevance
+        const comedianSuggestions = Array.from(suggestions.values())
             .sort((a, b) => {
                 // Prioritize exact matches
                 const aExact = a.text.toLowerCase().startsWith(queryLower);
@@ -307,7 +333,15 @@ class AutoComplete {
 
                 // Finally by name length (shorter matches first)
                 return a.text.length - b.text.length;
-            })
+            });
+
+        // Reserve a couple of slots for venues/titles, comedians fill the rest
+        const venueSuggestions = Array.from(venueMap.values()).slice(0, 2);
+        const titleSuggestions = Array.from(titleMap.values()).slice(0, 2);
+        const reserved = venueSuggestions.length + titleSuggestions.length;
+        this.suggestions = comedianSuggestions
+            .slice(0, Math.max(1, this.options.maxSuggestions - reserved))
+            .concat(venueSuggestions, titleSuggestions)
             .slice(0, this.options.maxSuggestions);
 
         if (this.suggestions.length > 0) {
@@ -435,9 +469,10 @@ class AutoComplete {
      * Get suggestion metadata
      */
     getSuggestionMeta(suggestion) {
+        const showCount = suggestion.shows ? suggestion.shows.length : 0;
+
         // For comedians, show the venues and dates they're performing
         if (suggestion.type === 'comedian' && suggestion.shows) {
-            const showCount = suggestion.shows.length;
             if (showCount === 1) {
                 const show = suggestion.shows[0];
                 const venueLabel = this.displayVenueForShow(show);
@@ -448,6 +483,13 @@ class AutoComplete {
                 const venueLabel = this.displayVenueForShow(firstShow);
                 return `${showCount} shows • ${venueLabel} and others`;
             }
+        }
+        if (suggestion.type === 'venue') {
+            return `${showCount} upcoming show${showCount === 1 ? '' : 's'}`;
+        }
+        if (suggestion.type === 'title' && suggestion.shows) {
+            const venueLabel = this.displayVenueForShow(suggestion.shows[0]);
+            return `${showCount} show${showCount === 1 ? '' : 's'} • ${venueLabel}`;
         }
         return '';
     }
