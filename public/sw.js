@@ -6,7 +6,7 @@ const STATIC_CACHE = 'comedy-cellar-static-v12';
 const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v12';
 
 // This will force the service worker to update when changed
-const BUILD_VERSION = '1.1.0';
+const BUILD_VERSION = '1.1.1';
 
 // Files to cache on install
 const STATIC_FILES = [
@@ -178,7 +178,7 @@ async function handleStaticRequest(request) {
     }
 
     // Network-first for CSS to avoid stale styles after deploy
-    if (url.pathname === '/styles.css') {
+    if (url.pathname === '/style.css') {
         try {
             const networkResponse = await fetch(request, { cache: 'no-cache' });
             if (networkResponse && networkResponse.ok) {
