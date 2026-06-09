@@ -75,7 +75,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const lastUpdatedEl = document.getElementById('last-updated');
 
   const FAVORITES_KEY = 'comedy-cellar-favorites';
-  let favoriteComedians = new Set(JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'));
+  // Drop junk entries (empty strings, non-strings) that may linger in storage
+  let favoriteComedians = new Set(
+    (JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]') || [])
+      .filter(n => typeof n === 'string' && n.trim())
+      .map(n => n.toLowerCase().trim())
+  );
   let showFavoritesOnly = false;
   let favRevision = 0; // bumped on every change so cached filter results invalidate
 
@@ -184,10 +189,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 0);
   };
 
+  // Transient toast for user feedback on async actions
+  let toastTimer = null;
+  const showToast = (msg) => {
+    let toast = document.getElementById('app-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'app-toast';
+      toast.className = 'app-toast';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 3500);
+  };
+
   // --- Web Push notifications for favorites ---
   const PUSH_FLAG_KEY = 'comedy-cellar-push-enabled';
+  // github.io serves the static fallback without a service worker, so no push there
   const pushSupported = () =>
-    'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window &&
+    !location.hostname.endsWith('github.io');
 
   const urlBase64ToUint8Array = (base64String) => {
     const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -281,12 +305,23 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       if (localStorage.getItem(PUSH_FLAG_KEY) === '1') {
         await unsubscribePush();
+        showToast('Lineup notifications turned off');
+      } else if (Notification.permission === 'denied') {
+        showToast('Notifications are blocked for this site — enable them in your browser settings');
       } else {
         const perm = await Notification.requestPermission();
-        if (perm === 'granted') await subscribePush();
+        if (perm === 'granted') {
+          await subscribePush();
+          showToast(favoriteComedians.size
+            ? 'You’ll be notified when a favorite is added to a lineup'
+            : 'Notifications on — star some comedians to get lineup alerts');
+        } else {
+          showToast('Notification permission was not granted');
+        }
       }
     } catch (e) {
       console.error('Push toggle failed:', e);
+      showToast('Could not enable notifications — the server may not support push yet');
     }
     btn.disabled = false;
     updatePushUI();
@@ -309,8 +344,50 @@ document.addEventListener('DOMContentLoaded', () => {
       banner.hidden = true;
       listEl.parentNode.insertBefore(banner, listEl);
     }
-    if (!favoriteComedians.size || showFavoritesOnly ||
-      sessionStorage.getItem(FAV_BANNER_DISMISS_KEY) === '1') {
+    if (!favoriteComedians.size) {
+      banner.hidden = true;
+      return;
+    }
+
+    const appendManageBtn = () => {
+      const manageBtn = document.createElement('button');
+      manageBtn.type = 'button';
+      manageBtn.className = 'fav-banner-btn';
+      manageBtn.textContent = 'Manage';
+      manageBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openFavManager(manageBtn);
+      });
+      banner.appendChild(manageBtn);
+    };
+
+    const appendBellBtn = () => {
+      if (!pushSupported()) return;
+      const bellBtn = document.createElement('button');
+      bellBtn.type = 'button';
+      bellBtn.className = 'fav-banner-btn push-toggle';
+      bellBtn.textContent = pushToggleLabel();
+      bellBtn.title = 'Get a notification when a favorite is added to a lineup';
+      bellBtn.addEventListener('click', () => handlePushToggle(bellBtn));
+      banner.appendChild(bellBtn);
+    };
+
+    // While the favorites filter is active, the banner becomes a management
+    // strip — the always-available path to viewing/removing favorites
+    if (showFavoritesOnly) {
+      banner.innerHTML = '';
+      const text = document.createElement('span');
+      text.className = 'fav-banner-text';
+      const n = favoriteComedians.size;
+      text.textContent = `★ Filtering by your ${n} favorite${n === 1 ? '' : 's'}`;
+      banner.appendChild(text);
+      appendManageBtn();
+      appendBellBtn();
+      banner.hidden = false;
+      return;
+    }
+
+    if (sessionStorage.getItem(FAV_BANNER_DISMISS_KEY) === '1') {
       banner.hidden = true;
       return;
     }
@@ -353,25 +430,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     banner.appendChild(viewBtn);
 
-    const manageBtn = document.createElement('button');
-    manageBtn.type = 'button';
-    manageBtn.className = 'fav-banner-btn';
-    manageBtn.textContent = 'Manage';
-    manageBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openFavManager(manageBtn);
-    });
-    banner.appendChild(manageBtn);
-
-    if (pushSupported()) {
-      const bellBtn = document.createElement('button');
-      bellBtn.type = 'button';
-      bellBtn.className = 'fav-banner-btn push-toggle';
-      bellBtn.textContent = pushToggleLabel();
-      bellBtn.title = 'Get a notification when a favorite is added to a lineup';
-      bellBtn.addEventListener('click', () => handlePushToggle(bellBtn));
-      banner.appendChild(bellBtn);
-    }
+    appendManageBtn();
+    appendBellBtn();
 
     const dismissBtn = document.createElement('button');
     dismissBtn.type = 'button';
