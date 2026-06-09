@@ -153,7 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (pushSupported()) {
       const pushRow = document.createElement('button');
       pushRow.type = 'button';
-      pushRow.className = 'fav-manager-push';
+      pushRow.className = 'fav-manager-push push-toggle';
       pushRow.textContent = pushToggleLabel();
       pushRow.title = 'Get a notification when a favorite is added to a lineup';
       pushRow.addEventListener('click', () => handlePushToggle(pushRow));
@@ -255,6 +255,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const pushToggleLabel = () =>
     localStorage.getItem(PUSH_FLAG_KEY) === '1' ? '🔔 Notifications on' : '🔔 Notify me';
 
+  // Sync every push-toggle surface: header bell + any text toggles in the
+  // favorites banner/manager
+  const pushBtn = document.getElementById('push-btn');
+  const updatePushUI = () => {
+    const on = localStorage.getItem(PUSH_FLAG_KEY) === '1';
+    if (pushBtn) {
+      pushBtn.hidden = !pushSupported();
+      pushBtn.classList.toggle('active', on);
+      pushBtn.setAttribute('aria-pressed', String(on));
+      const label = on
+        ? 'Lineup notifications on — click to disable'
+        : 'Notify me when favorites are added to a lineup';
+      pushBtn.title = label;
+      pushBtn.setAttribute('aria-label', label);
+    }
+    document.querySelectorAll('.push-toggle').forEach(b => {
+      b.textContent = pushToggleLabel();
+    });
+  };
+
   const handlePushToggle = async (btn) => {
     if (!pushSupported()) return;
     btn.disabled = true;
@@ -269,8 +289,13 @@ document.addEventListener('DOMContentLoaded', () => {
       console.error('Push toggle failed:', e);
     }
     btn.disabled = false;
-    btn.textContent = pushToggleLabel();
+    updatePushUI();
   };
+
+  if (pushBtn) {
+    pushBtn.addEventListener('click', () => handlePushToggle(pushBtn));
+  }
+  updatePushUI();
 
   // Banner: favorites performing within the next 7 days
   const FAV_BANNER_DISMISS_KEY = 'comedy-cellar-fav-banner-dismissed';
@@ -341,7 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (pushSupported()) {
       const bellBtn = document.createElement('button');
       bellBtn.type = 'button';
-      bellBtn.className = 'fav-banner-btn';
+      bellBtn.className = 'fav-banner-btn push-toggle';
       bellBtn.textContent = pushToggleLabel();
       bellBtn.title = 'Get a notification when a favorite is added to a lineup';
       bellBtn.addEventListener('click', () => handlePushToggle(bellBtn));

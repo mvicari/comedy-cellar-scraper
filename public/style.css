@@ -4120,3 +4120,29 @@ body.dark-mode .show-ctas a.btn.btn-secondary:hover {
 .fav-manager-push:hover {
     background: var(--hover-bg);
 }
+
+/* Header bell: push-notification toggle, styled like the other icon buttons */
+.minimal #push-btn {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: var(--fg);
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.minimal #push-btn:hover {
+    background: rgba(128, 128, 128, 0.15);
+}
+
+.minimal #push-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+}
