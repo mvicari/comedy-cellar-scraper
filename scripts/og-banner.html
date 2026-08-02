@@ -15,8 +15,8 @@
       height: 630px;
       overflow: hidden;
       font-family: 'Segoe UI', -apple-system, system-ui, sans-serif;
-      background: linear-gradient(135deg, #2a1f3d 0%, #5c4580 60%, #7C5AE3 100%);
-      color: #fff;
+      background: #E7E8E6;
+      color: #36434A;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -24,17 +24,24 @@
       position: relative;
     }
 
-    .star {
+    .color-rail {
       position: absolute;
-      color: rgba(255, 255, 255, 0.08);
-      font-size: 300px;
-      right: 40px;
-      top: 110px;
-      line-height: 1;
+      inset: 0 auto 0 0;
+      width: 24px;
+      background: linear-gradient(to bottom, #3F6573 0 34%, #E08A70 34% 67%, #687A43 67% 100%);
+    }
+
+    .kicker {
+      margin-bottom: 14px;
+      color: #3F6573;
+      font-size: 23px;
+      font-weight: 750;
+      letter-spacing: 4px;
+      text-transform: uppercase;
     }
 
     h1 {
-      font-size: 92px;
+      font-size: 88px;
       font-weight: 800;
       letter-spacing: -2px;
       line-height: 1.05;
@@ -44,7 +51,7 @@
       margin-top: 28px;
       font-size: 38px;
       font-weight: 400;
-      color: rgba(255, 255, 255, 0.85);
+      color: #4F5F65;
       max-width: 850px;
       line-height: 1.35;
     }
@@ -56,9 +63,9 @@
     }
 
     .chip {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 999px;
+      background: #F2F1EC;
+      border: 1px solid #C8CDCA;
+      border-radius: 14px;
       padding: 14px 32px;
       font-size: 26px;
       font-weight: 600;
@@ -69,14 +76,27 @@
       bottom: 42px;
       left: 90px;
       font-size: 26px;
-      color: rgba(255, 255, 255, 0.55);
+      color: #4F5F65;
       letter-spacing: 0.5px;
+    }
+
+    .rule {
+      position: absolute;
+      right: 90px;
+      top: 76px;
+      width: 260px;
+      height: 10px;
+      border-radius: 8px;
+      background: #3F6573;
+      box-shadow: 0 22px 0 #E08A70, 0 44px 0 #687A43;
     }
   </style>
 </head>
 
 <body>
-  <div class="star">★</div>
+  <div class="color-rail"></div>
+  <div class="rule"></div>
+  <div class="kicker">Live lineups · New York City</div>
   <h1>Comedy Cellar NYC<br>Lineups</h1>
   <div class="sub">Every show, every room — comedians, prices &amp; reservations on one fast page.</div>
   <div class="chips">

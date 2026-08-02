@@ -39,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const chipTomorrow = document.getElementById('chip-tomorrow');
   const chipWeekend = document.getElementById('chip-weekend');
   const showCountEl = document.getElementById('show-count');
+  const scheduleHeadingEl = document.getElementById('schedule-heading');
   const favoritesBtn = document.getElementById('favorites-btn');
   const themeToggle = document.getElementById('theme-toggle');
   const listEl = document.getElementById('shows');
@@ -456,6 +457,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const applyTheme = (isDark) => {
     document.body.classList.toggle('dark-mode', isDark);
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = isDark ? '#2B383C' : '#CFD8DA';
     if (themeToggle) {
       const sun = themeToggle.querySelector('.sun-icon');
       const moon = themeToggle.querySelector('.moon-icon');
@@ -500,13 +503,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const applyFilterCollapse = (isCollapsed) => {
     if (headerControls && filterToggle) {
       headerControls.classList.toggle('collapsed', isCollapsed);
+      headerControls.setAttribute('aria-hidden', String(isCollapsed));
+      headerControls.inert = isCollapsed;
       filterToggle.classList.toggle('active', !isCollapsed);
+      filterToggle.setAttribute('aria-expanded', String(!isCollapsed));
     }
   };
 
-  // Initialize filter collapse state (default to collapsed)
+  // Keep the full utility bar visible on larger screens, while preserving a
+  // compact first view on phones. A user's explicit choice wins thereafter.
   const storedFilterState = localStorage.getItem(FILTER_COLLAPSED_KEY);
-  const isFilterCollapsed = storedFilterState === null ? true : storedFilterState === 'true';
+  const defaultFilterCollapsed = window.matchMedia('(max-width: 640px)').matches;
+  const isFilterCollapsed = storedFilterState === null ? defaultFilterCollapsed : storedFilterState === 'true';
   applyFilterCollapse(isFilterCollapsed);
 
   if (filterToggle) {
@@ -813,11 +821,120 @@ document.addEventListener('DOMContentLoaded', () => {
   // Helper to clone a badge template
   const cloneBadge = (key) => badgeTemplates[key] ? badgeTemplates[key].cloneNode(true) : null;
 
+  // Return New York wall-clock parts so "Next up" is correct for the venue,
+  // regardless of the viewer's local timezone.
+  function newYorkNowParts(now = new Date()) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/New_York',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(now);
+      const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return {
+        date: `${values.year}-${values.month}-${values.day}`,
+        time: `${values.hour}:${values.minute}`
+      };
+    } catch (_) {
+      return {
+        date: toLocalYMD(now),
+        time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+      };
+    }
+  }
+
+  function showChronologyKey(show) {
+    const showDate = String(show.displayDate || show.date || '');
+    const showTime = to24h(show.time || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(showDate) || !showTime) return '';
+    const parsedDate = safeParseYMD(showDate);
+    if (!parsedDate) return '';
+    // The Cellar lists after-midnight performances under the previous evening
+    // and sorts them after the 11pm shows, so carry those times into the next day.
+    if (showTime < '06:00') parsedDate.setDate(parsedDate.getDate() + 1);
+    return `${toLocalYMD(parsedDate)}T${showTime}`;
+  }
+
+  function findNextUpShow(shows, activeDate, activeWeekendDates, now = new Date()) {
+    const newYorkNow = newYorkNowParts(now);
+    if (activeWeekendDates) return null;
+    const previousDate = safeParseYMD(newYorkNow.date);
+    previousDate.setDate(previousDate.getDate() - 1);
+    const previousDateYMD = toLocalYMD(previousDate);
+    const isLateNightCarryover = newYorkNow.time < '06:00';
+    if (activeDate && activeDate !== newYorkNow.date &&
+      !(isLateNightCarryover && activeDate === previousDateYMD)) return null;
+
+    const nowKey = `${newYorkNow.date}T${newYorkNow.time}`;
+    const candidates = shows
+      .map((show, index) => ({ show, index, key: showChronologyKey(show) }))
+      .filter(candidate => candidate.key && candidate.key >= nowKey)
+      .sort((a, b) => a.key.localeCompare(b.key) || a.index - b.index);
+    return candidates.length ? candidates[0].show : null;
+  }
+
+  function classifyVenuePresentation(show, displayVenue) {
+    const details = [show.venue, show.location, show.city, show.cityCode, show.roomId, displayVenue]
+      .filter(value => value !== undefined && value !== null)
+      .join(' ');
+    const normalized = venueKey(details);
+
+    if (/villageunderground|cellarvu/.test(normalized) || show.roomId === 2 || show.roomId === '2') {
+      return {
+        venue: 'village-underground',
+        room: 'village-underground',
+        theme: 'mineral',
+        venueLabel: 'Village Underground',
+        roomLabel: 'Main Room'
+      };
+    }
+    if (/fatblackpussycat|fbpc/.test(normalized)) {
+      const room = /lounge/.test(normalized) || show.roomId === 'lounge' ? 'fbpc-lounge' : 'fbpc-bar';
+      return {
+        venue: 'fat-black-pussycat',
+        room,
+        theme: 'moss',
+        venueLabel: 'Fat Black Pussycat',
+        roomLabel: room === 'fbpc-lounge' ? 'Lounge' : 'Bar'
+      };
+    }
+    if (/macdougal|macougal|comedycellar/.test(normalized) || show.roomId === 1 || show.roomId === '1') {
+      return {
+        venue: 'macdougal',
+        room: 'macdougal',
+        theme: 'apricot',
+        venueLabel: 'Comedy Cellar',
+        roomLabel: 'Main Room'
+      };
+    }
+    return {
+      venue: venueKey(show.venue || displayVenue) || 'other',
+      room: 'other',
+      theme: 'slate',
+      venueLabel: displayVenue,
+      roomLabel: ''
+    };
+  }
+
   // Show count under the page title (active filters are visible in the
   // filter controls themselves, so no separate chips row)
   const updateResultsBar = (count) => {
-    if (!showCountEl) return;
-    showCountEl.textContent = `${count} show${count === 1 ? '' : 's'}`;
+    if (showCountEl) showCountEl.textContent = `${count} show${count === 1 ? '' : 's'}`;
+    if (!scheduleHeadingEl) return;
+    if (selectedDate) {
+      const selected = safeParseYMD(selectedDate);
+      scheduleHeadingEl.textContent = selected
+        ? selected.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+        : 'Upcoming shows';
+    } else if (weekendDates) {
+      scheduleHeadingEl.textContent = 'This weekend';
+    } else {
+      scheduleHeadingEl.textContent = 'Upcoming shows';
+    }
   };
 
   const render = () => {
@@ -1003,6 +1120,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const showAllDates = !date;
+    const nextUpShow = findNextUpShow(sortedShows, date, weekendDates);
 
     // Get only the items we need to render (respecting pagination)
     const startIdx = isAppend ? (paginationState.page - 1) * SHOWS_PER_PAGE : 0;
@@ -1023,15 +1141,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!render._lastDate || render._lastDate !== itemDate) {
           const divider = document.createElement('li');
           divider.className = 'date-break';
+          divider.setAttribute('role', 'presentation');
+          const heading = document.createElement('h2');
+          heading.className = 'date-divider date-group-heading';
           const d = safeParseYMD(itemDate);
           if (d) {
-            const wd = d.toLocaleDateString(undefined, { weekday: 'short' });
-            const mo = d.toLocaleDateString(undefined, { month: 'short' });
-            const dy = d.getDate();
-            divider.innerHTML = `<div class="date-divider"><span class="wd">${wd}</span><span class="md">${mo} ${dy}</span></div>`;
+            const dateTime = document.createElement('time');
+            dateTime.dateTime = itemDate;
+            dateTime.setAttribute('aria-label', d.toLocaleDateString(undefined, {
+              weekday: 'long',
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric'
+            }));
+            const weekday = document.createElement('span');
+            weekday.className = 'wd';
+            weekday.textContent = d.toLocaleDateString(undefined, { weekday: 'short' });
+            const monthDay = document.createElement('span');
+            monthDay.className = 'md';
+            monthDay.textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            dateTime.append(weekday, monthDay);
+            heading.appendChild(dateTime);
           } else {
-            divider.innerHTML = `<div class="date-divider"><span class="md">${itemDate}</span></div>`;
+            const monthDay = document.createElement('span');
+            monthDay.className = 'md';
+            monthDay.textContent = itemDate;
+            heading.appendChild(monthDay);
           }
+          divider.appendChild(heading);
           fragment.appendChild(divider);
           render._lastDate = itemDate;
         }
@@ -1057,10 +1194,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const show = item.show;
       const ds = itemDate;
       const li = document.createElement('li');
-      li.className = 'show';
+      li.className = 'show show-card';
       const sid = makeShowId(show);
       if (sid) li.id = `show-${sid}`;
-      const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || 'Unknown')).join(', ');
       let price = '';
       const rawPrice =
         show.coverPrice !== undefined && show.coverPrice !== null && show.coverPrice !== ''
@@ -1084,6 +1220,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (show.mint === true || show.roomId === 2 || /village underground/i.test(String(displayVenue))) {
         displayVenue = 'Village Underground';
       }
+      const venuePresentation = classifyVenuePresentation(show, displayVenue);
+      li.dataset.venue = venuePresentation.venue;
+      li.dataset.room = venuePresentation.room;
+      li.dataset.venueTheme = venuePresentation.theme;
+      if (ds) li.dataset.date = ds;
+      if (show.time) li.dataset.time = show.time;
+      if (show === nextUpShow) li.classList.add('next-up');
       const hasMint = show.mint;
       const hasAlmost = show.almostSoldOut;
       // New Year's Eve badge for Dec 31 shows
@@ -1166,8 +1309,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return wrapper;
       }).filter(Boolean);
 
-      const comediansHtml = comedianFragments.map(frag => frag.outerHTML).join(' ');
-
       const dateLabel = (() => {
         const ds = show.displayDate || show.date;
         if (!ds) return '';
@@ -1181,46 +1322,67 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const extUrl = show.forwardUrl || show.website || show.externalUrl || show.url || '';
 
-      li.innerHTML = `
-          <div class="show-time"><div class="t"></div></div>
-          <div class="show-main"></div>
-          <div class="show-ctas">
-            <div class="primary-ctas"></div>
-            <div class="secondary-ctas"></div>
-          </div>`;
+      const timeDivContainer = document.createElement('div');
+      timeDivContainer.className = 'show-time';
+      const timeDiv = document.createElement(ds && to24h(show.time || '') ? 'time' : 'div');
+      timeDiv.className = 't';
+      timeDiv.textContent = show.time || '';
+      if (timeDiv.tagName === 'TIME') timeDiv.dateTime = `${ds}T${to24h(show.time || '')}`;
+      timeDivContainer.appendChild(timeDiv);
 
-      const timeDiv = li.querySelector('.show-time .t');
-      if (timeDiv) timeDiv.textContent = show.time || '';
-
-      if (dateLabel || hasSoldOut || hasAlmost) {
-        const timeDivContainer = li.querySelector('.show-time');
-        if (timeDivContainer) {
-          const frag = document.createDocumentFragment();
-          if (dateLabel) {
-            const dDiv = document.createElement('div');
-            dDiv.className = 'd';
-            dDiv.textContent = dateLabel;
-            frag.appendChild(dDiv);
-          }
-          // Use cloneBadge for efficient badge insertion
-          if (hasSoldOut) frag.appendChild(cloneBadge('soldOut'));
-          if (hasAlmost) frag.appendChild(cloneBadge('almost'));
-          timeDivContainer.appendChild(frag);
-        }
+      if (show === nextUpShow) {
+        const nextUpBadge = document.createElement('span');
+        nextUpBadge.className = 'next-up-badge';
+        nextUpBadge.textContent = 'Next up';
+        timeDivContainer.appendChild(nextUpBadge);
       }
 
-      const showMain = li.querySelector('.show-main');
+      const showMain = document.createElement('div');
+      showMain.className = 'show-main';
+      const showCtas = document.createElement('div');
+      showCtas.className = 'show-ctas';
+      const primaryCtas = document.createElement('div');
+      primaryCtas.className = 'primary-ctas';
+      const secondaryCtas = document.createElement('div');
+      secondaryCtas.className = 'secondary-ctas';
+      showCtas.append(primaryCtas, secondaryCtas);
+      li.append(timeDivContainer, showMain, showCtas);
 
+      if (dateLabel || hasSoldOut || hasAlmost) {
+        const frag = document.createDocumentFragment();
+        if (dateLabel) {
+          const dDiv = document.createElement('div');
+          dDiv.className = 'd';
+          dDiv.textContent = dateLabel;
+          frag.appendChild(dDiv);
+        }
+        // Use cloneBadge for efficient badge insertion
+        if (hasSoldOut) frag.appendChild(cloneBadge('soldOut'));
+        if (hasAlmost) frag.appendChild(cloneBadge('almost'));
+        timeDivContainer.appendChild(frag);
+      }
+
+      const venueRow = document.createElement('div');
+      venueRow.className = 'show-venue-row';
       const venueDiv = document.createElement('div');
       venueDiv.className = 'show-venue';
-      const venueText = document.createTextNode(displayVenue);
+      venueDiv.title = displayVenue;
+      const venueText = document.createTextNode(venuePresentation.venueLabel);
       venueDiv.appendChild(venueText);
       // Use cloneBadge for efficient badge insertion
       if (hasMint) venueDiv.appendChild(cloneBadge('mint'));
       if (isNYE) venueDiv.appendChild(cloneBadge('nye'));
       if (isHoliday) venueDiv.appendChild(cloneBadge('holiday'));
       if (isBrunch) venueDiv.appendChild(cloneBadge('brunch'));
-      showMain.appendChild(venueDiv);
+      venueRow.appendChild(venueDiv);
+      if (venuePresentation.roomLabel) {
+        const roomBadge = document.createElement('span');
+        roomBadge.className = 'room-badge';
+        roomBadge.dataset.room = venuePresentation.room;
+        roomBadge.textContent = venuePresentation.roomLabel;
+        venueRow.appendChild(roomBadge);
+      }
+      showMain.appendChild(venueRow);
 
       if (eventTitle && !isBrunch) {
         const titleDiv = document.createElement('div');
@@ -1243,19 +1405,20 @@ document.addEventListener('DOMContentLoaded', () => {
         showMain.appendChild(noteDiv);
       }
 
-      if (comediansHtml) {
+      if (comedianFragments.length) {
         const comediansDiv = document.createElement('div');
         comediansDiv.className = 'show-comedians';
-        comediansDiv.innerHTML = comediansHtml;
+        comedianFragments.forEach(fragment => comediansDiv.appendChild(fragment));
         showMain.appendChild(comediansDiv);
       } else if (!eventTitle && !seriesName && !isNYE && !isHoliday && !isBrunch) {
         const comediansDiv = document.createElement('div');
         comediansDiv.className = 'show-comedians no-lineup';
-        comediansDiv.innerHTML = '<em>no comedians listed yet</em>';
+        const emptyLineup = document.createElement('em');
+        emptyLineup.textContent = 'no comedians listed yet';
+        comediansDiv.appendChild(emptyLineup);
         showMain.appendChild(comediansDiv);
       }
 
-      const primaryCtas = li.querySelector('.show-ctas .primary-ctas');
       if (price) {
         const priceSpan = document.createElement('span');
         priceSpan.className = 'price';
@@ -1280,10 +1443,10 @@ document.addEventListener('DOMContentLoaded', () => {
         reserveBtn.target = '_blank';
         reserveBtn.rel = 'noopener noreferrer';
         reserveBtn.textContent = 'Reserve';
+        reserveBtn.setAttribute('aria-label', `Reserve at ${displayVenue} for ${show.time || 'this show'}`);
         primaryCtas.appendChild(reserveBtn);
       }
 
-      const secondaryCtas = li.querySelector('.show-ctas .secondary-ctas');
       if (extUrl) {
         const websiteBtn = document.createElement('a');
         websiteBtn.className = 'btn btn-secondary';

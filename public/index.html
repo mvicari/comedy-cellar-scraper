@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#705697" />
+  <meta name="theme-color" content="#CFD8DA" />
   <meta name="format-detection" content="telephone=no" />
 
   <!-- iOS Web App Config -->
@@ -32,10 +32,10 @@
   <meta name="twitter:description"
     content="Fast, searchable lineups for every Comedy Cellar show — dates, comedians, prices, and reservations." />
   <meta name="twitter:image" content="https://ccscraper.littlebrain.one/og-image.png" />
-  <link rel="manifest" href="manifest.json?v=1.0.7" />
+  <link rel="manifest" href="manifest.json?v=1.0.8" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="mask-icon" href="safari-pinned-tab.svg" color="#bd93f9" />
-  <link rel="stylesheet" href="style.css?v=5.2.0" />
+  <link rel="mask-icon" href="safari-pinned-tab.svg" color="#3F6573" />
+  <link rel="stylesheet" href="style.css?v=5.3.0" />
 </head>
 
 <body class="minimal">
@@ -57,6 +57,7 @@
     <div class="header-inner">
       <div class="header-title-group">
         <div class="title-stack">
+          <span class="site-kicker">Live lineups · New York City</span>
           <h1>Comedy Cellar NYC</h1>
           <span id="show-count" class="show-count" aria-live="polite"></span>
         </div>
@@ -98,7 +99,7 @@
             </svg>
           </button>
           <button id="filter-toggle" type="button" class="filter-toggle" aria-label="Toggle filters"
-            title="Toggle filters">
+            aria-controls="filters-panel" aria-expanded="true" title="Toggle filters">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <line x1="4" y1="21" x2="4" y2="14"></line>
@@ -114,7 +115,7 @@
           </button>
         </div>
       </div>
-      <div class="header-controls" aria-label="Filters">
+      <div id="filters-panel" class="header-controls" aria-label="Filters">
         <div class="row">
           <div class="date-filter-wrapper">
             <button id="filter-date-btn" type="button" aria-label="Filter by date" aria-haspopup="dialog"
@@ -174,7 +175,14 @@
       <div class="pull-refresh-spinner"></div>
       <span class="pull-refresh-text">Pull to refresh</span>
     </div>
-    <ol id="shows" class="list" aria-live="polite"></ol>
+    <div class="schedule-intro">
+      <div>
+        <span class="section-kicker">Schedule</span>
+        <h2 id="schedule-heading">Upcoming shows</h2>
+      </div>
+      <span class="schedule-timezone">Times shown in New York</span>
+    </div>
+    <ol id="shows" class="list schedule-list" aria-labelledby="schedule-heading" aria-live="polite"></ol>
   </main>
   <footer class="footer">
     <small>Last updated: <span id="last-updated">-</span></small>
@@ -190,7 +198,7 @@
     ↑
   </button>
   <script src="AutoComplete.js"></script>
-  <script type="module" src="script.js?v=5.2.0"></script>
+  <script type="module" src="script.js?v=5.3.0"></script>
 </body>
 
 </html>

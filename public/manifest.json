@@ -4,8 +4,8 @@
   "description": "Real-time Comedy Cellar lineup information and show schedules",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#1a1a1a",
-  "theme_color": "#705697",
+  "background_color": "#E7E8E6",
+  "theme_color": "#CFD8DA",
   "orientation": "portrait-primary",
   "scope": ".",
   "lang": "en-US",
@@ -73,5 +73,4 @@
     "client_mode": "navigate-existing"
   }
 }
-
 
