@@ -2,7 +2,7 @@
 	admin off
 }
 
-{$APP_HOST} {
+{$APP_HOST}, {$APP_ALT_HOST} {
 	encode zstd gzip
 	reverse_proxy app:3000
 

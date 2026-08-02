@@ -21,6 +21,7 @@ Generate `ADMIN_API_KEY` and `SESSION_SECRETS` independently with `openssl rand 
 
 ```dotenv
 APP_HOST=ccscraper.littlebrain.one
+APP_ALT_HOST=167-71-99-49.sslip.io
 NODE_ENV=production
 PORT=3000
 NODE_OPTIONS=--max-old-space-size=256
@@ -40,7 +41,7 @@ DB_CACHE_SIZE_KB=32768
 DB_MMAP_SIZE_BYTES=67108864
 ```
 
-For a pre-cutover test, set `APP_HOST` and both origin lists to the temporary HTTPS hostname. Keep exactly one app replica while sessions use SQLite.
+For a pre-cutover test, set `APP_HOST` to the temporary HTTPS hostname and `APP_ALT_HOST` to the production hostname. Keep exactly one app replica while sessions use SQLite.
 
 ## Deploy or update
 
