@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#CFD8DA" />
+  <meta name="theme-color" content="#D9E3E7" />
   <meta name="format-detection" content="telephone=no" />
 
   <!-- iOS Web App Config -->
@@ -32,10 +32,10 @@
   <meta name="twitter:description"
     content="Fast, searchable lineups for every Comedy Cellar show — dates, comedians, prices, and reservations." />
   <meta name="twitter:image" content="https://ccscraper.littlebrain.one/og-image.png" />
-  <link rel="manifest" href="manifest.json?v=1.0.8" />
+  <link rel="manifest" href="manifest.json?v=2.0.0" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="mask-icon" href="safari-pinned-tab.svg" color="#3F6573" />
-  <link rel="stylesheet" href="style.css?v=5.3.0" />
+  <link rel="mask-icon" href="safari-pinned-tab.svg" color="#264951" />
+  <link rel="stylesheet" href="style.css?v=6.0.0" />
 </head>
 
 <body class="minimal">
@@ -58,7 +58,7 @@
       <div class="header-title-group">
         <div class="title-stack">
           <span class="site-kicker">Live lineups · New York City</span>
-          <h1>Comedy Cellar NYC</h1>
+          <h1>Comedy Cellar <span aria-hidden="true">/ NYC</span></h1>
           <span id="show-count" class="show-count" aria-live="polite"></span>
         </div>
         <div class="header-icons">
@@ -117,28 +117,40 @@
       </div>
       <div id="filters-panel" class="header-controls" aria-label="Filters">
         <div class="row">
-          <div class="date-filter-wrapper">
-            <button id="filter-date-btn" type="button" aria-label="Filter by date" aria-haspopup="dialog"
-              title="Filter by date">All dates</button>
-            <button id="calendar-toggle" type="button" aria-label="Open calendar" title="Open calendar">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5" fill="none" />
-                <line x1="2" y1="6" x2="14" y2="6" stroke="currentColor" stroke-width="1.5" />
-                <line x1="5" y1="1" x2="5" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                <line x1="11" y1="1" x2="11" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-              </svg>
-            </button>
+          <div class="filter-field filter-field-date">
+            <span class="filter-label" aria-hidden="true">Date</span>
+            <div class="date-filter-wrapper">
+              <button id="filter-date-btn" type="button" aria-label="Filter by date" aria-haspopup="dialog"
+                title="Filter by date">All dates</button>
+              <button id="calendar-toggle" type="button" aria-label="Open calendar" title="Open calendar">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5" fill="none" />
+                  <line x1="2" y1="6" x2="14" y2="6" stroke="currentColor" stroke-width="1.5" />
+                  <line x1="5" y1="1" x2="5" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  <line x1="11" y1="1" x2="11" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
           </div>
-          <select id="filter-location" aria-label="Location">
-            <option value="all">All locations</option>
-          </select>
-          <select id="filter-data-source" aria-label="Lineup filter">
-            <option value="confirmed" selected>Has lineup</option>
-            <option value="all">All shows</option>
-            <option value="available">Lineup TBA</option>
-          </select>
-          <input id="filter-search" type="search" placeholder="Search comedians or show titles" aria-label="Search"
-            enterkeyhint="search" autocapitalize="off" autocorrect="off" />
+          <label class="filter-field filter-field-location" for="filter-location">
+            <span class="filter-label">Location</span>
+            <select id="filter-location" aria-label="Location">
+              <option value="all">All locations</option>
+            </select>
+          </label>
+          <label class="filter-field filter-field-lineup" for="filter-data-source">
+            <span class="filter-label">Lineup</span>
+            <select id="filter-data-source" aria-label="Lineup filter">
+              <option value="confirmed" selected>Has lineup</option>
+              <option value="all">All shows</option>
+              <option value="available">Lineup TBA</option>
+            </select>
+          </label>
+          <label class="filter-field filter-field-search" for="filter-search">
+            <span class="filter-label">Search</span>
+            <input id="filter-search" type="search" placeholder="Comedians or shows" aria-label="Search"
+              enterkeyhint="search" autocapitalize="off" autocorrect="off" />
+          </label>
         </div>
 
         <!-- Quick date chips (collapse together with the other filters) -->
@@ -182,6 +194,13 @@
       </div>
       <span class="schedule-timezone">Times shown in New York</span>
     </div>
+    <div class="schedule-columns" aria-hidden="true">
+      <span>Time</span>
+      <span>Venue</span>
+      <span>Lineup</span>
+      <span>Price</span>
+      <span>Action</span>
+    </div>
     <ol id="shows" class="list schedule-list" aria-labelledby="schedule-heading" aria-live="polite"></ol>
   </main>
   <footer class="footer">
@@ -198,7 +217,7 @@
     ↑
   </button>
   <script src="AutoComplete.js"></script>
-  <script type="module" src="script.js?v=5.3.0"></script>
+  <script type="module" src="script.js?v=6.0.0"></script>
 </body>
 
 </html>

@@ -458,7 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const applyTheme = (isDark) => {
     document.body.classList.toggle('dark-mode', isDark);
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.content = isDark ? '#2B383C' : '#CFD8DA';
+    if (themeColor) themeColor.content = isDark ? '#20373D' : '#D9E3E7';
     if (themeToggle) {
       const sun = themeToggle.querySelector('.sun-icon');
       const moon = themeToggle.querySelector('.moon-icon');

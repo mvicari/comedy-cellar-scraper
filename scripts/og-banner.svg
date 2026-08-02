@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Comedy Cellar NYC lineups">
+  <rect width="1200" height="630" fill="#F3F1EA"/>
+  <rect x="1" y="1" width="1198" height="628" fill="none" stroke="#264951" stroke-width="2"/>
+  <rect x="1" y="1" width="1198" height="158" fill="#D9E3E7" stroke="#AEBFC1" stroke-width="2"/>
+  <text x="40" y="45" fill="#526A70" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="4">LIVE LINEUPS · NEW YORK CITY</text>
+  <text x="38" y="126" fill="#264951" font-family="Arial Narrow, Helvetica Neue, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-4">COMEDY CELLAR / NYC</text>
+  <line x1="900" y1="1" x2="900" y2="159" stroke="#AEBFC1" stroke-width="2"/>
+  <text x="1050" y="52" text-anchor="middle" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="2">SUNDAY 02 AUG</text>
+  <text x="1050" y="112" text-anchor="middle" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="52" font-weight="700">10</text>
+  <text x="1050" y="139" text-anchor="middle" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="4">SHOWS</text>
+
+  <rect x="1" y="159" width="1198" height="84" fill="#E6ECEB" stroke="#AEBFC1" stroke-width="2"/>
+  <line x1="250" y1="159" x2="250" y2="243" stroke="#AEBFC1" stroke-width="2"/>
+  <line x1="515" y1="159" x2="515" y2="243" stroke="#AEBFC1" stroke-width="2"/>
+  <line x1="760" y1="159" x2="760" y2="243" stroke="#AEBFC1" stroke-width="2"/>
+  <text x="32" y="188" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">DATE</text>
+  <text x="32" y="222" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="22" font-weight="700">SUN 8/2</text>
+  <text x="278" y="188" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">LOCATION</text>
+  <text x="278" y="222" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="22" font-weight="700">ALL ROOMS</text>
+  <text x="543" y="188" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">LINEUP</text>
+  <text x="543" y="222" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="22" font-weight="700">CONFIRMED</text>
+  <text x="788" y="188" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">SEARCH</text>
+  <text x="788" y="222" fill="#526A70" font-family="Helvetica Neue, Arial, sans-serif" font-size="22">Comedians or shows</text>
+
+  <text x="32" y="292" fill="#526A70" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">SCHEDULE</text>
+  <text x="32" y="335" fill="#264951" font-family="Arial, sans-serif" font-size="34" font-weight="700">Sunday, August 2</text>
+
+  <rect x="1" y="360" width="1198" height="54" fill="#F8F7F2" stroke="#AEBFC1" stroke-width="2"/>
+  <line x1="175" y1="360" x2="175" y2="630" stroke="#AEBFC1" stroke-width="2"/>
+  <line x1="475" y1="360" x2="475" y2="630" stroke="#AEBFC1" stroke-width="2"/>
+  <line x1="875" y1="360" x2="875" y2="630" stroke="#AEBFC1" stroke-width="2"/>
+  <line x1="970" y1="360" x2="970" y2="630" stroke="#AEBFC1" stroke-width="2"/>
+  <text x="26" y="394" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">TIME</text>
+  <text x="200" y="394" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">VENUE</text>
+  <text x="500" y="394" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">LINEUP</text>
+  <text x="894" y="394" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">PRICE</text>
+  <text x="1045" y="394" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="3">ACTION</text>
+
+  <rect x="1" y="414" width="1198" height="108" fill="#F8F7F2" stroke="#AEBFC1" stroke-width="2"/>
+  <rect x="1" y="414" width="8" height="108" fill="#76948A"/>
+  <rect x="970" y="414" width="229" height="108" fill="#526F91"/>
+  <text x="26" y="476" fill="#264951" font-family="Menlo, monospace" font-size="30" font-weight="700">6:30 PM</text>
+  <text x="200" y="458" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="20" font-weight="800" letter-spacing="1">FAT BLACK PUSSYCAT</text>
+  <text x="200" y="486" fill="#526A70" font-family="Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2">BAR</text>
+  <text x="500" y="456" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="18">☆ Andrew Fiori     ☆ Adam Ferrara</text>
+  <text x="500" y="490" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="18">☆ Petey DeAbreu    ☆ Maddie Wiener</text>
+  <text x="922" y="478" text-anchor="middle" fill="#264951" font-family="Menlo, monospace" font-size="27" font-weight="700">$18</text>
+  <text x="1084" y="477" text-anchor="middle" fill="#FFFFFF" font-family="Helvetica Neue, Arial, sans-serif" font-size="19" font-weight="800" letter-spacing="2">RESERVE →</text>
+
+  <rect x="1" y="522" width="1198" height="107" fill="#F8F7F2" stroke="#AEBFC1" stroke-width="2"/>
+  <rect x="1" y="522" width="8" height="107" fill="#C98588"/>
+  <rect x="970" y="522" width="229" height="107" fill="#526F91"/>
+  <text x="26" y="584" fill="#264951" font-family="Menlo, monospace" font-size="30" font-weight="700">7:00 PM</text>
+  <text x="200" y="566" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="20" font-weight="800" letter-spacing="1">COMEDY CELLAR</text>
+  <text x="200" y="594" fill="#945D62" font-family="Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2">MAIN ROOM</text>
+  <text x="500" y="564" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="18">☆ Dave Attell       ☆ Jessica Kirson</text>
+  <text x="500" y="598" fill="#264951" font-family="Helvetica Neue, Arial, sans-serif" font-size="18">☆ Mark Normand      ☆ Eileen Mary O’Connell</text>
+  <text x="922" y="586" text-anchor="middle" fill="#264951" font-family="Menlo, monospace" font-size="27" font-weight="700">$25</text>
+  <text x="1084" y="585" text-anchor="middle" fill="#FFFFFF" font-family="Helvetica Neue, Arial, sans-serif" font-size="19" font-weight="800" letter-spacing="2">RESERVE →</text>
+</svg>

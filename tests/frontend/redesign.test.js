@@ -6,6 +6,7 @@ const cheerio = require('cheerio');
 const publicPath = (...parts) => path.resolve(__dirname, '../../public', ...parts);
 const scriptSource = fs.readFileSync(publicPath('script.js'), 'utf8');
 const indexSource = fs.readFileSync(publicPath('index.html'), 'utf8');
+const rectilinearSource = fs.readFileSync(publicPath('styles', 'rectilinear.css'), 'utf8');
 
 function extractFunction(source, name) {
     const functionSignature = `function ${name}`;
@@ -115,7 +116,7 @@ function loadRedesignHelpers() {
     return context.result;
 }
 
-describe('contemporary lineup redesign', () => {
+describe('rectilinear lineup redesign', () => {
     let helpers;
 
     beforeAll(() => {
@@ -145,6 +146,28 @@ describe('contemporary lineup redesign', () => {
         expect($('#filters-panel')).toHaveLength(1);
         expect($('#shows').attr('aria-labelledby')).toBe('schedule-heading');
         expect($('#schedule-heading').is('h2')).toBe(true);
+        expect($('.filter-field .filter-label').map((_, element) => $(element).text()).get()).toEqual([
+            'Date',
+            'Location',
+            'Lineup',
+            'Search'
+        ]);
+        expect($('.schedule-columns span').map((_, element) => $(element).text()).get()).toEqual([
+            'Time',
+            'Venue',
+            'Lineup',
+            'Price',
+            'Action'
+        ]);
+    });
+
+    test('defines the Nordic coastal palette and continuous timetable treatment', () => {
+        expect(rectilinearSource).toMatch(/--coastal-oyster:\s*#F3F1EA/);
+        expect(rectilinearSource).toMatch(/--coastal-fog:\s*#D9E3E7/);
+        expect(rectilinearSource).toMatch(/--coastal-petrol:\s*#264951/);
+        expect(rectilinearSource).toMatch(/--coastal-cornflower:\s*#526F91/);
+        expect(rectilinearSource).toMatch(/grid-template-columns:\s*140px[^;]+100px 220px/);
+        expect(rectilinearSource).toMatch(/border-radius:\s*0 !important/);
     });
 
     test.each([

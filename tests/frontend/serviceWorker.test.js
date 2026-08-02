@@ -90,12 +90,14 @@ describe('lineup service worker caching', () => {
 
     test('pre-caches every modular entry asset required for an offline startup', () => {
         expect(worker.STATIC_FILES).toEqual(expect.arrayContaining([
-            '/style.css?v=5.3.0',
+            '/style.css?v=6.0.0',
             '/styles/base.css?v=5.2.0',
             '/styles/components.css?v=5.2.0',
             '/styles/responsive-theme.css?v=5.2.0',
             '/styles/enhancements.css?v=5.3.0',
-            '/script.js?v=5.3.0',
+            '/styles/rectilinear.css?v=6.0.0',
+            '/script.js?v=6.0.0',
+            '/manifest.json?v=2.0.0',
             '/modules/date-utils.mjs',
             '/modules/show-utils.mjs',
             '/modules/browser-services.mjs'
