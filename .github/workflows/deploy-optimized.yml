@@ -3,6 +3,8 @@ name: Deploy & Test
 on:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
   schedule:
     # Update static data every 2 hours
     - cron: '0 */2 * * *'
@@ -14,8 +16,6 @@ env:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-deploy-${{ github.ref }}
@@ -25,6 +25,7 @@ jobs:
   # Step 1: Run tests first (fast fail)
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -38,21 +39,27 @@ jobs:
       - name: Install dependencies
         run: npm ci
       
-      - name: Run tests
-        run: npm test
-      
-      - name: Run linter
-        run: npm run lint
+      - name: Run quality gates
+        run: npm run ci
+
+      - name: Validate production container build
+        run: docker build --tag comedy-cellar-scraper:ci .
 
   # Step 2: Build and deploy to GitHub Pages
   deploy-pages:
     needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -108,12 +115,26 @@ jobs:
       - name: Setup Pages
         if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
         uses: actions/configure-pages@v5
+
+      - name: Prepare public Pages artifact
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/comedy-cellar-pages
+          cp -R public/. /tmp/comedy-cellar-pages/
+          rm -f \
+            /tmp/comedy-cellar-pages/admin.html \
+            /tmp/comedy-cellar-pages/admin-login.html \
+            /tmp/comedy-cellar-pages/admin.js \
+            /tmp/comedy-cellar-pages/admin-login.js \
+            /tmp/comedy-cellar-pages/admin.css
       
       - name: Upload artifact
         if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: /tmp/comedy-cellar-pages
       
       - name: Deploy to GitHub Pages
         if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
@@ -125,29 +146,21 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
+    timeout-minutes: 10
     steps:
-      - name: Wait for DigitalOcean deployment
-        run: sleep 180  # Wait 3 minutes for DO auto-deploy
-      
-      - name: Health check
+      - name: Wait for a healthy DigitalOcean deployment
         run: |
-          echo "🏥 Checking DigitalOcean deployment health..."
-          STATUS=$(curl -s -L --retry 3 --retry-delay 5 -o /dev/null -w "%{http_code}" https://ccscraper.littlebrain.one/api/lineup)
-          if [ "$STATUS" -eq 200 ]; then
-            echo "✅ DigitalOcean app is healthy (HTTP $STATUS)"
-          else
-            echo "⚠️  Warning: DigitalOcean app returned HTTP $STATUS"
-            exit 1
-          fi
-      
-      - name: Validate API response
-        run: |
-          echo "🔍 Validating API response structure..."
-          RESPONSE=$(curl -s -L --retry 3 --retry-delay 5 https://ccscraper.littlebrain.one/api/lineup)
-          if echo "$RESPONSE" | jq -e '.shows' > /dev/null 2>&1; then
-            SHOW_COUNT=$(echo "$RESPONSE" | jq '.shows | length')
-            echo "✅ API returned valid JSON with $SHOW_COUNT shows"
-          else
-            echo "❌ API response is invalid or missing 'shows' field"
-            exit 1
-          fi
+          set -euo pipefail
+          URL="https://ccscraper.littlebrain.one/api/lineup"
+          for attempt in {1..30}; do
+            STATUS=$(curl --silent --location --max-time 15 --output /tmp/lineup.json --write-out "%{http_code}" "$URL" || true)
+            if [[ "$STATUS" == "200" ]] && jq -e '.shows | type == "array"' /tmp/lineup.json >/dev/null 2>&1; then
+              SHOW_COUNT=$(jq '.shows | length' /tmp/lineup.json)
+              echo "DigitalOcean is healthy with $SHOW_COUNT shows (attempt $attempt)"
+              exit 0
+            fi
+            echo "Deployment not ready (attempt $attempt/30, HTTP ${STATUS:-unavailable})"
+            sleep 10
+          done
+          echo "DigitalOcean did not become healthy within five minutes"
+          exit 1

@@ -1,0 +1,407 @@
+/* Reset and Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Ensure hidden elements never display due to conflicting rules */
+[hidden] {
+    display: none !important;
+}
+
+.hidden {
+    display: none !important;
+}
+
+:root {
+    /* COMEDY CELLAR - Light Theme (VS Code Quiet Light) */
+    --primary-color: #F5F5F5;
+    /* Quiet Light Bg */
+    --secondary-color: #E8E8E8;
+    /* Slightly darker */
+
+    /* Accent - Quiet Light Purple */
+    --accent-color: #7C5AE3;
+    --accent-hover: #6348b6;
+    --accent-glow: rgba(124, 90, 227, 0.15);
+
+    /* Time badges - Quiet Light Blue */
+    --brand-gradient: #435a8a;
+
+    /* Action buttons - brand purple (shared with dark theme family) */
+    --action-color: #5c4580;
+    --action-hover: #6348b6;
+    --btn-primary-bg: #5c4580;
+    --btn-primary-hover: #6348b6;
+
+    --text-light: #333333;
+    /* Quiet Light Fg */
+    --text-muted: #595959;
+    /* WCAG AA (4.74:1) on light bg */
+
+    --border-color: #E0E0E0;
+    --card-bg: #FFFFFF;
+    --control-bg: #E8E8E8;
+    --hover-bg: #E0E0E0;
+
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.07);
+    --shadow-glow: none;
+
+    --border-radius: 12px;
+    --transition: all 0.2s ease;
+
+    /* Minimal mappings */
+    --bg: #F5F5F5;
+    --fg: #0f172a;
+    /* stronger foreground for readability */
+    --muted: #595959;
+    /* WCAG AA (4.74:1) on light bg */
+    --border: #E0E0E0;
+    --accent: #5c4580;
+    /* darker purple for contrast (4.7:1 with white) */
+
+    /* Layout: default fallback if JS hasn't measured the header yet */
+    --header-height-dynamic: 140px;
+
+    /* Status Colors - Quiet Light */
+    --success-bg: #e2f7dc;
+    --success-fg: #448C27;
+    /* Green */
+    --warning-bg: #fff0d4;
+    --warning-fg: #C97200;
+    /* Orange */
+    --danger-bg: #f9dcdc;
+    --danger-fg: #AA0000;
+    /* Red */
+    --info-bg: #dcebf9;
+    --info-fg: #1e3a8a;
+    /* High contrast blue */
+    /* Blue */
+
+    color-scheme: light;
+}
+
+body.dark-mode {
+    /* COMEDY CELLAR - Dark Theme (VS Code Monokai Dimmed) */
+    --primary-color: #1e1e1e;
+    /* Monokai Dimmed Bg */
+    --secondary-color: #2e2e2e;
+    /* Card Bg */
+
+    /* Accent - Monokai Dimmed Purple */
+    --accent-color: #9876aa;
+    --accent-hover: #ae81ff;
+    /* Bright Purple on hover */
+    --accent-glow: rgba(152, 118, 170, 0.15);
+
+    /* Time badges - Monokai Dimmed Comment/Gray */
+    --brand-gradient: #75715E;
+
+    /* Action buttons - brand purple (matches light theme family) */
+    --action-color: #9876aa;
+    --action-hover: #ae81ff;
+    --btn-primary-bg: #9876aa;
+    --btn-primary-hover: #ae81ff;
+
+    --text-light: #c5c8c6;
+    /* Dimmed White */
+    --text-muted: #8f8b75;
+    /* Lightened comment tone for contrast on #1e1e1e */
+
+    --border-color: #444444;
+    --card-bg: #222222;
+    --control-bg: rgba(68, 68, 68, 0.4);
+    --hover-bg: #333333;
+
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.6);
+    --shadow-glow: none;
+
+    --bg: #1e1e1e;
+    --fg: #c5c8c6;
+    --muted: #8f8b75;
+    --border: #444444;
+    --accent: #9876aa;
+
+    /* Status Colors - Monokai Dimmed */
+    --success-bg: rgba(135, 146, 45, 0.2);
+    --success-fg: #87922d;
+    /* Dimmed Green */
+    --warning-bg: rgba(196, 193, 116, 0.2);
+    --warning-fg: #c4c174;
+    /* Dimmed Yellow */
+    --danger-bg: rgba(199, 68, 74, 0.2);
+    --danger-fg: #c7444a;
+    /* Dimmed Red */
+    --info-bg: rgba(102, 217, 239, 0.2);
+    --info-fg: #66d9ef;
+    /* Dimmed Blue */
+
+    color-scheme: dark;
+}
+
+
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--primary-color);
+    color: var(--text-light);
+    transition: background-color 0.3s, color 0.3s;
+    line-height: 1.6;
+    font-size: clamp(14px, 1.8vw, 16px);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+html {
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    background: var(--primary-color);
+    overscroll-behavior: none;
+}
+
+/* Prevent iOS Safari auto-zoom on inputs (requires >=16px) */
+@media (max-width: 640px) {
+
+    .header-controls input,
+    .header-controls select,
+    .header-controls textarea {
+        font-size: 16px;
+    }
+}
+
+/* Strengthen iOS no-zoom for the specific search input */
+@media (max-width: 640px) {
+    body.minimal #filter-search {
+        font-size: 16px !important;
+    }
+}
+
+.header-inner .header-controls {
+    position: relative;
+}
+
+/* Calendar Popup */
+.calendar-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.05);
+    /* Nearly invisible - just for click handling */
+    z-index: 997;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: auto;
+}
+
+/* Blur the main content when calendar is open (NOT header!) */
+body.calendar-open main,
+body.calendar-open .list {
+    filter: blur(4px);
+    transition: filter 0.2s ease;
+    pointer-events: none;
+}
+
+/* Ensure header stays crisp and above blur - NEVER blur the header */
+header,
+body.calendar-open header,
+.calendar-open header {
+    filter: none !important;
+    -webkit-filter: none !important;
+    backdrop-filter: blur(12px) !important;
+    /* Keep existing header blur effect */
+    -webkit-backdrop-filter: blur(12px) !important;
+    z-index: 1001;
+    opacity: 1 !important;
+}
+
+.calendar-popup {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 8px;
+    background: var(--card-bg, #fff);
+    border: 1px solid var(--border, #e0e0e0);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    padding: 16px;
+    z-index: 999;
+    min-width: 280px;
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.calendar-header button {
+    background: transparent;
+    border: 1px solid var(--border, #e0e0e0);
+    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--fg, #333);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.calendar-header button:hover {
+    background: var(--hover-bg, #f0f0f0);
+}
+
+.calendar-month-year {
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.calendar-day {
+    padding: 8px;
+    text-align: center;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+/* Day cells are <button>s for keyboard access; neutralize UA button styles */
+button.calendar-day {
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: inherit;
+    border: none;
+    background: transparent;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.calendar-day:hover:not(.disabled):not(.empty) {
+    background: var(--hover-bg, #f0f0f0);
+}
+
+.calendar-day.selected {
+    background: var(--accent, #5c4580);
+    color: #fff;
+}
+
+.calendar-day.today {
+    border: 2px solid var(--accent, #5c4580);
+}
+
+.calendar-day.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.calendar-day.empty {
+    visibility: hidden;
+}
+
+/* Ensure the page header stays above the schedule and visible */
+header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: var(--shadow);
+    transition: var(--transition);
+}
+
+body.dark-mode header {
+    background: rgba(9, 9, 11, 0.6);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: var(--shadow-lg);
+}
+
+/* Dark mode inputs/selects */
+body.dark-mode .header-controls select,
+body.dark-mode .header-controls input {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: transparent;
+    color: var(--text-light);
+}
+
+body.dark-mode .header-controls select:hover,
+body.dark-mode .header-controls input:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: transparent;
+}
+
+
+
+
+
+/* Hide scrollbars globally */
+
+
+* {
+
+
+    scrollbar-width: none !important;
+
+
+    -ms-overflow-style: none !important;
+
+
+}
+
+
+*::-webkit-scrollbar {
+
+
+    display: none !important;
+
+
+}
+
+
+
+
+
+
+
+.app {
+
+
+
+
+
+    min-height: 100vh;
+
+
+
+
+
+    display: flex;
+
+
+
+
+
+    flex-direction: column;
+
+
+
+
+
+}

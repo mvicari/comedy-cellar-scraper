@@ -11,11 +11,12 @@ const rateLimit = require('express-rate-limit');
 // Custom modules
 const logger = require('./utils/logger').child('Server');
 const config = require('./config/default');
-const { initializeDatabase } = require('./db/config');
+const { initializeDatabase, closeDatabase, sqlite } = require('./db/config');
 
 // Middleware
 const timeoutMiddleware = require('./middleware/timeout');
 const requestIdMiddleware = require('./middleware/requestId');
+const { createAdminSession, requireAdminPageSession } = require('./middleware/adminSession');
 
 // Services
 const AnalyticsStore = require('./lib/AnalyticsStore');
@@ -32,11 +33,17 @@ const monitoringRoutes = require('./routes/monitoring');
 const analyticsRoutes = require('./routes/analytics');
 const adminRoutes = require('./routes/admin');
 const pushRoutes = require('./routes/push');
+const { createAdminSessionRouter } = require('./routes/adminSession');
 
 // Initialize services
 const analyticsStore = new AnalyticsStore();
 const databaseService = new DatabaseService();
-const cacheService = new CacheService();
+const cacheService = new CacheService({
+    maxEntries: config.cache.maxEntries,
+    maxSizeMB: config.cache.maxCacheSizeMB,
+    cleanupIntervalMs: config.cache.cleanupInterval,
+    defaultTTL: config.cache.defaultTTL
+});
 const monitoringService = new MonitoringService();
 const pushService = new PushService();
 const lineupService = new LineupService(cacheService, pushService);
@@ -64,6 +71,8 @@ initializeDatabase().then(success => {
     logger.error('Database initialization error:', error);
 });
 
+const adminSession = createAdminSession({ config: config.session, database: sqlite });
+
 // Setup rate limiting
 const apiLimiter = rateLimit({
     windowMs: config.rateLimit?.windowMs || 15 * 60 * 1000,
@@ -71,6 +80,25 @@ const apiLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     message: 'Too many requests, please try again later'
+});
+
+// Count only unsuccessful protected requests toward the tighter authentication limit.
+const adminAuthLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    message: { error: 'Too many authentication attempts, please try again later' }
+});
+
+const adminLoginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    message: { error: 'Too many login attempts, please try again later' }
 });
 
 const app = express();
@@ -103,7 +131,9 @@ const corsOptions = {
             callback(null, true);
         } else {
             logger.warn(`CORS request from unauthorized origin: ${origin}`);
-            callback(new Error('CORS policy: Origin not allowed'));
+            const error = new Error('CORS policy: Origin not allowed');
+            error.status = 403;
+            callback(error);
         }
     },
     credentials: config.cors.credentials,
@@ -113,6 +143,7 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '10mb' }));
+app.use(adminSession.middleware);
 
 // Normalize Permissions-Policy
 app.use((req, res, next) => {
@@ -142,6 +173,34 @@ if (process.env.NODE_ENV === 'production') {
 app.use(requestIdMiddleware());
 app.use(timeoutMiddleware());
 
+const adminSessionRouter = createAdminSessionRouter({
+    config: config.session,
+    getAdminKey: () => process.env.ADMIN_API_KEY,
+    logger
+});
+
+app.use('/admin', (req, res, next) => {
+    if (req.method === 'POST' && req.path === '/login') {
+        return adminLoginLimiter(req, res, next);
+    }
+    return next();
+}, adminSessionRouter);
+
+app.get('/admin/login', (req, res) => {
+    if (req.session?.adminAuthenticated === true) return res.redirect(303, '/admin');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.sendFile(path.join(__dirname, 'public', 'admin-login.html'));
+});
+
+app.get('/admin', requireAdminPageSession, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+// Never expose the protected dashboard through its underlying static filename.
+app.get('/admin.html', (req, res) => res.redirect(303, '/admin'));
+app.get('/admin-login.html', (req, res) => res.redirect(303, '/admin/login'));
+
 // Static files with caching headers
 app.use(express.static('public', {
     setHeaders: (res, filePath) => {
@@ -155,12 +214,12 @@ app.use(express.static('public', {
             return;
         }
 
-        if (basename === 'index.html' || basename === 'admin.html' || ext === '.html') {
+        if (basename === 'index.html' || basename.startsWith('admin') || ext === '.html') {
             res.setHeader('Cache-Control', 'no-cache, must-revalidate');
             return;
         }
 
-        if (['.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.woff', '.woff2', '.ttf', '.eot'].includes(ext)) {
+        if (['.css', '.js', '.mjs', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.woff', '.woff2', '.ttf', '.eot'].includes(ext)) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
             return;
         }
@@ -194,44 +253,18 @@ app.get('/health', (req, res) => {
 });
 
 // Mount API Routes
-app.use('/api', apiLimiter, apiRoutes.router); // General API routes (lineup, locations, stats, refresh)
+app.use(['/api/metrics', '/api/performance'], adminAuthLimiter);
 app.use('/api', apiLimiter, monitoringRoutes.router); // Monitoring routes (health, metrics, performance)
-app.use('/api/analytics', apiLimiter, analyticsRoutes.router); // Analytics routes
+app.use('/api/refresh', adminAuthLimiter); // Tight failure limit before route-level admin authentication
+app.use('/api', apiLimiter, apiRoutes.router); // General API routes (lineup, locations, stats, refresh)
+app.use('/api/analytics', adminAuthLimiter, apiLimiter, analyticsRoutes.router); // Analytics routes
 app.use('/api', apiLimiter, pushRoutes.router); // Web Push subscription routes
 // Admin router applies auth middleware to everything that reaches it — keep it last
-app.use('/api', apiLimiter, adminRoutes.router); // Admin routes (db-stats, cache-stats, clear-cache, pricing-diagnostics)
+app.use('/api', adminAuthLimiter, apiLimiter, adminRoutes.router); // Admin routes
 
 // Serve the main page
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
-// Admin dashboard
-// Middleware to protect admin page
-const adminPageAuth = (req, res, next) => {
-    const apiKey = req.headers['x-admin-api-key'] || req.query.apiKey;
-    const expectedKey = process.env.ADMIN_API_KEY;
-
-    // If no key configured, allow access but log warning
-    if (!expectedKey) {
-        logger.error('ADMIN_API_KEY not configured - denying access to /admin');
-        return res.status(500).json({ error: 'Server configuration error: Admin access not configured' });
-    }
-
-    // Check if key matches
-    if (!apiKey || apiKey !== expectedKey) {
-        logger.warn('Unauthorized admin page access attempt');
-        return res.status(401).json({
-            error: 'Unauthorized',
-            message: 'Set X-Admin-API-Key header or add ?apiKey=your_key to access admin dashboard'
-        });
-    }
-
-    next();
-};
-
-app.get('/admin', adminPageAuth, (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
 // Temporary compatibility
@@ -267,11 +300,26 @@ const handleShutdown = async (signal) => {
                 logger.info('Scheduler stopped');
             }
 
-            // Close database connections
-            if (databaseService && typeof databaseService.close === 'function') {
-                await databaseService.close();
-                logger.info('Database connections closed');
+            if (cacheService && typeof cacheService.stop === 'function') {
+                cacheService.stop();
+                logger.info('Cache service stopped');
             }
+
+            if (monitoringService && typeof monitoringService.stop === 'function') {
+                monitoringService.stop();
+                logger.info('Monitoring service stopped');
+            }
+
+            if (adminSession.store) {
+                adminSession.store.stop();
+                logger.info('Admin session store stopped');
+            }
+
+            await analyticsStore.cleanup();
+            logger.info('Analytics store stopped');
+
+            closeDatabase();
+            logger.info('Database connection closed');
 
             logger.info('Graceful shutdown completed');
             process.exit(0);

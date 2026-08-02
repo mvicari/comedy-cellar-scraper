@@ -2,8 +2,15 @@ module.exports = {
     testEnvironment: 'node',
     coverageDirectory: 'coverage',
     collectCoverageFrom: [
+        'config/**/*.js',
         'lib/**/*.js',
+        'middleware/**/*.js',
+        'routes/**/*.js',
+        'scraper/**/*.js',
+        'services/**/*.js',
         'utils/**/*.js',
+        'comprehensive-scraper.js',
+        'server.js',
         '!**/node_modules/**',
         '!**/tests/**'
     ],
@@ -16,10 +23,11 @@ module.exports = {
     ],
     coverageThreshold: {
         global: {
-            branches: 70,
-            functions: 70,
-            lines: 70,
-            statements: 70
+            // Broad production-code baseline. Raise incrementally toward 70%.
+            branches: 50,
+            functions: 50,
+            lines: 50,
+            statements: 50
         }
     },
     moduleDirectories: [

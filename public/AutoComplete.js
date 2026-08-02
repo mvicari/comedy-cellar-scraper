@@ -356,7 +356,7 @@ class AutoComplete {
      * Render suggestions in dropdown
      */
     renderSuggestions() {
-        this.dropdown.innerHTML = '';
+        this.dropdown.textContent = '';
 
         // Group suggestions by category
         const grouped = this.suggestions.reduce((acc, suggestion) => {
@@ -374,7 +374,10 @@ class AutoComplete {
         Object.entries(grouped).forEach(([category, items]) => {
             const categoryDiv = document.createElement('div');
             categoryDiv.className = 'autocomplete-category';
-            categoryDiv.innerHTML = `<div class="category-header">${category}</div>`;
+            const categoryHeader = document.createElement('div');
+            categoryHeader.className = 'category-header';
+            categoryHeader.textContent = category;
+            categoryDiv.appendChild(categoryHeader);
 
             items.forEach((suggestion) => {
                 const item = document.createElement('div');
@@ -382,10 +385,17 @@ class AutoComplete {
                 item.id = `autocomplete-option-${globalIndex}`;
                 item.setAttribute('role', 'option');
                 item.setAttribute('aria-selected', 'false');
-                item.innerHTML = `
-                    <div class="suggestion-text">${this.highlightMatch(suggestion.text, this.searchInput.value)}</div>
-                    <div class="suggestion-meta">${this.getSuggestionMeta(suggestion)}</div>
-                `;
+
+                const suggestionText = document.createElement('div');
+                suggestionText.className = 'suggestion-text';
+                this.appendHighlightedText(suggestionText, suggestion.text, this.searchInput.value);
+
+                const suggestionMeta = document.createElement('div');
+                suggestionMeta.className = 'suggestion-meta';
+                suggestionMeta.textContent = this.getSuggestionMeta(suggestion);
+
+                item.appendChild(suggestionText);
+                item.appendChild(suggestionMeta);
 
                 item.addEventListener('click', () => {
                     this.selectSuggestion(suggestion);
@@ -458,11 +468,31 @@ class AutoComplete {
     /**
      * Highlight matching text
      */
-    highlightMatch(text, query) {
-        if (!query) return text;
+    appendHighlightedText(container, text, query) {
+        const safeText = String(text || '');
+        const safeQuery = String(query || '');
+        if (!safeQuery) {
+            container.appendChild(document.createTextNode(safeText));
+            return;
+        }
 
-        const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-        return text.replace(regex, '<mark>$1</mark>');
+        const regex = new RegExp(safeQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        let cursor = 0;
+        let match;
+
+        while ((match = regex.exec(safeText)) !== null) {
+            if (match.index > cursor) {
+                container.appendChild(document.createTextNode(safeText.slice(cursor, match.index)));
+            }
+            const mark = document.createElement('mark');
+            mark.textContent = match[0];
+            container.appendChild(mark);
+            cursor = match.index + match[0].length;
+        }
+
+        if (cursor < safeText.length) {
+            container.appendChild(document.createTextNode(safeText.slice(cursor)));
+        }
     }
 
     /**
@@ -574,4 +604,9 @@ class AutoComplete {
             }
         }
     }
+}
+
+// Expose the class to the Node test suite without changing browser globals.
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = AutoComplete;
 }

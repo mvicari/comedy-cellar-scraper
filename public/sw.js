@@ -1,19 +1,34 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const CACHE_NAME = 'comedy-cellar-v13';
-const STATIC_CACHE = 'comedy-cellar-static-v13';
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v13';
+const STATIC_CACHE = 'comedy-cellar-static-v15';
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v15';
+const API_TIMEOUT_MS = 8000;
+const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const CACHE_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+let lastCacheCleanupAt = 0;
+let cacheCleanupPromise = null;
 
 // This will force the service worker to update when changed
-const BUILD_VERSION = '1.2.0';
+const BUILD_VERSION = '1.3.0';
 
 // Files to cache on install
 const STATIC_FILES = [
     '/',
     '/index.html',
-    // Note: CSS and main JS are fetched network-first below to avoid stale assets
+    '/lineup.json',
+    // Versioned entry assets and their imports support a complete first offline load.
+    '/style.css?v=5.2.0',
+    '/styles/base.css?v=5.2.0',
+    '/styles/components.css?v=5.2.0',
+    '/styles/responsive-theme.css?v=5.2.0',
+    '/styles/enhancements.css?v=5.2.0',
     '/AutoComplete.js',
+    '/script.js?v=5.2.0',
+    '/modules/date-utils.mjs',
+    '/modules/show-utils.mjs',
+    '/modules/browser-services.mjs',
     '/favicon.svg',
     '/manifest.json'
 ];
@@ -55,6 +70,7 @@ self.addEventListener('activate', (event) => {
                     })
                 );
             })
+            .then(() => maybeCleanupCache(true))
             .then(() => {
                 console.log('Service Worker activated and caches cleaned');
                 return self.clients.claim();
@@ -96,8 +112,23 @@ self.addEventListener('fetch', (event) => {
     const { request } = event;
     const url = new URL(request.url);
 
-    // Handle API requests
-    if (url.pathname.startsWith('/api/')) {
+    const isAdminRequest = url.pathname.startsWith('/admin');
+    const isApiRequest = url.pathname === '/api' || url.pathname.startsWith('/api/');
+    const isCacheableLineupRequest = request.method === 'GET' && url.pathname === '/api/lineup';
+
+    // Authentication/session responses and non-lineup API data must remain
+    // entirely outside service-worker caching. Returning without respondWith
+    // delegates the request directly to the browser's normal network stack.
+    if (isAdminRequest || (isApiRequest && !isCacheableLineupRequest)) {
+        return;
+    }
+
+    // Service workers may be stopped at any time, so do periodic maintenance
+    // opportunistically during real events rather than relying on setInterval.
+    event.waitUntil(maybeCleanupCache());
+
+    // Only lineup GETs are safe to cache. Other API requests pass through.
+    if (isCacheableLineupRequest) {
         event.respondWith(handleAPIRequest(request));
         return;
     }
@@ -119,40 +150,169 @@ async function handleAPIRequest(request) {
     const url = new URL(request.url);
 
     try {
-        // Always go to network first for API requests
-        const networkResponse = await fetch(request);
+        const networkResponse = await fetchWithTimeout(request, API_TIMEOUT_MS);
 
-        // Don't cache API responses to ensure fresh data
-        // Removing the caching here ensures we always get fresh data
+        if (networkResponse && networkResponse.ok) {
+            // Cache by the complete Request URL. Query variants (date, location,
+            // pagination, etc.) therefore never overwrite or satisfy each other.
+            const cache = await caches.open(DYNAMIC_CACHE);
+            await cache.put(request, networkResponse.clone());
+        }
+
+        // A server-side outage should use the same stale-data path as a lost
+        // connection. Client errors remain visible because cached data cannot
+        // make an invalid query valid.
+        if (networkResponse.status >= 500) {
+            throw new Error(`Lineup API unavailable (HTTP ${networkResponse.status})`);
+        }
 
         return networkResponse;
     } catch (error) {
-        console.log('Network failed, trying cache for:', url.pathname);
+        console.log('Network failed, trying cache for:', url.href);
 
-        // Fall back to cache
-        const cachedResponse = await caches.match(request);
+        // Match the complete request, including its search string.
+        const cachedResponse = await caches.match(request, { ignoreSearch: false });
         if (cachedResponse) {
-            return cachedResponse;
+            return responseWithOfflineMetadata(cachedResponse, 'api-cache');
         }
 
-        // Return offline response for lineup API
-        if (url.pathname === '/api/lineup') {
-            return new Response(
-                JSON.stringify({
-                    error: 'Offline - No cached data available',
-                    shows: [],
-                    totalShows: 0,
-                    lastUpdated: null
-                }),
-                {
-                    status: 503,
-                    headers: { 'Content-Type': 'application/json' }
+        // The static file is a canonical, unfiltered fallback. It is never
+        // inserted under an API query key, which keeps query caches coherent.
+        const staticResponse = await caches.match('/lineup.json');
+        if (staticResponse) {
+            try {
+                return await createStaticLineupFallback(staticResponse, url);
+            } catch (staticError) {
+                console.warn('Cached static lineup could not be read:', staticError);
+            }
+        }
+
+        return new Response(
+            JSON.stringify({
+                error: 'Offline - No cached lineup data available',
+                offline: true,
+                stale: true,
+                source: 'none',
+                shows: [],
+                totalShows: 0,
+                lastUpdated: null
+            }),
+            {
+                status: 503,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Service-Worker-Source': 'none',
+                    'X-Data-Stale': 'true'
                 }
-            );
-        }
-
-        throw error;
+            }
+        );
     }
+}
+
+/**
+ * Fetch with a finite deadline so a degraded connection reaches cached data.
+ */
+async function fetchWithTimeout(request, timeoutMs) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+        return await fetch(request, { signal: controller.signal });
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+/**
+ * Preserve the cached body/status while making stale/offline provenance clear.
+ */
+function responseWithOfflineMetadata(response, source) {
+    const headers = new Headers(response.headers);
+    headers.set('X-Service-Worker-Source', source);
+    headers.set('X-Data-Stale', 'true');
+
+    return new Response(response.clone().body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+    });
+}
+
+/**
+ * Shape the canonical static lineup like the requested API variant. This
+ * prevents an offline filtered/paginated request from silently receiving the
+ * complete unfiltered dataset.
+ */
+async function createStaticLineupFallback(response, requestUrl) {
+    const data = await response.clone().json();
+    const date = requestUrl.searchParams.get('date');
+    const location = requestUrl.searchParams.get('location');
+    const hasPagination = requestUrl.searchParams.has('page') || requestUrl.searchParams.has('limit');
+    let shows = Array.isArray(data.shows) ? data.shows : [];
+
+    if (date) {
+        shows = shows.filter(show => {
+            const showDate = String(show.displayDate || show.date || '');
+            return showDate === date || showDate.startsWith(date);
+        });
+    }
+
+    if (location) {
+        const normalizedLocation = location.toLowerCase();
+        shows = shows.filter(show =>
+            String(show.venue || '').toLowerCase() === normalizedLocation ||
+            String(show.location || '').toLowerCase().includes(normalizedLocation) ||
+            String(show.city || '').toLowerCase() === normalizedLocation ||
+            String(show.cityCode || '').toLowerCase() === normalizedLocation
+        );
+    }
+
+    const totalShows = shows.length;
+    let pagination;
+    if (hasPagination) {
+        const requestedPage = Number.parseInt(requestUrl.searchParams.get('page'), 10);
+        const requestedLimit = Number.parseInt(requestUrl.searchParams.get('limit'), 10);
+        const page = Number.isInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
+        const limit = Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= 100
+            ? requestedLimit
+            : 20;
+        const totalPages = Math.ceil(totalShows / limit);
+        const currentPage = Math.min(page, totalPages || 1);
+        const startIndex = (currentPage - 1) * limit;
+        shows = shows.slice(startIndex, startIndex + limit);
+        pagination = {
+            page: currentPage,
+            limit,
+            totalPages,
+            hasNextPage: currentPage < totalPages,
+            hasPrevPage: currentPage > 1
+        };
+    }
+
+    const body = {
+        ...data,
+        shows,
+        totalShows,
+        filters: {
+            date: date || null,
+            location: location || null
+        },
+        offline: true,
+        stale: true,
+        source: 'static-fallback'
+    };
+    if (pagination) body.pagination = pagination;
+    else delete body.pagination;
+
+    const headers = new Headers(response.headers);
+    headers.set('Content-Type', 'application/json');
+    headers.set('X-Service-Worker-Source', 'static-fallback');
+    headers.set('X-Data-Stale', 'true');
+    headers.delete('Content-Length');
+    headers.delete('Content-Encoding');
+    headers.delete('ETag');
+
+    return new Response(JSON.stringify(body), { status: 200, headers });
 }
 
 /**
@@ -178,7 +338,7 @@ async function handleStaticRequest(request) {
     }
 
     // Network-first for CSS to avoid stale styles after deploy
-    if (url.pathname === '/style.css') {
+    if (url.pathname === '/style.css' || url.pathname.startsWith('/styles/')) {
         try {
             const networkResponse = await fetch(request, { cache: 'no-cache' });
             if (networkResponse && networkResponse.ok) {
@@ -194,7 +354,11 @@ async function handleStaticRequest(request) {
     }
 
     // Network-first for main app scripts to avoid stale JS after deploy
-    if (url.pathname === '/script.js' || url.pathname === '/AutoComplete.js') {
+    if (
+        url.pathname === '/script.js' ||
+        url.pathname === '/AutoComplete.js' ||
+        url.pathname.startsWith('/modules/')
+    ) {
         try {
             const networkResponse = await fetch(request, { cache: 'no-cache' });
             if (networkResponse && networkResponse.ok) {
@@ -380,20 +544,47 @@ async function cleanupCache() {
     const requests = await cache.keys();
 
     const now = Date.now();
-    const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days
-
     for (const request of requests) {
         const response = await cache.match(request);
+        if (!response) continue;
         const dateHeader = response.headers.get('date');
 
         if (dateHeader) {
             const responseDate = new Date(dateHeader).getTime();
-            if (now - responseDate > maxAge) {
+            if (Number.isFinite(responseDate) && now - responseDate > CACHE_MAX_AGE_MS) {
                 await cache.delete(request);
             }
         }
     }
+
+    lastCacheCleanupAt = now;
 }
 
-// Clean up cache periodically
-setInterval(cleanupCache, 24 * 60 * 60 * 1000); // Daily
+/**
+ * Avoid scanning the cache on every fetch while remaining lifecycle-safe.
+ */
+async function maybeCleanupCache(force = false) {
+    if (!force && Date.now() - lastCacheCleanupAt < CACHE_CLEANUP_INTERVAL_MS) return;
+    if (!cacheCleanupPromise) {
+        cacheCleanupPromise = cleanupCache()
+            .catch(error => console.warn('Cache cleanup failed:', error))
+            .finally(() => { cacheCleanupPromise = null; });
+    }
+    await cacheCleanupPromise;
+}
+
+// Expose focused seams to the Node test suite without affecting browser use.
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+        STATIC_CACHE,
+        STATIC_FILES,
+        DYNAMIC_CACHE,
+        handleAPIRequest,
+        handleStaticRequest,
+        fetchWithTimeout,
+        responseWithOfflineMetadata,
+        createStaticLineupFallback,
+        cleanupCache,
+        maybeCleanupCache
+    };
+}

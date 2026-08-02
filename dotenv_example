@@ -1,6 +1,18 @@
 # Server Configuration
 PORT=3000
 NODE_ENV=development
+CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8080
+# Required for admin access; generate and store a long random secret
+ADMIN_API_KEY=
+# Required for browser admin sessions. Comma-delimited, newest secret first;
+# every secret must be at least 32 bytes. Keep the previous secret during rotation.
+SESSION_SECRETS=
+# Exact origins allowed to submit admin login/logout requests. These are also
+# added to the global CORS allowlist automatically.
+ADMIN_ALLOWED_ORIGINS=http://localhost:3000
+# Rolling idle lifetime; must be between 15 and 30 minutes
+SESSION_MAX_AGE_MS=1200000
+SESSION_CLEANUP_INTERVAL_MS=300000
 
 # API Configuration
 API_BASE_URL=https://www.comedycellar.com
@@ -14,6 +26,8 @@ CACHE_MAX_SIZE=1000
 # Analytics Configuration
 ANALYTICS_ENABLED=true
 ANALYTICS_MAX_ENTRIES=1000
+# Optional; falls back to ADMIN_API_KEY when unset
+ANALYTICS_API_KEY=
 
 # Logging Configuration
 LOG_LEVEL=debug
@@ -22,10 +36,21 @@ LOG_FILE=logs/app.log
 # Scraping Configuration
 SCRAPE_DAYS_AHEAD=30
 SCRAPE_DELAY_MS=100
+SCRAPE_ENRICH_RES_ALMOST=false
+
+# Scheduled Jobs
+CRON_DATA_REFRESH=*/5 * * * *
+CRON_CACHE_CLEANUP=0 0 * * *
 
 # Rate Limiting
 RATE_LIMIT_WINDOW_MS=900000
 RATE_LIMIT_MAX_REQUESTS=100
+
+# Database (defaults to data/comedy-cellar.db)
+DATABASE_URL=data/comedy-cellar.db
+# SQLite memory ceilings. Production defaults are safe for a 1 GB host.
+DB_CACHE_SIZE_KB=32768
+DB_MMAP_SIZE_BYTES=67108864
 
 # Web Push (generate with: npx web-push generate-vapid-keys)
 # Leave unset to disable push notifications entirely

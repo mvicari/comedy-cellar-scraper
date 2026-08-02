@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up the Comedy Cellar SQLite database
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/comedy-cellar/deploy/backup.sh
+
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

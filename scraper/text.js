@@ -3,8 +3,8 @@
 function cleanBioText(text, comedianName) {
     if (!text) return '';
     let cleaned = text.replace(new RegExp(comedianName, 'gi'), '').trim();
-    cleaned = cleaned.replace(/^[\s,.-:;]*/, '');
-    cleaned = cleaned.replace(/[\s,.-:;]*$/, '');
+    cleaned = cleaned.replace(/^[\s,.:;-]*/, '');
+    cleaned = cleaned.replace(/[\s,.:;-]*$/, '');
     cleaned = cleaned.replace(/\s+/g, ' ');
     if (cleaned.length > 200) cleaned = cleaned.substring(0, 200) + '...';
     return cleaned || 'No bio available';

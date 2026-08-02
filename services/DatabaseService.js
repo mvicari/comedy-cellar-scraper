@@ -8,7 +8,7 @@ const {
     cache,
     settings
 } = require('../db/schema');
-const { eq, and, gte, lte, like, desc, asc, sql } = require('drizzle-orm');
+const { eq, and, gte, lte, desc, asc, sql } = require('drizzle-orm');
 const logger = require('../utils/logger').child('DatabaseService');
 const zlib = require('zlib');
 const { promisify } = require('util');
@@ -99,12 +99,10 @@ class DatabaseService {
      * Call this when shows are modified
      */
     invalidateShowsCache() {
-        // Clear all query cache entries that might be affected
-        for (const key of this.queryCache.keys()) {
-            if (key.includes('shows') || key.includes('date') || key.includes('venue')) {
-                this.queryCache.delete(key);
-            }
-        }
+        // This cache currently contains only getShows results. Clearing it avoids
+        // stale unfiltered and city-filtered results whose serialized keys do not
+        // contain the previous heuristic's "shows", "date", or "venue" strings.
+        this.queryCache.clear();
         logger.debug('Invalidated shows query cache');
     }
 
@@ -246,6 +244,10 @@ class DatabaseService {
                 query = query.limit(queryFilters.limit);
             }
 
+            if (queryFilters.offset) {
+                query = query.offset(queryFilters.offset);
+            }
+
             const results = await query;
 
             // Cache the result if caching is enabled
@@ -315,7 +317,7 @@ class DatabaseService {
                 // Escape LIKE special characters to prevent LIKE injection
                 // Drizzle uses parameterized queries for all operations
                 const escapedSearch = this.escapeLikePattern(search);
-                query = query.where(like(comedians.name, `%${escapedSearch}%`));
+                query = query.where(sql`${comedians.name} LIKE ${`%${escapedSearch}%`} ESCAPE '\\'`);
             }
 
             return await query.orderBy(desc(comedians.popularity), asc(comedians.name));
@@ -660,6 +662,10 @@ class DatabaseService {
     }
 
     // Utility methods
+    escapeLikePattern(value) {
+        return value.replace(/[\\%_]/g, '\\$&');
+    }
+
     generateShowId(show) {
         const date = show.displayDate || show.date || '';
         const time = (show.time || '').replace(/[^\w]/g, '').toLowerCase();

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the Comedy Cellar database backup daily
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 UTC
+RandomizedDelaySec=30m
+Persistent=true
+Unit=comedy-cellar-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -1,5 +1,5 @@
 const { sql } = require('drizzle-orm');
-const { sqliteTable, text, integer, real, blob, index } = require('drizzle-orm/sqlite-core');
+const { sqliteTable, text, integer, real, blob, index, uniqueIndex } = require('drizzle-orm/sqlite-core');
 
 // Shows table - stores comedy show information
 const shows = sqliteTable('shows', {
@@ -79,7 +79,9 @@ const showComedians = sqliteTable('show_comedians', {
     createdAt: text('created_at').default(sql`(datetime('now'))`)
 }, (table) => ({
     showIdIdx: index('idx_show_comedians_show_id').on(table.showId),
-    comedianIdIdx: index('idx_show_comedians_comedian_id').on(table.comedianId)
+    comedianIdIdx: index('idx_show_comedians_comedian_id').on(table.comedianId),
+    showComedianUniqueIdx: uniqueIndex('idx_show_comedians_show_comedian_unique')
+        .on(table.showId, table.comedianId)
 }));
 
 // Venues table - stores venue information
@@ -141,6 +143,17 @@ const settings = sqliteTable('settings', {
     updatedAt: text('updated_at').default(sql`(datetime('now'))`)
 });
 
+// Persistent server-side admin sessions. Browser cookies contain only a signed opaque session ID.
+const adminSessions = sqliteTable('admin_sessions', {
+    sid: text('sid').primaryKey(),
+    sessionJson: text('session_json').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull()
+}, (table) => ({
+    expiresAtIdx: index('idx_admin_sessions_expires_at').on(table.expiresAt)
+}));
+
 // Export all tables for CommonJS
 module.exports = {
     shows,
@@ -149,5 +162,6 @@ module.exports = {
     venues,
     analytics,
     cache,
-    settings
+    settings,
+    adminSessions
 };

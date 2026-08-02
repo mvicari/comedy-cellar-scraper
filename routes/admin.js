@@ -7,6 +7,7 @@ const express = require('express');
 const router = express.Router();
 const logger = require('../utils/logger').child('AdminRoutes');
 const { dbUtils } = require('../db/config');
+const { createAdminAuth, requireCsrf } = require('../middleware/adminSession');
 
 // Store references to services
 let cacheService = null;
@@ -15,33 +16,18 @@ let lineupService = null;
 
 /**
  * Authentication middleware for admin routes
- * Checks for X-Admin-API-Key header or ?apiKey query parameter
+ * Accepts either a browser admin session or the X-Admin-API-Key header.
  */
-const authenticateAdmin = (req, res, next) => {
-    const apiKey = req.headers['x-admin-api-key'] || req.query.apiKey;
-    const expectedKey = process.env.ADMIN_API_KEY;
+const authenticateAdmin = createAdminAuth({
+    getExpectedKey: () => process.env.ADMIN_API_KEY,
+    logger
+});
 
-    // If no key is configured in environment, deny access (fail-closed)
-    if (!expectedKey) {
-        logger.error('ADMIN_API_KEY not configured - denying access to admin routes');
-        return res.status(500).json({
-            error: 'Server configuration error',
-            message: 'Admin access not configured: ADMIN_API_KEY is not set'
-        });
-    }
-
-    // Check if key matches
-    if (!apiKey || apiKey !== expectedKey) {
-        logger.warn(`Unauthorized admin access attempt with key: ${apiKey ? apiKey.substring(0, 4) + '...' : 'none'}`);
-        return res.status(401).json({
-            error: 'Unauthorized',
-            message: 'Invalid or missing ADMIN_API_KEY'
-        });
-    }
-
-    logger.debug('Admin request authorized');
+router.use((req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
     next();
-};
+});
+router.use(authenticateAdmin);
 
 /**
  * Initialize admin routes with service references
@@ -51,8 +37,6 @@ function initializeAdminRoutes(services) {
     cacheService = services.cacheService;
     databaseService = services.databaseService;
     lineupService = services.lineupService;
-
-    router.use(authenticateAdmin);
 }
 
 /**
@@ -104,7 +88,7 @@ router.get('/cache-stats', (req, res) => {
     }
 });
 
-router.post('/clear-cache', async (req, res) => {
+router.post('/clear-cache', requireCsrf, async (req, res) => {
     try {
         if (!cacheService) return res.status(503).json({ error: 'Cache service not available' });
 

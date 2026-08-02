@@ -1,28 +1,32 @@
-// Debounce utility - delays execution until after wait milliseconds of no calls
-const debounce = (func, wait) => {
-  let timeout;
-  return function executedFunction(...args) {
-    const later = () => {
-      clearTimeout(timeout);
-      func(...args);
-    };
-    clearTimeout(timeout);
-    timeout = setTimeout(later, wait);
-  };
-};
-
-// Load config
-// config/default is for Node.js only
-
-// A show "has a lineup" when comedians are listed or it's a titled special show
-const hasLineupInfo = (s) =>
-  (Array.isArray(s.comedians) && s.comedians.length > 0) || !!s.showTitle;
-
-// Filter shows by data source (confirmed/available/all)
-const filterShowsByDataSource = (shows, dataSource) => {
-  if (dataSource === 'all') return shows;
-  return shows.filter(s => (dataSource === 'confirmed' ? hasLineupInfo(s) : !hasLineupInfo(s)));
-};
+import {
+  debounce,
+  detectSeriesName,
+  detectShowTitle,
+  filterShowsByDataSource,
+  fixUrlClient,
+  formatLastUpdated,
+  friendlyVenueLabel,
+  hasLineupInfo,
+  icsEscape,
+  makeShowId,
+  sortKeyTime,
+  stripTimePrefix,
+  to24h,
+  venueKey
+} from './modules/show-utils.mjs';
+import {
+  formatDateLabel,
+  safeParseYMD,
+  todayYMD,
+  tomorrowYMD,
+  toLocalYMD,
+  weekendYMDs
+} from './modules/date-utils.mjs';
+import {
+  fetchWithTimeout,
+  getLineupUrl,
+  registerServiceWorker
+} from './modules/browser-services.mjs';
 
 document.addEventListener('DOMContentLoaded', () => {
   const headerEl = document.querySelector('header');
@@ -529,30 +533,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return favoriteComedians.has(comedianName.toLowerCase().trim());
   };
 
-  // Format last updated timestamp as human-readable text
-  const formatLastUpdated = (isoString) => {
-    if (!isoString) return '-';
-    try {
-      const date = new Date(isoString);
-      const now = new Date();
-      const diffMs = now - date;
-      const diffSecs = Math.floor(diffMs / 1000);
-      const diffMins = Math.floor(diffSecs / 60);
-      const diffHours = Math.floor(diffMins / 60);
-      const diffDays = Math.floor(diffHours / 24);
-
-      if (diffSecs < 60) return 'just now';
-      if (diffMins < 60) return `${diffMins}m ago`;
-      if (diffHours < 24) return `${diffHours}h ago`;
-      if (diffDays < 7) return `${diffDays}d ago`;
-
-      // For older dates, show the date
-      return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    } catch {
-      return isoString;
-    }
-  };
-
   // Update the last updated display
   const updateLastUpdatedDisplay = () => {
     if (lastUpdatedTimestamp && lastUpdatedEl) {
@@ -575,11 +555,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const API_BASE = (typeof window !== 'undefined' && window.__API_BASE__) ? window.__API_BASE__ : '';
+  const API_BASE = window.__API_BASE__ || '';
   const isGitHubPages = location.hostname.endsWith('github.io');
-  const LINEUP_URL = API_BASE
-    ? `${API_BASE}/api/lineup`
-    : (isGitHubPages ? './lineup.json' : '/api/lineup');
+  const LINEUP_URL = getLineupUrl({ apiBase: API_BASE, hostname: location.hostname });
 
   let allShows = [];
   let autoComplete = null;
@@ -644,110 +622,6 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', updateLayoutSpacing);
     window.addEventListener('load', updateLayoutSpacing);
   }
-
-  // Create a stable DOM id for a show (aligned with Show.generateId)
-  const makeShowId = (show) => {
-    try {
-      const ds = String(show.displayDate || show.date || '').toLowerCase();
-      const ts = String(show.time || '').replace(/[^\w]/g, '').toLowerCase();
-      const vs = String(show.venue || '').replace(/[^\w]/g, '').toLowerCase();
-      return `${ds}-${ts}-${vs}`;
-    } catch (_) {
-      return '';
-    }
-  };
-
-  // Normalize venue/location string to a stable key (e.g., "Fat Black Pussycat" => "fatblackpussycat")
-  const venueKey = (s) => String(s || '')
-    .toLowerCase()
-    .replace(/[^a-z]/g, '');
-
-  // Friendly venue label mapping (inlined from constants/venues.js)
-  const VENUE_NAMES = {
-    // MacDougal Street aliases
-    macdougal: 'Comedy Cellar (MacDougal St)',
-    comedycellar: 'Comedy Cellar (MacDougal St)',
-    macdougalst: 'Comedy Cellar (MacDougal St)',
-    cellarmacougal: 'Comedy Cellar (MacDougal St)',
-    comedycellarmacougal: 'Comedy Cellar (MacDougal St)',
-    ccmacdougal: 'Comedy Cellar (MacDougal St)',
-    comedycellarmacougalst: 'Comedy Cellar (MacDougal St)',
-    comedycellarmacougalst: 'Comedy Cellar (MacDougal St)',
-    // Village Underground aliases
-    villageunderground: 'Village Underground',
-    vu: 'Village Underground',
-    villageu: 'Village Underground',
-    cellarvu: 'Village Underground',
-    cellarvillageunderground: 'Village Underground',
-    comedycellarvillageunderground: 'Village Underground',
-    // Fat Black Pussycat aliases
-    fatblackpussycat: 'Fat Black Pussycat',
-    fbpc: 'Fat Black Pussycat',
-    fatblackpussy: 'Fat Black Pussycat',
-    fatblackpussycatlounge: 'Fat Black Pussycat',
-    fbpclounge: 'Fat Black Pussycat',
-    // Las Vegas (Rio) aliases
-    lasvegas: 'Comedy Cellar Las Vegas (Rio)',
-    vegas: 'Comedy Cellar Las Vegas (Rio)',
-    rio: 'Comedy Cellar Las Vegas (Rio)',
-    riolasvegas: 'Comedy Cellar Las Vegas (Rio)',
-    comedycellarlasvegas: 'Comedy Cellar Las Vegas (Rio)',
-    ccvegas: 'Comedy Cellar Las Vegas (Rio)'
-  };
-
-  // Get venue label from mapping
-  const friendlyVenueLabel = (key, fallback = '') => {
-    return VENUE_NAMES[key] || fallback || key;
-  };
-
-  // Robust YYYY-MM-DD parser that avoids Date(string) quirks across engines/BFCache
-  const safeParseYMD = (ymd) => {
-    const s = String(ymd || '').trim();
-    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return null;
-    const y = Number(m[1]);
-    const mo = Number(m[2]) - 1;
-    const d = Number(m[3]);
-    const dt = new Date(y, mo, d);
-    if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== d) return null;
-    return dt;
-  };
-
-  // Format a Date as YYYY-MM-DD using local parts (toISOString shifts days for UTC+ timezones)
-  const toLocalYMD = (d) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const dy = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${dy}`;
-  };
-
-  // "Wed 6/10" style label for a YYYY-MM-DD string
-  const formatDateLabel = (ymd) => {
-    const dt = safeParseYMD(ymd);
-    if (!dt) return ymd;
-    const wd = dt.toLocaleDateString(undefined, { weekday: 'short' });
-    return `${wd} ${dt.getMonth() + 1}/${dt.getDate()}`;
-  };
-
-  const todayYMD = () => toLocalYMD(new Date());
-  const tomorrowYMD = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return toLocalYMD(d);
-  };
-
-  // Upcoming Fri/Sat/Sun (including today when the weekend is underway)
-  const weekendYMDs = () => {
-    const out = new Set();
-    const d = new Date();
-    for (let i = 0; i < 7; i++) {
-      const dow = d.getDay();
-      if (dow === 5 || dow === 6 || dow === 0) out.add(toLocalYMD(d));
-      if (dow === 0 && out.size) break; // stop once Sunday is included
-      d.setDate(d.getDate() + 1);
-    }
-    return out;
-  };
 
   const updateDateButtonLabel = () => {
     if (!dateFilterBtn) return;
@@ -852,138 +726,6 @@ document.addEventListener('DOMContentLoaded', () => {
       updateChipStates();
     } catch { /* URL state is best-effort */ }
   };
-
-  // Detect a series name (phrases that end with the word "series")
-  const detectSeriesName = (show) => {
-    const parts = [show.showDescription, show.note].filter(Boolean);
-    for (const raw of parts) {
-      const text = String(raw);
-      const m = text.match(/([A-Z][^\n\r]{3,}?\bseries)\b/i);
-      if (m) return m[1].trim();
-    }
-    return '';
-  };
-
-  // Helper to strip redundant time prefixes like "+9:30 pm show-" from descriptions
-  const stripTimePrefix = (text) => {
-    if (!text) return '';
-    return String(text).trim()
-      .replace(/^\+?\d{1,2}:\d{2}\s*(am|pm)\s*show[-:]\s*/i, '')
-      .trim();
-  };
-
-  // Heuristic title detection from description/note without a fixed allowlist
-  const detectShowTitle = (show) => {
-    if (show.showTitle) return stripTimePrefix(show.showTitle);
-    if (show.title) return stripTimePrefix(show.title);
-    // Clean time prefixes before processing
-    const parts = [show.showDescription, show.note]
-      .filter(Boolean)
-      .map(stripTimePrefix)
-      .filter(Boolean);
-    if (!parts.length) return '';
-    const comedians = (show.comedians || []).map(c => typeof c === 'string' ? c : (c.name || ''));
-    const comediansSet = new Set(comedians.map(n => n.toLowerCase()));
-    const triggers = ['show', 'series', 'special', 'live', 'podcast', 'tour', 'recording', 'debate'];
-    const triggerRe = new RegExp(`\\b(${triggers.join('|')})\\b`, 'i');
-    const candidates = [];
-    const isDisclaimer = (t) => /important\s*note|not\s+a\s+regular\s+comedy\s+cellar\s+show/i.test(t);
-    const add = (txt, w = 0) => {
-      const t = String(txt || '').trim();
-      if (!t) return;
-      if (comediansSet.has(t.toLowerCase())) return;
-      if (isDisclaimer(t)) return; // ignore generic disclaimer text
-      candidates.push({ t, w });
-    };
-    for (const raw of parts) {
-      const text = String(raw);
-      let m;
-      // quoted
-      const qre = /["“”'‘’]\s*([^"“”'‘’]+?)\s*["“”'‘’]/g;
-      while ((m = qre.exec(text)) !== null) add(m[1], 2);
-      // after descriptors
-      const are = /(show|series|special|live|podcast|tour|recording|presents|present)[:\---]\s*([A-Za-z0-9'&][^\.;\n\r]+?)(?=[\.;\n\r]|$)/gi;
-      while ((m = are.exec(text)) !== null) add(m[2], 3);
-      // title case sequences
-      const tre = /(^|[\.\---:;\n\r\(\[])\s*([A-Z][\w'&]+(?:\s+[A-Z][\w'&]+){1,6}(?:\s+(?:Show|Series|Live|Special|Podcast|Tour))?)/g;
-      while ((m = tre.exec(text)) !== null) add(m[2], 1);
-    }
-    if (!candidates.length) return '';
-    const score = ({ t, w }) => {
-      const words = t.split(/\s+/);
-      let s = w;
-      if (words.length >= 2 && words.length <= 8) s += 2; else if (words.length <= 12) s += 1;
-      if (triggerRe.test(t)) s += 2;
-      if (isDisclaimer(t)) s -= 5;
-      // Boost clean Title Case phrases without trailing generic words like 'show' unless part of title
-      const titleCase = words.every(x => /^(?:[A-Z][\w'&]+|in|of|the|and|with|to|for|a|an)$/i.test(x));
-      if (titleCase) s += 2;
-      const tc = words.filter(x => /^(?:[A-Z][a-z]+|[A-Z]{2,})$/.test(x)).length;
-      if (tc / Math.max(1, words.length) > 0.6) s += 1;
-      return s;
-    };
-    candidates.sort((a, b) => score(b) - score(a));
-    const best = candidates[0];
-    return score(best) >= 2 ? best.t : '';
-  };
-
-  // Convert time like "10:30 pm" or "7pm" to 24h HH:MM
-  const to24h = (t) => {
-    if (!t) return '';
-    try {
-      const m = String(t).trim().match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
-      if (!m) return '';
-      let h = parseInt(m[1], 10);
-      const min = m[2] ? m[2] : '00';
-      const ap = m[3].toLowerCase();
-      if (ap === 'pm' && h < 12) h += 12;
-      if (ap === 'am' && h === 12) h = 0;
-      return `${String(h).padStart(2, '0')}:${min.padStart(2, '0')}`;
-    } catch (_) {
-      return '';
-    }
-  };
-
-  // Within the same displayDate, treat 00:00–05:59 as 24:00–29:59 so late shows sort last
-  const sortKeyTime = (t) => {
-    const hhmm = to24h(t);
-    if (!hhmm) return '9999';
-    if (hhmm < '06:00') {
-      const h = parseInt(hhmm.slice(0, 2), 10) + 24;
-      return `${String(h).padStart(2, '0')}${hhmm.slice(3)}`;
-    }
-    return hhmm.replace(':', '');
-  };
-
-  // Robust URL fixer for client-side sanitization
-  const fixUrlClient = (url) => {
-    if (!url) return '';
-    let fixed = url.trim();
-    // Aggressive protocol cleanup
-    fixed = fixed.replace(/^(?:(?:https?|ftp):\/\/|https?:\/\/|https?\/\/)+/i, 'https://');
-    // Fix missing protocol
-    if (!/^https?:\/\//i.test(fixed) && /^www\./i.test(fixed)) {
-      fixed = 'https://' + fixed;
-    }
-    // Typo fixes
-    fixed = fixed.replace(/instegram\.com/gi, 'instagram.com')
-      .replace(/twtter\.com/gi, 'twitter.com')
-      .replace(/yotube\.com/gi, 'youtube.com');
-
-    // Basic URL object attempt
-    try {
-      const u = new URL(fixed);
-      if (u.protocol === 'http:') u.protocol = 'https:';
-      return u.href;
-    } catch (e) { return fixed; }
-  };
-
-  // --- Add-to-calendar (.ics) export ---
-  const icsEscape = (s) => String(s || '')
-    .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
-    .replace(/\r?\n/g, '\\n');
 
   const downloadShowICS = (show, displayVenue, eventTitle) => {
     try {
@@ -1743,12 +1485,6 @@ document.addEventListener('DOMContentLoaded', () => {
       updateDateButtonLabel();
     }
     updateChipStates();
-  };
-
-  const fetchWithTimeout = (url, opts = {}, ms = 7000) => {
-    const c = new AbortController();
-    const t = setTimeout(() => c.abort('timeout'), ms);
-    return fetch(url, { ...opts, signal: c.signal }).finally(() => clearTimeout(t));
   };
 
   // Initialize autocomplete if available
@@ -2626,41 +2362,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Register/refresh the service worker so app JS and assets update reliably
-  if ('serviceWorker' in navigator && !location.hostname.endsWith('github.io')) {
-    try {
-      navigator.serviceWorker.register('/sw.js').then(reg => {
-        // Check for updates immediately and periodically
-        reg.update();
-        setInterval(() => reg.update(), 60 * 60 * 1000); // Check hourly
-
-        // If a waiting SW exists (updated), ask it to activate immediately
-        if (reg.waiting) {
-          reg.waiting.postMessage({ action: 'skipWaiting' });
-        }
-
-        // When a newly installed SW is ready, activate it immediately
-        reg.addEventListener('updatefound', () => {
-          const newWorker = reg.installing;
-          if (newWorker) {
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                newWorker.postMessage({ action: 'skipWaiting' });
-              }
-            });
-          }
-        });
-
-        // If a new SW takes control, reload once to get fresh assets
-        let reloaded = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (reloaded) return;
-          reloaded = true;
-          window.location.reload();
-        });
-      }).catch(() => { });
-    } catch { }
-  }
+  // Register/refresh the service worker so app JS and assets update reliably.
+  registerServiceWorker();
 
   // Scroll-to-top button functionality
   const scrollToTopBtn = document.getElementById('scroll-to-top');
@@ -2704,4 +2407,3 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
-

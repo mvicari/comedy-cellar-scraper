@@ -1,40 +1,43 @@
-# Use Node.js 20 LTS slim (Debian-based for better native module compatibility)
-FROM node:20-slim
+# Build native production dependencies separately so compiler tooling is not
+# retained in the runtime image.
+FROM node:22-slim AS dependencies
 
-# Set working directory
 WORKDIR /app
 
-# Set production env
 ENV NODE_ENV=production
 
-# Install build dependencies for better-sqlite3
 RUN apt-get update && apt-get install -y \
+    --no-install-recommends \
     python3 \
     make \
     g++ \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy package files first to leverage Docker cache
 COPY package*.json ./
 
-# Install production dependencies only
 RUN npm ci --omit=dev && npm cache clean --force
 
-# Copy application code
-COPY . .
+# Keep only runtime dependencies in the final, unprivileged image.
+FROM node:22-slim AS runtime
 
-# Create data directory
-RUN mkdir -p /app/data
+WORKDIR /app
 
-# Expose port
+ENV NODE_ENV=production
+
+COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node package*.json ./
+COPY --chown=node:node . .
+
+RUN mkdir -p /app/data && chown node:node /app/data
+
+USER node
+
 EXPOSE 3000
 
-# Persist data directory
 VOLUME ["/app/data"]
 
 # Health check with longer start period for initial scraping
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD node -e "require('http').get('http://localhost:3000/health', (r) => r.statusCode === 200 ? process.exit(0) : process.exit(1)).on('error', () => process.exit(1))"
+    CMD node -e "require('http').get({ host: '127.0.0.1', port: 3000, path: '/health', headers: { 'X-Forwarded-Proto': 'https' } }, (r) => r.statusCode === 200 ? process.exit(0) : process.exit(1)).on('error', () => process.exit(1))"
 
-# Start application
 CMD ["node", "server.js"]

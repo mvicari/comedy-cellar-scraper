@@ -1,8 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const logger = require('../utils/logger').child('MonitoringRoutes');
+const { createAdminAuth } = require('../middleware/adminSession');
 
 let monitoringService = null;
+const authenticateAdmin = createAdminAuth({
+    getExpectedKey: () => process.env.ADMIN_API_KEY,
+    logger
+});
+const preventCaching = (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+};
 
 function initializeMonitoringRoutes(service) {
     monitoringService = service;
@@ -28,7 +37,7 @@ router.get('/health', async (req, res) => {
     }
 });
 
-router.get('/metrics', (req, res) => {
+router.get('/metrics', preventCaching, authenticateAdmin, (req, res) => {
     try {
         if (!monitoringService) {
             return res.status(503).json({ error: 'Monitoring service not initialized' });
@@ -41,7 +50,7 @@ router.get('/metrics', (req, res) => {
     }
 });
 
-router.get('/performance', (req, res) => {
+router.get('/performance', preventCaching, authenticateAdmin, (req, res) => {
     try {
         if (!monitoringService) {
             return res.status(503).json({ error: 'Monitoring service not initialized' });

@@ -114,9 +114,9 @@ Session cookie management, inline circuit breaker, adaptive rate limiting, fallb
 ```javascript
 pragma journal_mode = WAL;        // Write-Ahead Logging
 pragma synchronous = NORMAL;       // Less fsync
-pragma cache_size = 10000;         // ~40MB cache
+pragma cache_size = -32768;        // 32MB production cache ceiling
 pragma foreign_keys = ON;
-pragma mmap_size = 268435456;      // 256MB memory-mapped I/O
+pragma mmap_size = 67108864;       // 64MB production memory-mapped I/O
 ```
 
 ---
@@ -189,7 +189,8 @@ logger.info('Message', { context: value });
 - Legacy tests: `test/` directory (not in default testMatch)
 
 ### Coverage
-- Threshold: 70% (branches, functions, lines, statements)
+- Enforced broad baseline: 50% (branches, functions, lines, statements)
+- Incremental target: 70%
 - Timeout: 10 seconds
 
 ### Test Categories
@@ -258,7 +259,7 @@ logger.info('Message', { context: value });
 - Generate with: `scripts/build-lineup.js`
 
 ### Docker
-- Node.js 20 Alpine base
+- Multi-stage Node.js 22 slim image
 - Runs as non-root user
 - Volume mount for `/app/data`
 

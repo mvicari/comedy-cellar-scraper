@@ -3,7 +3,7 @@
  * Adds unique request ID to every request for tracing and sets correlation context for logging
  */
 
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('crypto');
 const logger = require('../utils/logger');
 
 /**
@@ -13,7 +13,7 @@ const logger = require('../utils/logger');
 function requestIdMiddleware() {
     return (req, res, next) => {
         // Generate or use existing request ID
-        const requestId = req.headers['x-request-id'] || uuidv4();
+        const requestId = req.headers['x-request-id'] || randomUUID();
         req.id = requestId;
 
         // Set response header

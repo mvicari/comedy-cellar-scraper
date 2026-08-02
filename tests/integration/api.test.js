@@ -5,6 +5,7 @@
 
 const request = require('supertest');
 const express = require('express');
+const ORIGINAL_ADMIN_API_KEY = process.env.ADMIN_API_KEY;
 
 // Mock the lineup service
 const mockLineupService = {
@@ -26,9 +27,10 @@ jest.mock('../../utils/logger', () => ({
 }));
 
 // Create test app
-const createTestApp = () => {
+const createTestApp = (preRouterMiddleware) => {
     const app = express();
     app.use(express.json());
+    if (preRouterMiddleware) app.use(preRouterMiddleware);
 
     // Import routes
     const apiRoutes = require('../../routes/api');
@@ -43,7 +45,13 @@ describe('API Integration Tests', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        process.env.ADMIN_API_KEY = 'refresh-admin-secret';
         app = createTestApp();
+    });
+
+    afterAll(() => {
+        if (ORIGINAL_ADMIN_API_KEY === undefined) delete process.env.ADMIN_API_KEY;
+        else process.env.ADMIN_API_KEY = ORIGINAL_ADMIN_API_KEY;
     });
 
     describe('GET /api/lineup', () => {
@@ -176,15 +184,52 @@ describe('API Integration Tests', () => {
     });
 
     describe('POST /api/refresh', () => {
-        test('should trigger data refresh', async () => {
+        test('rejects an unauthenticated refresh', async () => {
+            await request(app)
+                .post('/api/refresh')
+                .expect(401);
+
+            expect(mockLineupService.refreshLineup).not.toHaveBeenCalled();
+        });
+
+        test('allows API-key automation without a CSRF token', async () => {
             mockLineupService.refreshLineup.mockResolvedValue(undefined);
 
             const response = await request(app)
                 .post('/api/refresh')
+                .set('X-Admin-API-Key', 'refresh-admin-secret')
                 .expect(200);
 
             expect(response.body).toHaveProperty('success', true);
             expect(mockLineupService.refreshLineup).toHaveBeenCalled();
+        });
+
+        test('rejects a cookie session without its CSRF token', async () => {
+            app = createTestApp((req, _res, next) => {
+                req.session = { adminAuthenticated: true, csrfToken: 'csrf-secret' };
+                next();
+            });
+
+            await request(app)
+                .post('/api/refresh')
+                .expect(403);
+
+            expect(mockLineupService.refreshLineup).not.toHaveBeenCalled();
+        });
+
+        test('allows a cookie session with its CSRF token', async () => {
+            app = createTestApp((req, _res, next) => {
+                req.session = { adminAuthenticated: true, csrfToken: 'csrf-secret' };
+                next();
+            });
+            mockLineupService.refreshLineup.mockResolvedValue(undefined);
+
+            await request(app)
+                .post('/api/refresh')
+                .set('X-CSRF-Token', 'csrf-secret')
+                .expect(200);
+
+            expect(mockLineupService.refreshLineup).toHaveBeenCalledTimes(1);
         });
 
         test('should handle refresh errors', async () => {
@@ -192,6 +237,7 @@ describe('API Integration Tests', () => {
 
             const response = await request(app)
                 .post('/api/refresh')
+                .set('X-Admin-API-Key', 'refresh-admin-secret')
                 .expect(500);
 
             expect(response.body).toHaveProperty('error');

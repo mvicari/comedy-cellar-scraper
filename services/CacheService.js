@@ -6,7 +6,7 @@ class CacheService {
         this.dbService = DatabaseService.getInstance();
         this.memoryCache = new Map();
         this.cacheAccessOrder = new Map(); // Track access order for LRU (Map maintains insertion order)
-        this.defaultTTL = 300000; // 5 minutes in milliseconds
+        this.defaultTTL = options.defaultTTL ?? 300000; // 5 minutes in milliseconds
 
         // Cache size limits
         this.maxCacheEntries = options.maxEntries || 100; // Maximum number of cache entries
@@ -17,35 +17,59 @@ class CacheService {
         this.cleanupInterval = null;
         this.cleanupIntervalMs = options.cleanupIntervalMs || 300000; // Default 5 minutes
 
-        // Start periodic cleanup
-        this._startCleanup();
+        // Preserve automatic startup for existing callers while allowing tests and
+        // lifecycle owners to opt into an explicit start.
+        if (options.autoStart !== false) {
+            this.start();
+        }
     }
 
     /**
      * Start periodic cleanup interval
+     * @returns {boolean} Whether a new cleanup interval was started
      */
-    _startCleanup() {
-        // Clear existing interval if any
+    start() {
         if (this.cleanupInterval) {
-            clearInterval(this.cleanupInterval);
+            return false;
         }
 
-        this.cleanupInterval = setInterval(async () => {
-            await this.clearExpired();
+        this.cleanupInterval = setInterval(() => {
+            Promise.resolve(this.clearExpired()).catch((error) => {
+                logger.error('Unexpected error during periodic cache cleanup:', error);
+            });
         }, this.cleanupIntervalMs);
 
+        // Maintenance work should not keep an otherwise idle process alive.
+        if (typeof this.cleanupInterval.unref === 'function') {
+            this.cleanupInterval.unref();
+        }
+
         logger.info('Started periodic cache cleanup interval');
+        return true;
     }
 
     /**
      * Stop periodic cleanup interval
+     * @returns {boolean} Whether an active cleanup interval was stopped
      */
-    _stopCleanup() {
+    stop() {
         if (this.cleanupInterval) {
             clearInterval(this.cleanupInterval);
             this.cleanupInterval = null;
             logger.info('Stopped periodic cache cleanup interval');
+            return true;
         }
+
+        return false;
+    }
+
+    // Backwards-compatible aliases for callers that used the previous private methods.
+    _startCleanup() {
+        return this.start();
+    }
+
+    _stopCleanup() {
+        return this.stop();
     }
 
     // Move key to end of LRU order (most recently used) - O(1) operation
@@ -62,6 +86,40 @@ class CacheService {
     // Get oldest key (first in Map) - O(1) operation
     _getOldestKey() {
         return this.cacheAccessOrder.keys().next().value;
+    }
+
+    /**
+     * Remove a memory cache entry and keep memory accounting in sync.
+     * @param {string} key - Cache key
+     * @returns {boolean} Whether an entry was removed
+     * @private
+     */
+    _deleteMemoryEntry(key) {
+        const cached = this.memoryCache.get(key);
+        if (!cached) return false;
+
+        this.currentCacheSize = Math.max(0, this.currentCacheSize - (cached.size || 0));
+        this.memoryCache.delete(key);
+        this._removeLRU(key);
+        return true;
+    }
+
+    /**
+     * Store a memory cache entry and keep LRU and size accounting in sync.
+     * @param {string} key - Cache key
+     * @param {any} data - Cached value
+     * @param {number} expiresAt - Expiration timestamp
+     * @private
+     */
+    _setMemoryEntry(key, data, expiresAt) {
+        this._deleteMemoryEntry(key);
+
+        const size = this.estimateSize(data);
+        this.memoryCache.set(key, { data, expiresAt, size });
+        this.currentCacheSize += size;
+        this._touchLRU(key);
+
+        return size;
     }
 
     /**
@@ -136,8 +194,7 @@ class CacheService {
                     this._touchLRU(key);
                     return cached.data;
                 } else {
-                    this.memoryCache.delete(key);
-                    this._removeLRU(key);
+                    this._deleteMemoryEntry(key);
                 }
             }
 
@@ -149,10 +206,8 @@ class CacheService {
 
                     // Also store in memory for faster access
                     if (useMemory) {
-                        this.memoryCache.set(key, {
-                            data: dbCached.data,
-                            expiresAt: dbCached.expiresAt
-                        });
+                        this._setMemoryEntry(key, dbCached.data, dbCached.expiresAt);
+                        this.enforceCacheLimits();
                     }
 
                     return dbCached.data;
@@ -210,16 +265,7 @@ class CacheService {
             // Store in memory cache
             if (useMemory) {
                 // Track size and add to access order
-                const size = this.estimateSize(data);
-                this.currentCacheSize += size;
-
-                this._touchLRU(key);
-
-                this.memoryCache.set(key, {
-                    data,
-                    expiresAt,
-                    size
-                });
+                const size = this._setMemoryEntry(key, data, expiresAt);
                 logger.debug(`Stored in memory cache: ${key} (${(size / 1024).toFixed(1)}KB)`);
 
                 // Enforce cache limits
@@ -243,12 +289,7 @@ class CacheService {
     async delete(key) {
         try {
             // Remove from memory and track size
-            if (this.memoryCache.has(key)) {
-                const cached = this.memoryCache.get(key);
-                this.currentCacheSize -= cached.size || 0;
-            }
-            this.memoryCache.delete(key);
-            this._removeLRU(key);
+            this._deleteMemoryEntry(key);
 
             // Remove from database
             await this.dbService.deleteCache(key);
@@ -270,9 +311,7 @@ class CacheService {
 
             for (const [key, cached] of this.memoryCache.entries()) {
                 if (cached.expiresAt <= now) {
-                    this.currentCacheSize -= cached.size || 0;
-                    this.memoryCache.delete(key);
-                    this._removeLRU(key);
+                    this._deleteMemoryEntry(key);
                     memoryCleared++;
                 }
             }

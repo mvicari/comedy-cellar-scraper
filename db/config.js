@@ -4,6 +4,7 @@ const { migrate } = require('drizzle-orm/better-sqlite3/migrator');
 const schema = require('./schema');
 const path = require('path');
 const fs = require('fs');
+const { parseInteger } = require('../config/env');
 
 // Database file location
 const DB_PATH = process.env.DATABASE_URL || path.join(process.cwd(), 'data', 'comedy-cellar.db');
@@ -11,6 +12,14 @@ const MIGRATIONS_PATH = path.join(__dirname, './migrations');
 
 const isProduction = process.env.NODE_ENV === 'production';
 const isBuildTime = process.env.DEPLOYMENT_MODE === 'build';
+const cacheSizeKb = parseInteger('DB_CACHE_SIZE_KB', isProduction ? 32768 : 40960, {
+    min: 1024,
+    max: 262144
+});
+const mmapSizeBytes = parseInteger('DB_MMAP_SIZE_BYTES', isProduction ? 67108864 : 268435456, {
+    min: 0,
+    max: 268435456
+});
 
 // Ensure data directory exists with appropriate permissions
 const dataDir = path.dirname(DB_PATH);
@@ -33,11 +42,12 @@ if (isProduction) {
 // Enable WAL mode for better concurrent performance
 sqlite.pragma('journal_mode = WAL');
 sqlite.pragma('synchronous = NORMAL');
-// Use larger cache in production
-sqlite.pragma(`cache_size = ${isProduction ? 1000000 : 10000}`);
+// Negative cache_size values are KiB. Keep the production ceiling bounded on
+// small hosts instead of allowing a positive page count to grow into gigabytes.
+sqlite.pragma(`cache_size = -${cacheSizeKb}`);
 sqlite.pragma('foreign_keys = ON');
 sqlite.pragma('temp_store = MEMORY');
-sqlite.pragma('mmap_size = 268435456'); // 256MB mmap
+sqlite.pragma(`mmap_size = ${mmapSizeBytes}`);
 sqlite.pragma('page_size = 4096'); // Standard page size
 
 // Create Drizzle instance

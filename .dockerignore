@@ -3,6 +3,8 @@ node_modules
 
 # Ignore test coverage files
 coverage
+tests
+test
 
 # Ignore IDE files
 .vscode/
@@ -14,6 +16,7 @@ Thumbs.db
 
 # Ignore build artifacts
 *.log
+logs/
 
 # Ignore environment files
 .env
@@ -42,3 +45,8 @@ Dockerfile
 # Ignore temporary files
 *.tmp
 tmp/
+
+# Ignore local-only tooling and documentation
+AGENTS.md
+**/AGENTS.md
+*.md

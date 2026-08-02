@@ -37,7 +37,36 @@ describe('MonitoringService', () => {
     });
 
     afterEach(() => {
+        service.stop();
         jest.useRealTimers();
+    });
+
+    test('owns idempotent maintenance timers and stops them cleanly', () => {
+        expect(service.metricCollectionTimer).not.toBeNull();
+        expect(service.cleanupTimer).not.toBeNull();
+        expect(jest.getTimerCount()).toBe(2);
+
+        service.startMetricCollection();
+        expect(jest.getTimerCount()).toBe(2);
+
+        service.stop();
+        expect(service.metricCollectionTimer).toBeNull();
+        expect(service.cleanupTimer).toBeNull();
+        expect(jest.getTimerCount()).toBe(0);
+
+        service.stop();
+        expect(jest.getTimerCount()).toBe(0);
+    });
+
+    test('reports live uptime before the first periodic collection tick', async () => {
+        jest.advanceTimersByTime(5000);
+
+        expect(service.getMetrics()).toMatchObject({
+            uptime: 5000,
+            uptime_seconds: 5,
+            uptime_human: '5s'
+        });
+        await expect(service.getHealthCheck()).resolves.toMatchObject({ uptime: 5000 });
     });
 
     test('keeps client errors visible without generating server error alerts', async () => {

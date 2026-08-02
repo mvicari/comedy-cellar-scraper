@@ -1,0 +1,518 @@
+/* ============================================
+   FORCED RESERVE BUTTON VISIBILITY
+   Charcoal with centered text
+   ============================================ */
+/* Unified Button and Price Styling */
+.minimal .price {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+    background: var(--control-bg) !important;
+    border: 1px solid var(--border) !important;
+    padding: 6px 4px !important;
+    border-radius: 8px !important;
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    color: var(--fg) !important;
+}
+
+body.dark-mode.minimal .price {
+    background: #2a2a35 !important;
+    /* Dark Slate */
+    color: #ffffff !important;
+    border-color: #3f3f4e !important;
+}
+
+.minimal .btn {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    padding: 10px 4px !important;
+    font-size: 0.85rem !important;
+    border-radius: 8px !important;
+}
+
+.minimal .btn-secondary {
+    padding: 8px 4px !important;
+    font-size: 0.8rem !important;
+    border-width: 1px !important;
+    margin-top: 4px !important;
+}
+
+a.btn:hover,
+.btn:hover,
+.primary-ctas .btn:hover,
+.primary-ctas a.btn:hover {
+    background-color: #485a86 !important;
+    /* Darker Muted Cobalt on Hover */
+    background: #485a86 !important;
+    transform: translateY(-1px);
+}
+
+body.dark-mode a.btn:hover,
+body.dark-mode .btn:hover,
+body.dark-mode .primary-ctas .btn:hover {
+    background: #4b56b2 !important;
+    /* Darker Indigo on Hover */
+    background-color: #4b56b2 !important;
+    transform: translateY(-1px);
+}
+
+/* Vibrant Indigo for Reserve Button in Dark Mode */
+body.dark-mode.minimal .btn,
+body.dark-mode.minimal .primary-ctas .btn {
+    background: #5e6ad2 !important;
+    background-color: #5e6ad2 !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 4px 12px rgba(94, 106, 210, 0.3) !important;
+}
+
+/* Ensure btn-secondary stays distinct */
+/* Ensure btn-secondary stays distinct and Ghost-style */
+.btn-secondary,
+a.btn-secondary,
+.btn.btn-secondary,
+.show-ctas .btn.btn-secondary,
+.show-ctas a.btn.btn-secondary {
+    background-color: transparent !important;
+    background: transparent !important;
+    border: 2px solid #607D8B !important;
+    /* Slate Gray (Light Mode) */
+    color: #607D8B !important;
+    box-shadow: none !important;
+}
+
+body.dark-mode .btn-secondary,
+body.dark-mode a.btn-secondary,
+body.dark-mode .btn.btn-secondary,
+body.dark-mode .show-ctas .btn.btn-secondary,
+body.dark-mode .show-ctas a.btn.btn-secondary {
+    border-color: #66d9ef !important;
+    /* Monokai Cyan (High Visibility) */
+    color: #66d9ef !important;
+}
+
+.btn-secondary:hover,
+a.btn-secondary:hover,
+.show-ctas .btn.btn-secondary:hover,
+.show-ctas a.btn.btn-secondary:hover {
+    border-color: #607D8B !important;
+    background: #607D8B !important;
+    color: #ffffff !important;
+}
+
+body.dark-mode .btn-secondary:hover,
+body.dark-mode a.btn-secondary:hover,
+body.dark-mode .show-ctas .btn.btn-secondary:hover,
+body.dark-mode .show-ctas a.btn.btn-secondary:hover {
+    border-color: #66d9ef !important;
+    background: #66d9ef !important;
+    color: #222222 !important;
+    /* Dark text on bright Cyan */
+}
+
+/* Aggressive removal of focus borders/outlines for filters as requested */
+.header-controls input:focus,
+.header-controls select:focus,
+.header-controls button:focus,
+.minimal .header-controls input:focus,
+.minimal .header-controls select:focus,
+.minimal .header-controls button:focus,
+.controls input:focus,
+.controls select:focus,
+.filter-group select:focus {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+/* Load More Button Styles */
+.load-more-container {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 2rem 0;
+    margin: 1rem 0;
+}
+
+.load-more-btn {
+    min-width: 220px;
+    padding: 0.875rem 2rem;
+    font-size: 1rem;
+    background: var(--action-color, #5c4580);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.load-more-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    filter: brightness(1.1);
+}
+
+.load-more-btn:active {
+    transform: translateY(0);
+}
+
+/* Loading state for infinite scroll */
+.load-more-btn.loading {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+/* Scroll sentinel for intersection observer */
+
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+    .load-more-btn {
+        width: 90%;
+        max-width: 300px;
+    }
+}
+
+/* ============================================================
+   Phase 3 UI: date button, quick chips, results bar, TBA rows,
+   seats-left, calendar footer (uses existing theme tokens)
+   ============================================================ */
+
+/* Date display button replaces the old date <select> inside the pill wrapper */
+.minimal .date-filter-wrapper #filter-date-btn {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 110px;
+    height: 40px !important;
+    border: none !important;
+    background: transparent !important;
+    border-radius: 20px 0 0 20px !important;
+    padding: 0 8px 0 16px !important;
+    text-align: left;
+    font-size: 14px;
+    color: var(--fg);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.minimal .date-filter-wrapper #filter-date-btn.active {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* Quick date chips: a row of the filter panel, so the filter toggle
+   shows/hides them together with the other controls */
+.minimal .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(6px, 1vw, 10px);
+}
+
+.minimal .quick-chips .chip {
+    height: 32px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 16px;
+    background: var(--control-bg);
+    color: var(--fg);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.minimal .quick-chips .chip:hover:not(:disabled) {
+    background: var(--hover-bg);
+}
+
+.minimal .quick-chips .chip.active {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.minimal .quick-chips .chip:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* Show count under the page title */
+.minimal .title-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.minimal .show-count {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    line-height: 1.2;
+}
+
+.minimal .show-count:empty {
+    display: none;
+}
+
+/* Collapsed "lineup TBA" group row */
+.list .tba-group {
+    list-style: none;
+    padding: 0;
+    margin: 2px 0;
+}
+
+.list .tba-group .tba-toggle {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px dashed var(--border);
+    border-radius: var(--border-radius);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.list .tba-group .tba-toggle:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+}
+
+/* Seats-left scarcity hint in the CTA column */
+.seats-left {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--warning-fg);
+    white-space: nowrap;
+}
+
+/* Calendar footer ("All dates" clear button) */
+.calendar-footer {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 2px;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+}
+
+.calendar-footer button {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.calendar-footer button:hover {
+    background: var(--hover-bg);
+}
+
+/* Empty state clear button */
+.empty .btn-clear-filters {
+    margin-left: 8px;
+    padding: 6px 14px;
+    font-size: 13px;
+}
+
+/* Favorites: header count badge, weekly banner, manage popover, ICS button */
+.minimal #favorites-btn {
+    position: relative;
+}
+
+#favorites-btn .fav-count {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.fav-banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 4px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius);
+    background: var(--card-bg);
+    font-size: 13px;
+    color: var(--fg);
+}
+
+.fav-banner .fav-banner-text {
+    flex: 1 1 auto;
+}
+
+.fav-banner .fav-banner-btn {
+    border: none;
+    background: var(--control-bg);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.fav-banner .fav-banner-btn:hover {
+    background: var(--hover-bg);
+}
+
+.fav-banner .fav-banner-dismiss {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 4px 6px;
+    cursor: pointer;
+}
+
+.fav-manager {
+    position: fixed;
+    z-index: 10001;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-lg);
+}
+
+.fav-manager-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--fg);
+}
+
+.fav-manager-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.fav-manager-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    font-size: 13px;
+    color: var(--fg);
+    border-bottom: 1px solid var(--border);
+}
+
+.fav-manager-list li:last-child {
+    border-bottom: none;
+}
+
+.fav-manager-remove {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 6px;
+}
+
+.fav-manager-remove:hover {
+    color: var(--danger-fg);
+}
+
+.btn-ics {
+    white-space: nowrap;
+}
+
+/* Push notifications toggle row in the favorites manager */
+.fav-manager-push {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--control-bg);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fav-manager-push:hover {
+    background: var(--hover-bg);
+}
+
+/* Header bell: push-notification toggle, styled like the other icon buttons */
+.minimal #push-btn {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: var(--fg);
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.minimal #push-btn:hover {
+    background: rgba(128, 128, 128, 0.15);
+}
+
+.minimal #push-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+/* Transient feedback toast */
+.app-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--footer-height-dynamic, 60px) + 18px);
+    transform: translateX(-50%) translateY(8px);
+    background: var(--fg);
+    color: var(--bg);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 10002;
+    max-width: 90vw;
+    text-align: center;
+}
+
+.app-toast.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}

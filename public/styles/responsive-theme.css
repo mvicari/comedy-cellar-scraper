@@ -1,0 +1,2006 @@
+/* Accessibility improvements */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Focus styles for keyboard navigation only */
+.comedian:focus-visible,
+.show-card:focus-visible,
+.reservation-btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+    outline: 2px solid #ff6b35;
+    outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+
+
+    .comedian {
+        border: 1px solid #000;
+    }
+
+
+}
+
+/* Screen reader only content */
+
+
+
+/* (Removed duplicate tooltip styles - using the primary definition above) */
+
+/* Loading states */
+
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* Error states */
+
+
+/* Success states */
+
+
+/* Virtual scrolling container */
+
+
+/* Keep the filter bar visible as users scroll the long list */
+main {
+    position: relative;
+    overflow: visible;
+}
+
+
+
+/* PWA specific styles */
+@media (display-mode: standalone) {
+    .header {
+        padding-top: env(safe-area-inset-top);
+    }
+
+    .footer {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+}
+
+/* Orion Browser Safe Area Covers */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--primary-color);
+    z-index: 9999;
+    pointer-events: none;
+}
+
+body::after {
+    content: '';
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-bottom, 0px);
+    background: var(--primary-color);
+    z-index: 9999;
+    pointer-events: none;
+}
+
+body.dark-mode::before,
+body.dark-mode::after {
+    background: var(--primary-color);
+    /* #1e1e1e in dark mode */
+}
+
+/* Ensure safe area covers are above everything but don't interfere */
+body::before,
+body::after {
+    display: block !important;
+}
+
+/* Additional fallback for extreme safe areas */
+@media (max-width: 640px) {
+
+    body::before,
+    body::after {
+        /* Ensure minimum height doesn't cause issues */
+        min-height: 0;
+    }
+}
+
+
+/* Important Message Icon */
+
+
+
+
+
+
+/* Show header positioning for icon */
+
+
+/* Footer responsive */
+
+
+/* Accessible color system tokens merged into the canonical :root block at the top */
+
+/* Explicit theme overrides via JS-applied classes */
+/* (reverted) explicit theme classes removed */
+
+/* Minimal homepage overrides */
+.minimal {
+    background: var(--bg);
+    color: var(--fg);
+    height: 100dvh;
+    overflow: hidden;
+    /* Prevent body scroll - main will be the scroll container */
+    display: block;
+    /* Remove grid - fixed elements don't participate */
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    line-height: 1.6;
+}
+
+.minimal a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.minimal a:hover {
+    text-decoration: underline;
+}
+
+.minimal header {
+    position: fixed;
+    top: calc(-1 * env(safe-area-inset-top, 0px));
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 12px;
+    border-bottom: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--primary-color), transparent 15%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow);
+}
+
+/* Solid cover for the safe-area/notch region above header content */
+.minimal header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--primary-color);
+    z-index: 1;
+}
+
+.minimal .header-inner {
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 16px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "title controls";
+    align-items: center;
+    gap: clamp(6px, 1.5vw, 16px);
+}
+
+.minimal .header-title-group {
+    grid-area: title;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.minimal h1 {
+    margin: 0;
+    font-size: clamp(22px, 3.4vw, 32px);
+    letter-spacing: -0.2px;
+    line-height: 1.1;
+    text-align: left;
+}
+
+.minimal .header-controls {
+    grid-area: controls;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 1vw, 10px);
+}
+
+.minimal .header-controls .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(6px, 1vw, 10px);
+    align-items: stretch;
+}
+
+.minimal .header-controls input,
+.minimal .header-controls select,
+.minimal .header-controls button {
+    height: 38px;
+    border-radius: 10px;
+    border: none;
+    background: var(--control-bg);
+    color: var(--fg);
+    font-size: 14px;
+}
+
+.minimal .header-controls #filter-search {
+    flex-basis: 100%;
+}
+
+.minimal .header-controls input {
+    padding: 0 12px;
+}
+
+.minimal .header-controls button {
+    padding: 0 10px;
+}
+
+/* Icon button controls - centered icons */
+.minimal #favorites-btn,
+.minimal #theme-toggle,
+.minimal #calendar-toggle {
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Date filter wrapper is a flex container itself */
+/* Date filter wrapper is a flex container with shared background */
+.minimal .date-filter-wrapper {
+    display: flex;
+    gap: 0 !important;
+    flex: 1 1 140px;
+    min-width: 140px;
+    background: var(--control-bg, #ebebeb) !important;
+    /* Unified background */
+    border-radius: 20px !important;
+    /* Pill shape for container */
+    align-items: center !important;
+}
+
+.minimal .date-filter-wrapper select {
+    flex: 1 1 auto;
+    min-width: 110px;
+    /* Prevent truncation of 'All dates' */
+    height: 40px !important;
+    border: none !important;
+    background: transparent !important;
+    /* Transparent to show wrapper bg */
+    border-radius: 20px 0 0 20px !important;
+    /* For focus ring shape */
+    padding-left: 16px !important;
+    z-index: 1;
+}
+
+.minimal .date-filter-wrapper button {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    background: transparent !important;
+    /* Transparent to show wrapper bg */
+    border: none !important;
+    margin: 0 !important;
+    border-radius: 0 20px 20px 0 !important;
+    /* Right side rounded */
+}
+
+/* Selects grow to fill space */
+.minimal #filter-location,
+.minimal #filter-data-source {
+    flex: 1 1 140px;
+    min-width: 120px;
+}
+
+.minimal .header-controls select {
+    padding: 0 36px 0 12px;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236c6c6c' d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    cursor: pointer;
+}
+
+/* Search spans full width on its own row */
+.minimal #filter-search {
+    width: 100%;
+    flex: 1 1 100%;
+}
+
+.minimal .header-controls input::placeholder {
+    color: var(--muted);
+}
+
+.minimal .header-controls input:focus-visible,
+.minimal .header-controls select:focus-visible,
+.minimal .header-controls button:focus-visible,
+.btn:focus-visible {
+    outline: none;
+    /* Remove default outline */
+}
+
+.minimal #favorites-btn,
+.minimal #theme-toggle,
+.minimal #calendar-toggle {
+    background: transparent;
+    border: none;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+    color: var(--fg);
+    padding: 8px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    /* Always circular */
+    cursor: pointer;
+}
+
+.minimal #favorites-btn:hover,
+.minimal #theme-toggle:hover,
+.minimal #calendar-toggle:hover {
+    background: rgba(128, 128, 128, 0.15);
+    /* Subtle circular highlight */
+}
+
+.minimal #favorites-btn:focus,
+.minimal #theme-toggle:focus,
+.minimal #calendar-toggle:focus {
+    background: rgba(128, 128, 128, 0.1);
+    /* Lighter focus highlight */
+    outline: none;
+}
+
+.minimal #favorites-btn.active,
+.minimal #theme-toggle.active,
+.minimal #calendar-toggle.active {
+    /* Active state remains circular */
+}
+
+.minimal #favorites-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.minimal #favorites-btn.active svg {
+    fill: currentColor;
+}
+
+/* Retain legacy .controls styles if used elsewhere */
+.controls {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 1fr;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.controls .row {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 1fr 1fr;
+}
+
+.controls input,
+.controls select {
+    background: var(--card-bg);
+    color: var(--fg);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.controls input::placeholder {
+    color: var(--muted);
+}
+
+.controls input:focus-visible,
+.controls select:focus-visible,
+.btn:focus-visible {
+    outline: 3px solid color-mix(in oklab, var(--accent), white 30%);
+    outline-offset: 2px;
+}
+
+.error {
+    color: #b42318;
+    background: #ffefef;
+    border: 1px solid #f3d2cf;
+    padding: 10px 12px;
+    margin: 12px 16px;
+    border-radius: 10px;
+}
+
+.list {
+    list-style: none;
+    padding: 16px max(env(safe-area-inset-left, 16px), 16px) 56px max(env(safe-area-inset-right, 16px), 16px);
+    margin: 0;
+}
+
+.show {
+    display: grid;
+    grid-template-columns: 80px 1fr minmax(120px, auto);
+    gap: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    align-items: center;
+    contain: content;
+    box-shadow: var(--shadow);
+    transition: var(--transition);
+}
+
+.show:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--action-color);
+    /* Emerald instead of purple */
+}
+
+/* .show-time base styles consolidated in Layout & Aesthetic Refinements section */
+
+.show-venue {
+    font-weight: 700;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.show-series {
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 2px;
+}
+
+.show-title {
+    background: none;
+    border: none;
+    border-left: 3px solid var(--info-fg);
+    /* Blue Accent Bar */
+    color: var(--info-fg);
+    padding: 2px 0 2px 12px;
+    /* Left indent */
+    border-radius: 0;
+    margin-top: 6px;
+    margin-bottom: 4px;
+    /* Ensure spacing below */
+    font-weight: 700;
+    font-size: 1.1rem;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+/* Important notes */
+/* Important notes - retained but subtle */
+/* Important notes - Accent Bar Variant */
+.show-note.important {
+    background: rgba(251, 191, 36, 0.05);
+    /* Extremely subtle tint */
+    border: none;
+    border-left: 3px solid var(--warning-fg);
+    /* Yellow Accent Bar */
+    color: var(--warning-fg);
+    padding: 4px 12px 4px 12px;
+    border-radius: 0 4px 4px 0;
+    font-style: normal;
+    padding-right: 0;
+}
+
+
+/* Matches spacing */
+}
+
+.show-comedians {
+    color: var(--fg);
+    /* More distinct artist names */
+    font-size: 14px;
+    margin-top: 4px;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.show-comedians.no-lineup {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--secondary-color);
+    color: var(--text-muted);
+    border: none;
+    vertical-align: middle;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    opacity: 0.8;
+}
+
+/* Badges in time column - stack vertically */
+.show-time .badge {
+    display: block;
+    margin: 4px 0 0 0;
+    text-align: center;
+    font-size: 9px;
+    padding: 2px 6px;
+}
+
+.badge.mint {
+    background: var(--success-bg);
+    color: var(--success-fg);
+    border: none;
+    opacity: 0.7;
+}
+
+.badge.almost {
+    background: rgba(251, 191, 36, 0.12);
+    color: #a88a3d;
+    border: none;
+}
+
+.badge.sold-out {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b56565;
+    border: none;
+}
+
+
+.badge.holiday {
+    background: var(--danger-bg);
+    color: var(--danger-fg);
+    border-color: var(--danger-fg);
+}
+
+.price {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 50px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--control-bg);
+    color: var(--text-light);
+    font-weight: 700;
+    font-size: 14px;
+    border: 1px solid var(--border-color);
+}
+
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: color-mix(in srgb, var(--action-color), #888 25%);
+    /* Muted version of theme action color */
+    color: #fff;
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 24px;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1;
+    transition: var(--transition);
+    cursor: pointer;
+    text-decoration: none;
+    letter-spacing: 0.01em;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    min-width: 100px;
+}
+
+.btn:link,
+.btn:visited {
+    color: #fff !important;
+}
+
+.btn:hover {
+    background: color-mix(in srgb, var(--action-hover), #888 20%);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+
+.btn:focus-visible {
+    outline: 3px solid var(--action-color);
+    outline-offset: 2px;
+}
+
+.btn-secondary {
+    background: transparent;
+    border: 2px solid var(--border-color);
+    color: var(--text-muted);
+    box-shadow: none;
+}
+
+.btn-secondary:hover {
+    background: transparent;
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+    box-shadow: 0 0 15px rgba(124, 58, 237, 0.1);
+}
+
+.empty {
+    color: var(--muted);
+    padding: 24px 0;
+    text-align: center;
+}
+
+.footer {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    background: var(--bg);
+}
+
+/* Minimal footer overrides for readability */
+.minimal .footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    /* Extend footer to cover safe area (home indicator) */
+    bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    background: var(--bg);
+    color: var(--fg);
+    border-top: 1px solid var(--border);
+    padding: 12px max(env(safe-area-inset-right, 16px), 16px) calc(env(safe-area-inset-bottom, 0px) + 12px) max(env(safe-area-inset-left, 16px), 16px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 -1px 0 rgba(0, 0, 0, .02);
+}
+
+/* Solid cover for the bottom safe-area/home indicator region */
+.minimal .footer::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-bottom, 0px);
+    background: var(--bg);
+    z-index: 1;
+}
+
+.minimal .footer a {
+    color: #0b62ff;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.minimal .footer a:hover {
+    text-decoration: underline;
+}
+
+/* Do not underline the Buy Me a Coffee button on hover */
+.minimal .footer a.bmc-btn:hover {
+    text-decoration: none;
+}
+
+/* (reverted) theme toggle styles removed */
+
+/* Buy Me a Coffee button - Pale Yellow */
+.bmc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f5e6a3 !important;
+    /* Pale yellow */
+    color: #5a4a2a !important;
+    /* Dark brown text */
+    border: none !important;
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-weight: 700;
+}
+
+.bmc-btn:hover {
+    background: #edd98b !important;
+    text-decoration: none;
+    box-shadow: 0 0 15px rgba(245, 230, 163, 0.5);
+}
+
+/* Filter toggle and header icons base styling */
+.filter-toggle,
+.favorites-btn,
+.theme-toggle {
+    background: transparent;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    color: var(--fg);
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    width: 40px !important;
+    height: 40px !important;
+    transition: var(--transition);
+}
+
+.filter-toggle:focus,
+.favorites-btn:focus,
+.theme-toggle:focus,
+.filter-toggle:active,
+.favorites-btn:active,
+.theme-toggle:active {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.filter-toggle:hover,
+.favorites-btn:hover,
+.theme-toggle:hover {
+    background: var(--hover-bg);
+    color: var(--accent-color);
+}
+
+.filter-toggle.active {
+    color: var(--accent-color);
+    background: var(--control-bg);
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Tooltip for comedian bios */
+.tooltip {
+    position: fixed;
+    max-width: 280px;
+    background: #111827;
+    color: #f9fafb;
+    border: 1px solid rgba(255, 255, 255, .2);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+    z-index: 10000;
+    pointer-events: auto;
+    line-height: 1.4;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.tooltip:not(.hidden) {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Tooltip button row - Visit Website + Favorite side by side */
+.tooltip-btn-row {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    clear: both;
+}
+
+.tooltip a.tooltip-btn,
+.tooltip .tooltip-fav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    background: var(--accent-color);
+    color: #fff;
+    text-align: center;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 10px;
+    border: none;
+    cursor: pointer;
+    line-height: 1.2;
+}
+
+.tooltip .tooltip-fav-btn {
+    background: rgba(255, 255, 255, 0.15);
+    color: #f9fafb;
+}
+
+.tooltip .tooltip-fav-btn.favorited {
+    background: #f59e0b;
+    color: #fff;
+}
+
+.tooltip a.tooltip-btn:hover,
+.tooltip .tooltip-fav-btn:hover {
+    opacity: 0.9;
+    text-decoration: none;
+}
+
+.tooltip.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.comedian {
+    text-decoration: none;
+    border-bottom: 0;
+    cursor: help;
+}
+
+/* Responsive header layout - tablet */
+@media (max-width: 899px) {
+    .minimal .header-inner {
+        grid-template-columns: 1fr;
+        grid-template-areas: "title" "controls";
+        margin: 0 auto;
+    }
+
+    .minimal .header-controls .row {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px;
+    }
+
+    .minimal .date-filter-wrapper,
+    .minimal #filter-search {
+        flex: 1 1 100%;
+        min-width: 0;
+        width: 100%;
+    }
+
+    /* Location and Shows dropdowns on same row */
+    .minimal #filter-location,
+    .minimal #filter-data-source {
+        flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+        max-width: calc(50% - 4px);
+    }
+}
+
+
+
+
+@media (max-width: 640px) {
+    .minimal header {
+        padding: calc(env(safe-area-inset-top, 0px) + 4px) 10px 8px;
+    }
+
+    .minimal .header-inner {
+        position: relative;
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "title-group"
+            "controls";
+        gap: 8px;
+        padding-bottom: 8px;
+    }
+
+    .minimal .header-title-group {
+        grid-area: title-group;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        margin-top: 4px;
+    }
+
+    .minimal h1 {
+        font-size: 16px;
+        text-align: left;
+        padding: 0;
+        margin: 0;
+    }
+
+    .minimal .header-icons {
+        display: flex;
+        gap: 8px;
+    }
+
+    .minimal .header-controls {
+        grid-area: controls;
+        gap: 4px;
+    }
+
+    /* Icons styling inside header-icons - now handled by base styles */
+    .minimal .header-icons button {
+        height: 32px;
+        /* Keep size adjustment if needed, or remove if 44px is fine */
+        width: 32px;
+    }
+
+    .minimal .header-controls #theme-toggle {
+        right: 16px;
+    }
+
+    .minimal .header-controls #favorites-btn {
+        right: 56px;
+    }
+
+    /* 2-row Grid for Filters */
+    /* Flexible layout for smaller screens */
+    .minimal .header-controls .row {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px;
+    }
+
+    .minimal .date-filter-wrapper {
+        grid-area: date;
+        margin: 0;
+        display: flex;
+    }
+
+    .minimal #filter-location {
+        grid-area: location;
+        margin: 0;
+    }
+
+    .minimal #filter-data-source {
+        grid-area: source;
+        margin: 0;
+    }
+
+    .minimal #filter-search {
+        grid-area: search;
+        margin: 0;
+        flex-basis: auto;
+    }
+
+    justify-content: stretch;
+}
+
+.minimal .header-controls input,
+.minimal .header-controls select,
+.minimal .header-controls button {
+    height: 36px;
+    font-size: 14px;
+}
+
+/* Closing existing media query safely */
+}
+
+/* Base Styles for Show List (Desktop) */
+.show {
+    display: grid;
+    grid-template-columns: min-content 1fr;
+    grid-template-areas:
+        "time main"
+        "ctas main";
+    align-items: start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.show-time {
+    grid-area: time;
+    padding: 6px 12px;
+}
+
+.show-main {
+    grid-area: main;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.show-ctas {
+    grid-area: ctas;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.primary-ctas {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+/* Consistent Header Icons */
+.minimal .header-icons {
+    display: flex;
+    flex-direction: row !important;
+    gap: 8px;
+}
+
+/* Mobile Layout Overrides */
+@media (max-width: 640px) {
+
+    /* Fix Mobile Filters Ordering */
+    .minimal #filter-search {
+        order: 4;
+        /* Search at bottom */
+    }
+
+    .list {
+        padding: 0 12px 72px;
+    }
+
+    /* Show layout is now handled by base styles */
+
+    .price {
+        margin-right: 0;
+        margin-bottom: 0;
+        font-size: 0.75rem;
+        min-width: auto;
+        justify-content: center;
+        width: 100%;
+        padding: 2px 4px;
+    }
+
+    .btn {
+        width: 100%;
+        justify-content: center;
+        padding: 6px 4px;
+        font-size: 0.8rem;
+        min-height: 32px;
+    }
+
+    .secondary-ctas {
+        width: 100%;
+    }
+
+    .btn-secondary {
+        width: 100%;
+        justify-content: center;
+        padding: 6px 4px;
+        font-size: 0.8rem;
+        min-height: 32px;
+    }
+
+
+    .price {
+        margin-right: 0;
+        margin-bottom: 0;
+        font-size: 0.75rem;
+        min-width: auto;
+        justify-content: center;
+        width: 100%;
+        padding: 2px 4px;
+    }
+
+    .btn {
+        width: 100%;
+        justify-content: center;
+        padding: 6px 4px;
+        font-size: 0.8rem;
+        min-height: 32px;
+    }
+
+    .secondary-ctas {
+        width: 100%;
+    }
+
+    .btn-secondary {
+        width: 100%;
+        justify-content: center;
+        padding: 6px 4px;
+        font-size: 0.8rem;
+        min-height: 32px;
+    }
+}
+
+
+
+.show-comedians {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+}
+
+/* Constrain layout width for consistent readability */
+.minimal #error,
+.minimal main,
+.minimal .footer {
+    max-width: 960px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Header controls layout (mirrors .controls) */
+.header-controls {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 1fr;
+    padding-top: 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    max-height: 500px;
+    /* Large enough to fit content */
+    opacity: 1;
+    overflow: hidden;
+}
+
+.header-controls.collapsed {
+    max-height: 0;
+    padding-top: 0;
+    opacity: 0;
+    margin-top: -8px;
+    /* Offset gap */
+    pointer-events: none;
+}
+
+.header-controls .row {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 1fr 1fr;
+}
+
+.header-controls input,
+.header-controls select {
+    background: #ffffff;
+    color: var(--fg);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.header-controls input::placeholder {
+    color: var(--muted);
+}
+
+/* Toggle filter row */
+
+
+/* Hide default checkbox */
+
+
+/* Toggle switch styling */
+
+
+
+
+
+
+
+
+
+
+
+
+/* Compact toggle for search row */
+
+
+/* Adjust search+toggle row layout */
+
+
+
+
+/* Make toggle label more compact */
+
+
+
+
+
+
+
+
+/* Ensure CTA container lays out price + button nicely */
+
+
+/* ============================================
+   ACCESSIBILITY: Focus Indicators & Touch Targets
+   ============================================ */
+
+/* Universal focus indicator for all interactive elements */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #5c4580;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(92, 69, 128, 0.1);
+}
+
+/* Ensure button focus is visible - only for keyboard navigation */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
+    outline: 2px solid #5c4580;
+    outline-offset: 2px;
+}
+
+/* Remove mouse-click focus outlines */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+input:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* Calendar days keyboard navigation */
+.calendar-day:focus-visible {
+    outline: 2px solid #5c4580;
+    outline-offset: 1px;
+    border-radius: 4px;
+}
+
+/* Dropdown items */
+.autocomplete-item:focus-visible {
+    outline: 2px solid #5c4580;
+    outline-offset: 0;
+}
+
+/* MOBILE: Ensure minimum touch target sizes (44×44px per WCAG) */
+@media (max-width: 768px) {
+    button {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    a {
+        min-height: 44px;
+        min-width: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    select,
+    input[type="checkbox"],
+    input[type="radio"] {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    .calendar-day {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *:focus-visible {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ============================================
+   MOBILE: Scroll-to-Top Button
+   ============================================ */
+
+.scroll-to-top {
+    position: fixed;
+    /* Position above the footer - use fallback of 60px for footer height */
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 60px + 16px);
+    right: max(20px, env(safe-area-inset-right, 0px));
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: var(--accent-color);
+    color: white;
+    border-radius: 50%;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+}
+
+.scroll-to-top:hover {
+    background: #5a3d7a;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transform: translateY(-2px);
+}
+
+/* Comedian chips container: Flexible wrapping list (Flexbox > Grid for variable text) */
+.show-comedians {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px 12px !important;
+    /* Reduced gap slightly for tighter packing */
+    justify-content: flex-start !important;
+    align-items: center !important;
+    text-align: left !important;
+    padding: 8px 0 !important;
+    width: 100% !important;
+}
+
+.comedian-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    /* Force auto width to prevent truncation */
+    max-width: 100% !important;
+    /* Ensure it doesn't overflow container */
+    /* Allow natural sizing but wrap evenly */
+}
+
+/* Comedian chips redesign */
+.comedian {
+    background: var(--card-bg) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 8px !important;
+    padding: 6px 12px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    color: var(--fg) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+    transition: var(--transition) !important;
+}
+
+body.dark-mode .comedian {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.comedian:hover {
+    background: var(--hover-bg) !important;
+    border-color: var(--accent) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+}
+
+.comedian-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 2px 0;
+}
+
+.fav-star {
+    font-size: 16px !important;
+    opacity: 0.3;
+    transition: var(--transition);
+}
+
+.fav-star:hover,
+.fav-star.favorited {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.scroll-to-top:focus-visible {
+    outline: 2px solid #5c4580;
+    outline-offset: 2px;
+}
+
+.scroll-to-top.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.scroll-to-top.hidden {
+    display: flex !important;
+    /* Override global .hidden { display: none } */
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(20px);
+}
+
+/* ============================================
+   Pull-to-Refresh
+   ============================================ */
+
+.pull-refresh {
+    position: absolute;
+    top: -60px;
+    left: 0;
+    right: 0;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.pull-refresh.visible {
+    opacity: 1;
+}
+
+.pull-refresh.refreshing .pull-refresh-text {
+    display: none;
+}
+
+.pull-refresh-spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border-color);
+    border-top-color: var(--accent-color);
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.pull-refresh.refreshing .pull-refresh-spinner {
+    opacity: 1;
+    animation: ptr-spin 0.8s linear infinite;
+}
+
+@keyframes ptr-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+main {
+    position: relative;
+    overflow: visible;
+}
+
+/* ============================================
+   Dark Mode Readability Fixes
+   ============================================ */
+
+/* Fix show card titles (inputs) - was white text on white bg */
+body.dark-mode .show-title {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+}
+
+/* Fix badges in dark mode */
+body.dark-mode .badge {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    color: #e4e4e7 !important;
+}
+
+body.dark-mode .badge.mint {
+    background-color: rgba(74, 222, 128, 0.2) !important;
+    border-color: #4ade80 !important;
+    color: #4ade80 !important;
+}
+
+body.dark-mode .badge.almost {
+    background-color: rgba(251, 191, 36, 0.2) !important;
+    border-color: #fbbf24 !important;
+    color: #fbbf24 !important;
+}
+
+body.dark-mode .badge.sold-out {
+    background: #c7444a !important;
+    /* Solid Monokai Red */
+    color: #f8f8f2 !important;
+    border-color: #c7444a !important;
+}
+
+body.dark-mode .badge.holiday {
+    background-color: rgba(248, 113, 113, 0.2) !important;
+    border-color: #f87171 !important;
+    color: #f87171 !important;
+}
+
+/* Fix show notes - was blue text on light blue bg */
+body.dark-mode .show-note,
+body.dark-mode .show-note.important {
+    background-color: rgba(60, 100, 255, 0.15) !important;
+    border-color: rgba(60, 100, 255, 0.25) !important;
+    color: #e0e7ff !important;
+}
+
+/* Fix header inputs and selects - was low contrast */
+body.dark-mode .header-controls input,
+body.dark-mode .header-controls select,
+body.dark-mode #filter-search {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+    color: #ffffff !important;
+}
+
+body.dark-mode .header-controls input::placeholder,
+body.dark-mode #filter-search::placeholder {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Fix date filter wrapper - match dropdown styling */
+body.dark-mode .date-filter-wrapper {
+    background-color: var(--control-bg) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+body.dark-mode .date-filter-wrapper select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23ffffff' d='M2 4l4 4 4-4'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 12px center !important;
+}
+
+/* Fix price tags - was dark text on light bg, needed better integration */
+body.dark-mode .price {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+}
+
+/* Fix header buttons - make transparent in dark mode */
+body.dark-mode .favorites-btn,
+body.dark-mode .filter-toggle,
+body.dark-mode .theme-toggle,
+body.dark-mode #calendar-toggle,
+body.dark-mode #favorites-btn,
+body.dark-mode #theme-toggle {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--fg);
+}
+
+body.dark-mode .favorites-btn:hover,
+body.dark-mode .filter-toggle:hover,
+body.dark-mode .theme-toggle:hover,
+body.dark-mode #calendar-toggle:hover,
+body.dark-mode #favorites-btn:hover,
+body.dark-mode #theme-toggle:hover {
+    background-color: var(--hover-bg);
+    border-color: var(--accent);
+    color: #ffffff;
+}
+
+/* Ensure active states remain visible */
+body.dark-mode .favorites-btn.active,
+body.dark-mode .filter-toggle.active,
+body.dark-mode #favorites-btn.active {
+    background-color: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+}
+
+/* Fix calendar popup in dark mode */
+body.dark-mode .calendar-popup {
+    background-color: var(--card-bg) !important;
+    border-color: var(--border) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dark-mode .calendar-month-year {
+    color: #ffffff !important;
+}
+
+body.dark-mode .calendar-header button {
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+body.dark-mode .calendar-header button:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+body.dark-mode .calendar-day:not(.disabled):not(.empty):hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+body.dark-mode .calendar-day.selected {
+    background-color: var(--accent) !important;
+    color: #ffffff !important;
+}
+
+/* Fix comedian chips in dark mode */
+body.dark-mode .comedian {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15) !important;
+    color: #e4e4e7 !important;
+}
+
+body.dark-mode .comedian:hover {
+    background-color: rgba(52, 211, 153, 0.15) !important;
+    box-shadow: inset 0 0 0 1.5px #34d399 !important;
+    color: #ffffff !important;
+}
+
+/* Fix linked comedian names in dark mode */
+body.dark-mode a.comedian {
+    color: var(--accent-color) !important;
+}
+
+body.dark-mode a.comedian:hover {
+    box-shadow: inset 0 0 0 1.5px var(--accent-color) !important;
+    background: var(--secondary-color) !important;
+}
+
+/* Fix celebrity pseudonyms in dark mode */
+body.dark-mode .comedian.celebrity-pseudonym {
+    box-shadow: inset 0 0 0 1px #fbbf24 !important;
+}
+
+/* Fix favorited comedian wrapper in dark mode */
+body.dark-mode .comedian-wrapper.favorited .comedian {
+    background-color: rgba(251, 191, 36, 0.15) !important;
+    box-shadow: inset 0 0 0 1px #fbbf24 !important;
+}
+
+/* Fix date headers in dark mode - overriding body.minimal styles */
+body.dark-mode .date-divider .wd {
+    color: #a1a1aa !important;
+    /* Zinc-400 */
+}
+
+body.dark-mode .date-divider .md {
+    color: #ffffff !important;
+    /* White */
+}
+
+
+
+/* ============================================
+   Safari & iOS Specific Optimizations
+   ============================================ */
+
+/* Remove default gray tap highlight */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Fix rounded corners on search inputs in Safari */
+input[type="search"] {
+    appearance: none;
+    -webkit-appearance: none;
+    border-radius: 999px;
+    /* Ensure our border-radius wins */
+}
+
+/* Prevent unwanted font resizing on orientation change */
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+/* Fix calendar date contrast in dark mode */
+body.dark-mode .calendar-day {
+    color: #ffffff !important;
+    /* Default text color for enabled dates */
+}
+
+body.dark-mode .calendar-day.disabled {
+    color: rgba(255, 255, 255, 0.2) !important;
+    /* Muted text for disabled dates */
+    cursor: not-allowed;
+}
+
+body.dark-mode .calendar-day.today {
+    border-color: var(--accent) !important;
+}
+
+/* Ensure selected state is visible */
+body.dark-mode .calendar-day.selected {
+    background-color: var(--accent) !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+/* ============================================
+   Layout & Aesthetic Refinements
+   ============================================ */
+
+/* 2. Consolidated Show Time Badge Styles */
+.show-time {
+    background: #768390 !important;
+    /* Muted Slate (Distinct from button) */
+    color: #fff !important;
+    font-variant-numeric: tabular-nums;
+    border-radius: 10px !important;
+    padding: 10px 14px !important;
+    min-width: 80px;
+    text-align: center;
+    font-weight: 700;
+    box-shadow: none !important;
+    border: none !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+    flex-shrink: 0;
+}
+
+/* Monokai Dimmed theme override for time badge */
+body.dark-mode .show-time {
+    background: #75715E !important;
+    /* Monokai Dimmed Comment */
+}
+
+.show-time .t {
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+    color: #fff !important;
+}
+
+.show-time .d {
+    font-size: 0.75rem !important;
+    opacity: 0.9;
+    color: rgba(255, 255, 255, 0.9) !important;
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+/* Increase max-width to allow more breathing room for filters */
+
+
+/* Ensure scrolling works on the entire page on desktop */
+@media (min-width: 1024px) {
+
+    html,
+    body {
+        overflow-y: auto !important;
+        /* Enable vertical scrolling on body */
+        height: auto !important;
+        /* Remove fixed height constraint */
+    }
+
+    main {
+        position: relative !important;
+        /* Let main flow naturally */
+        top: auto !important;
+        bottom: auto !important;
+        height: auto !important;
+        overflow: visible !important;
+        /* Remove internal scroll */
+    }
+
+    /* Keep minimal layout fixed; allow sticky header elsewhere */
+    body:not(.minimal) header {
+        position: sticky !important;
+        top: 0 !important;
+    }
+}
+
+/* Ensure main respects the dynamic padding */
+main {
+    box-sizing: border-box;
+    /* Default padding before JS loads to prevent total collapse */
+    padding-top: 140px;
+}
+
+/* Automagic Padding Logic (--header-height-dynamic fallback lives in :root at the top) */
+.minimal main {
+    /* Always use the dynamic height + buffer */
+    padding-top: calc(var(--header-height-dynamic) + 16px) !important;
+    transition: padding-top 0.1s ease-out;
+    /* Smooth adjustment if header resizes */
+}
+
+/* Ensure body doesn't add conflicting padding */
+body {
+    padding-top: 0 !important;
+}
+
+/* ============================================
+   INTELLIGENT DYNAMIC LAYOUT & SCROLLING
+   ============================================ */
+
+/* 1. Global Scrolling: standard behavior on all devices */
+html,
+body {
+    height: auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+}
+
+/* 2. Consistent Container Widths */
+body:not(.minimal) .header-inner,
+.main-content,
+.footer-content {
+    max-width: 1600px !important;
+    margin: 0 auto !important;
+    padding-left: max(16px, env(safe-area-inset-left)) !important;
+    padding-right: max(16px, env(safe-area-inset-right)) !important;
+}
+
+/* =========================================
+   Show List Layout Overrides (Definitive Fix)
+   ========================================= */
+
+.minimal .show {
+    display: grid !important;
+    grid-template-columns: 120px 1fr 120px !important;
+    /* 3 Columns: Time | Main | CTAs */
+    grid-template-rows: auto !important;
+    grid-template-areas:
+        "time main ctas" !important;
+    align-items: start !important;
+    gap: 16px 20px !important;
+    padding: 20px !important;
+    /* Symmetrical padding (20px all around) */
+    border: none !important;
+    border-bottom: 1px solid var(--border) !important;
+    transition: var(--transition);
+}
+
+.minimal .show:hover {
+    box-shadow: inset 0 0 0 1px var(--accent-color) !important;
+    background: rgba(0, 0, 0, 0.02) !important;
+}
+
+body.dark-mode .minimal .show:hover {
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Darken stars on card hover for better visibility */
+.minimal .show:hover .fav-star:not(:hover):not(.favorited) {
+    color: #6b7280;
+    /* Gray 500 */
+}
+
+@media (max-width: 768px) {
+
+    /* Mobile adjustments for accent bars */
+    .show-title,
+    .show-note,
+    .show-note.important {
+        padding-right: 0 !important;
+        /* Reset any legacy padding */
+    }
+}
+
+.minimal .show-time {
+    grid-area: time !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 16px 8px !important;
+    background: rgba(124, 90, 227, 0.08) !important;
+    border: 1px solid rgba(124, 90, 227, 0.15) !important;
+    border-radius: 14px !important;
+    width: 100% !important;
+    text-align: center !important;
+}
+
+body.dark-mode.minimal .show-time {
+    background: #1e1e24 !important;
+    /* Deep Charcoal */
+    border-color: #2d2d38 !important;
+}
+
+.minimal .show-time .t {
+    font-size: 0.95rem !important;
+    font-weight: 800 !important;
+    color: var(--fg) !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+}
+
+.minimal .show-time .d {
+    font-size: 0.8rem !important;
+    color: var(--muted) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600 !important;
+}
+
+body.dark-mode.minimal .show-time .d {
+    color: #ececec !important;
+    /* Bright Mist for Date Visibility */
+    font-weight: 700 !important;
+    opacity: 0.9;
+}
+
+.minimal .show-main {
+    grid-area: main !important;
+    /* grid-row removed, auto-placement in center column */
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    align-self: start !important;
+    align-items: flex-start !important;
+    /* Align top */
+    padding: 4px 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    /* Allow flex shrinking if needed */
+    flex: 1 1 0% !important;
+    /* Ensure it grows/shrinks properly */
+}
+
+.minimal .show-ctas {
+    grid-area: ctas !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin-top: 0 !important;
+    padding: 10px 4px !important;
+    /* Match Time column spacing: 12px 4px padding in .show-time */
+    align-items: center !important;
+
+}
+
+/* Guard against grid blowout: let the 1fr columns shrink below content size
+   so notes/comedian chips always wrap instead of widening the card */
+.minimal .show-main,
+.minimal .show-ctas {
+    min-width: 0;
+}
+
+/* Mobile: definitive overrides */
+@media (max-width: 768px) {
+    .minimal .show {
+        grid-template-columns: 85px 1fr !important;
+        grid-template-rows: auto auto !important;
+        grid-template-areas:
+            "time main"
+            "ctas main" !important;
+        gap: 12px 14px !important;
+        padding: 20px 0 20px 12px !important;
+    }
+
+    .minimal .show-time {
+        padding: 12px 4px !important;
+    }
+
+    .minimal .primary-ctas {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .minimal .primary-ctas .btn {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        justify-content: center !important;
+    }
+
+    /* Smaller comedian chips on mobile for 2-column flow */
+    .show-comedians {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 3px 4px !important;
+        justify-content: flex-start !important;
+        padding: 4px 0 !important;
+    }
+
+    .comedian-wrapper {
+        gap: 0 !important;
+    }
+
+    .comedian {
+        padding: 3px 6px !important;
+        font-size: 11px !important;
+        border-radius: 5px !important;
+    }
+
+    /* Hide inline favorite stars on mobile - use tooltip instead */
+    .fav-star {
+        display: none !important;
+    }
+}

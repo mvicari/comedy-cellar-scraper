@@ -36,14 +36,14 @@ pragma journal_mode = WAL;
 // Less frequent fsync (faster writes, slightly less durable)
 pragma synchronous = NORMAL;
 
-// 40MB cache size
-pragma cache_size = 10000;
+// 32MB production cache ceiling (negative values are KiB)
+pragma cache_size = -32768;
 
 // Foreign key constraints
 pragma foreign_keys = ON;
 
-// 256MB memory-mapped I/O (faster large queries)
-pragma mmap_size = 268435456;
+// 64MB production memory-mapped I/O
+pragma mmap_size = 67108864;
 ```
 
 **Connection Pool**: SQLite's default connection pooling used

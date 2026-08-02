@@ -11,34 +11,35 @@
     "test:coverage": "jest --coverage",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "ci": "npm run lint && npm run build:prod",
-    "ci:full": "npm run lint && npm run build:prod && npm test",
+    "ci": "npm run lint && npm run db:check && npm run test:coverage -- --runInBand && npm run audit:prod",
+    "ci:full": "npm run ci",
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
     "build": "echo 'No build step required for vanilla JS project'",
     "build:prod": "echo 'No build step required for vanilla JS project'",
-    "db:generate": "drizzle-kit generate:sqlite",
+    "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "db:push:sqlite": "drizzle-kit push:sqlite",
-    "db:check": "drizzle-kit check:sqlite",
+    "db:push:sqlite": "drizzle-kit push",
+    "db:check": "drizzle-kit check",
     "docker:build": "docker build -t comedy-cellar-scraper .",
     "docker:run": "docker run -p 3000:3000 comedy-cellar-scraper",
-    "deploy:build": "docker build -t comedy-cellar-scraper --build-arg=--production",
+    "deploy:build": "docker build -t comedy-cellar-scraper .",
     "deploy:push": "docker push mvicari/comedy-cellar-scraper:deployed"
   },
   "dependencies": {
-    "axios": "^1.6.0",
-    "better-sqlite3": "^12.4.5",
+    "axios": "^1.19.0",
+    "better-sqlite3": "^12.11.1",
     "cheerio": "^1.2.0",
     "compression": "^1.7.4",
-    "cors": "^2.8.5",
-    "dotenv": "^17.2.2",
-    "drizzle-orm": "^0.45.1",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "drizzle-orm": "^0.45.2",
     "express": "^5.1.0",
-    "express-rate-limit": "^8.1.0",
-    "helmet": "^8.1.0",
-    "joi": "^18.0.1",
-    "node-cron": "^4.2.1",
-    "uuid": "^13.0.0",
+    "express-rate-limit": "^8.6.1",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "joi": "^18.2.3",
+    "node-cron": "^4.6.0",
     "web-push": "^3.6.7",
     "winston": "^3.11.0"
   },
@@ -68,12 +69,12 @@
   "author": "Comedy Cellar Scraper Contributors",
   "license": "MIT",
   "engines": {
-    "node": ">=16.0.0",
-    "npm": ">=7.0.0"
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/comedy-cellar-scraper.git"
+    "url": "https://github.com/mvicari/comedy-cellar-scraper.git"
   },
   "overrides": {
     "esbuild": "0.25.12"

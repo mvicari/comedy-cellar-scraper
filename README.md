@@ -193,8 +193,8 @@ This viewer puts all that information at your fingertips in a clean, fast interf
 ## Getting Started
 
 ### Prerequisites
-- **Node.js 18+** (Node 20+ recommended)
-- **npm** or **yarn**
+- **Node.js 22+**
+- **npm 10+**
 
 ### Installation
 
@@ -223,7 +223,8 @@ npm start          # Start production server
 npm run dev        # Start with nodemon (auto-restart on changes)
 npm test           # Run Jest tests
 npm test:watch     # Run tests in watch mode
-npm test:coverage  # Generate coverage report
+npm run test:coverage  # Generate coverage report
+npm run ci         # Run lint, coverage, and production dependency audit
 npm run lint       # Run ESLint
 npm run lint:fix   # Auto-fix linting issues
 
@@ -246,6 +247,12 @@ Create a `.env` file with these variables (see `dotenv_example` for full list):
 PORT=3000
 NODE_ENV=development
 
+# Admin dashboard (generate independent, random values)
+ADMIN_API_KEY=
+SESSION_SECRETS=
+ADMIN_ALLOWED_ORIGINS=http://localhost:3000
+CORS_ALLOWED_ORIGINS=http://localhost:3000
+
 # Scraping
 API_BASE_URL=https://www.comedycellar.com
 SCRAPE_DAYS_AHEAD=60
@@ -261,6 +268,16 @@ ANALYTICS_ENABLED=false
 # WebSocket
 WEBSOCKET_PORT=8080
 ```
+
+The browser dashboard at `/admin` exchanges `ADMIN_API_KEY` for a rolling 20-minute server-side session.
+`SESSION_SECRETS` is a comma-delimited signing-secret list with the newest value first; each value must be at
+least 32 bytes. Keep the previous value in the list during a rotation so existing sessions continue to work.
+Session records persist in the configured SQLite database, so the database file and signing secrets must survive
+restarts. The production cookie is `HttpOnly`, `Secure`, `SameSite=Strict`, and host-only, so production must use
+HTTPS and preserve `X-Forwarded-Proto` through the trusted proxy. The same secure cookie requirement means local
+browser login also needs HTTPS; header-based `X-Admin-API-Key` API access remains available for local HTTP tooling.
+Admin login origins are added to the global CORS allowlist automatically. Never put the admin key in a URL or browser
+storage.
 
 ---
 
@@ -283,24 +300,21 @@ The app can run entirely static on GitHub Pages using pre-generated JSON:
    - See `.github/workflows/` for example workflow
    - Scrapes fresh data and commits to repo automatically
 
-### Railway / Heroku (Live Backend)
+### DigitalOcean Droplet (Live Backend)
 
-For real-time data without static builds:
+For real-time data, persistent admin sessions, and scheduled refreshes, use the hardened Docker Compose deployment in [`deploy/`](deploy/README.md):
 
-1. **Deploy to Railway/Heroku** with Node.js buildpack
+1. **Provision a 1 GB Ubuntu Droplet** and enable 1 GB of swap
 
-2. **Set environment variables:**
-   ```bash
-   PORT=3000
-   NODE_ENV=production
-   SCRAPE_AUTO_DETECT_MAX_DATE=true
-   ```
+2. **Store production secrets** in the root-readable `/etc/comedy-cellar.env`
 
-3. **Database:** SQLite file persists to mounted volume
+3. **Persist application data** at `/var/lib/comedy-cellar`
 
-4. **Custom domain:** Point your domain to deployment URL
+4. **Start the app and Caddy** with `deploy/compose.yml`
 
-The scraper will run on startup and scheduled intervals, keeping data fresh automatically.
+5. **Validate the temporary HTTPS hostname** before changing production DNS
+
+The app container has explicit memory and CPU limits for the entry-level Droplet. Caddy handles HTTPS, and the included systemd timer creates integrity-checked SQLite snapshots every day.
 
 ---
 

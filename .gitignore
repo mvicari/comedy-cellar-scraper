@@ -117,6 +117,7 @@ logs/
 
 # Data files
 data/analytics/analytics-*.json
+data/*.db
 data/*.db-wal
 data/*.db-shm
 data/lineup-cache.json
@@ -152,4 +153,3 @@ nimbalyst-local/
 /test/
 # Unused Services
 services/DistributedLock.js
-

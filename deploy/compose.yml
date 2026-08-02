@@ -1,0 +1,54 @@
+name: comedy-cellar
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: comedy-cellar-scraper:local
+    restart: unless-stopped
+    env_file:
+      - /etc/comedy-cellar.env
+    expose:
+      - "3000"
+    volumes:
+      - /var/lib/comedy-cellar:/app/data
+    mem_limit: 700m
+    mem_reservation: 384m
+    cpus: 0.85
+    pids_limit: 256
+    stop_grace_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    env_file:
+      - /etc/comedy-cellar.env
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+    cpus: 0.15
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:

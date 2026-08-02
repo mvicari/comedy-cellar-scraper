@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const router = express.Router();
 const logger = require('../utils/logger').child('ApiRoutes');
 const ValidationService = require('../services/ValidationService');
+const { createAdminAuth, requireCsrf } = require('../middleware/adminSession');
 
 // ETag cache to reduce CPU overhead on repeated requests
 const etagCache = new Map();
@@ -36,6 +37,11 @@ function generateETag(key, data) {
 // Store references to services
 let lineupService = null;
 let validationService = null;
+
+const authenticateAdmin = createAdminAuth({
+    getExpectedKey: () => process.env.ADMIN_API_KEY,
+    logger
+});
 
 /**
  * Initialize services
@@ -202,7 +208,7 @@ router.get('/stats', async (req, res) => {
  * POST /api/refresh
  * Manually trigger data refresh
  */
-router.post('/refresh', async (req, res) => {
+router.post('/refresh', authenticateAdmin, requireCsrf, async (req, res) => {
     try {
         if (!lineupService) {
             logger.error('Lineup service not available for refresh endpoint');

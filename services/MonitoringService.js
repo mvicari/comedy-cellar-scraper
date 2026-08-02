@@ -22,6 +22,8 @@ class MonitoringService {
         this.responseTimeSum = 0;
         this.slowQueries = [];
         this.recentErrors = [];
+        this.metricCollectionTimer = null;
+        this.cleanupTimer = null;
 
         this.initializeMetrics();
     }
@@ -41,15 +43,32 @@ class MonitoringService {
     }
 
     startMetricCollection() {
-    // Collect system metrics every 30 seconds
-        setInterval(() => {
-            this.collectSystemMetrics();
-        }, 30000);
+        // Collect system metrics every 30 seconds.
+        if (!this.metricCollectionTimer) {
+            this.metricCollectionTimer = setInterval(() => {
+                this.collectSystemMetrics();
+            }, 30000);
+            this.metricCollectionTimer.unref?.();
+        }
 
-        // Clean up old data every 5 minutes
-        setInterval(() => {
-            this.cleanupOldData();
-        }, 300000);
+        // Clean up old data every 5 minutes.
+        if (!this.cleanupTimer) {
+            this.cleanupTimer = setInterval(() => {
+                this.cleanupOldData();
+            }, 300000);
+            this.cleanupTimer.unref?.();
+        }
+    }
+
+    stop() {
+        if (this.metricCollectionTimer) {
+            clearInterval(this.metricCollectionTimer);
+            this.metricCollectionTimer = null;
+        }
+        if (this.cleanupTimer) {
+            clearInterval(this.cleanupTimer);
+            this.cleanupTimer = null;
+        }
     }
 
     collectSystemMetrics() {
@@ -254,6 +273,7 @@ class MonitoringService {
    */
     getMetrics() {
         const metrics = Object.fromEntries(this.metrics);
+        metrics.uptime = Date.now() - this.startTime;
 
         return {
             ...metrics,
@@ -290,10 +310,11 @@ class MonitoringService {
    * @returns {Object} Health check results
    */
     async getHealthCheck() {
+        const uptime = Date.now() - this.startTime;
         const health = {
             status: 'healthy',
             timestamp: new Date().toISOString(),
-            uptime: this.metrics.get('uptime'),
+            uptime,
             checks: {}
         };
 
