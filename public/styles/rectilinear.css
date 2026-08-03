@@ -312,9 +312,9 @@ body.minimal .filter-field {
     flex-direction: column;
     justify-content: center;
     min-width: 0;
-    min-height: 84px;
-    padding: 11px 18px 12px;
-    background: color-mix(in srgb, var(--palette-header), var(--card-bg) 18%);
+    min-height: 74px;
+    padding: 8px 14px 10px;
+    background: color-mix(in srgb, var(--palette-header), var(--card-bg) 12%);
     border-right: 1px solid var(--border);
     cursor: default;
 }
@@ -325,9 +325,9 @@ body.minimal .filter-field:last-child {
 
 body.minimal .filter-label {
     display: block;
-    margin-bottom: 6px;
-    color: var(--fg);
-    font-size: 0.65rem;
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 0.61rem;
     font-weight: 790;
     letter-spacing: 0.16em;
     line-height: 1;
@@ -337,24 +337,25 @@ body.minimal .filter-label {
 body.minimal .date-filter-wrapper,
 body.minimal .header-controls input,
 body.minimal .header-controls select {
+    flex: 0 0 40px !important;
     width: 100% !important;
     min-width: 0 !important;
-    height: 38px !important;
-    min-height: 38px !important;
+    height: 40px !important;
+    min-height: 40px !important;
     max-width: none !important;
     padding: 0 !important;
-    background-color: transparent !important;
-    border: 0 !important;
+    background-color: color-mix(in srgb, var(--card-bg) 78%, var(--palette-header)) !important;
+    border: 1px solid var(--border) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     color: var(--fg) !important;
-    font-size: 0.95rem;
+    font-size: 0.88rem;
     font-weight: 680;
 }
 
 body.minimal .date-filter-wrapper {
     display: flex;
-    overflow: visible;
+    overflow: hidden;
 }
 
 body.minimal .date-filter-wrapper #filter-date-btn {
@@ -363,7 +364,7 @@ body.minimal .date-filter-wrapper #filter-date-btn {
     min-width: 0 !important;
     height: 38px !important;
     min-height: 38px !important;
-    padding: 0 8px 0 0 !important;
+    padding: 0 10px !important;
     background: transparent !important;
     border: 0 !important;
     border-radius: 0 !important;
@@ -380,6 +381,7 @@ body.minimal .date-filter-wrapper #calendar-toggle {
     padding: 0 !important;
     background: var(--coastal-petrol) !important;
     border: 0 !important;
+    border-left: 1px solid var(--border) !important;
     border-radius: 0 !important;
     color: var(--coastal-oyster) !important;
 }
@@ -389,13 +391,21 @@ body.dark-mode.minimal .date-filter-wrapper #calendar-toggle {
 }
 
 body.minimal .header-controls select {
-    padding-right: 30px !important;
-    background-position: right 2px center !important;
+    padding: 0 34px 0 12px !important;
+    background-position: right 10px center !important;
 }
 
 body.minimal #filter-search {
-    flex-basis: auto !important;
-    padding-right: 28px !important;
+    flex: 0 0 40px !important;
+    padding: 0 36px 0 12px !important;
+}
+
+body.minimal .date-filter-wrapper:focus-within,
+body.minimal .header-controls input:focus-visible,
+body.minimal .header-controls select:focus-visible {
+    border-color: var(--action-color) !important;
+    outline: 2px solid color-mix(in srgb, var(--action-color), transparent 58%);
+    outline-offset: -2px;
 }
 
 body.minimal .header-controls input::placeholder {
@@ -507,7 +517,7 @@ body.minimal .schedule-timezone {
 
 body.minimal .schedule-columns {
     display: grid;
-    grid-template-columns: 140px minmax(210px, 0.9fr) minmax(300px, 1.45fr) 100px 220px;
+    grid-template-columns: 170px minmax(210px, 0.9fr) minmax(300px, 1.45fr) 100px 220px;
     margin: 0 24px;
     background: var(--card-bg);
     border: 1px solid var(--border);
@@ -570,7 +580,7 @@ body.minimal .show,
 body.dark-mode.minimal .show {
     position: relative;
     display: grid !important;
-    grid-template-columns: 140px minmax(210px, 0.9fr) minmax(300px, 1.45fr) 100px 220px !important;
+    grid-template-columns: 170px minmax(210px, 0.9fr) minmax(300px, 1.45fr) 100px 220px !important;
     grid-template-rows: auto !important;
     grid-template-areas: none !important;
     align-items: stretch !important;

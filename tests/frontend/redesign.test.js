@@ -166,8 +166,24 @@ describe('rectilinear lineup redesign', () => {
         expect(rectilinearSource).toMatch(/--coastal-fog:\s*#D9E3E7/);
         expect(rectilinearSource).toMatch(/--coastal-petrol:\s*#264951/);
         expect(rectilinearSource).toMatch(/--coastal-cornflower:\s*#526F91/);
-        expect(rectilinearSource).toMatch(/grid-template-columns:\s*140px[^;]+100px 220px/);
+        expect(rectilinearSource).toMatch(/grid-template-columns:\s*170px[^;]+100px 220px/);
         expect(rectilinearSource).toMatch(/border-radius:\s*0 !important/);
+    });
+
+    test('keeps wide-screen times contained and filter selections compact and distinct', () => {
+        const compactFields =
+            /\.filter-field\s*\{[^}]*min-height:\s*74px;[^}]*padding:\s*8px 14px 10px;/s;
+        const controlsStart = rectilinearSource.indexOf('body.minimal .date-filter-wrapper,');
+        const controlsEnd = rectilinearSource.indexOf('body.minimal .date-filter-wrapper {', controlsStart);
+        const controlsSource = rectilinearSource.slice(controlsStart, controlsEnd);
+
+        expect(rectilinearSource).toMatch(compactFields);
+        expect(controlsStart).toBeGreaterThan(-1);
+        expect(controlsSource).toMatch(/flex:\s*0 0 40px !important/);
+        expect(controlsSource).toMatch(/height:\s*40px !important/);
+        expect(controlsSource).toMatch(/background-color:\s*color-mix\([^;]+\) !important/);
+        expect(controlsSource).toMatch(/border:\s*1px solid var\(--border\) !important/);
+        expect(rectilinearSource).toMatch(/\.show,[\s\S]*grid-template-columns:\s*170px[^;]+100px 220px !important/);
     });
 
     test('keeps the tablet title and show time inside their layout columns', () => {
