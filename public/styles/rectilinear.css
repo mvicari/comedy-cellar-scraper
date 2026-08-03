@@ -412,8 +412,8 @@ body.minimal .search-clear-btn {
 
 body.minimal .quick-chips {
     display: grid;
-    grid-template-columns: repeat(3, minmax(124px, 176px));
-    justify-content: start;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-content: stretch;
     gap: 0 !important;
     min-height: 44px;
     background: var(--card-bg);
@@ -757,6 +757,8 @@ body.dark-mode.minimal .show[data-venue="village-underground"] .room-badge {
 
 body.minimal .show-main > :not(.show-venue-row) {
     grid-column: 2;
+    width: auto !important;
+    min-width: 0;
     margin-right: 20px;
     margin-left: 20px;
 }
@@ -1188,6 +1190,87 @@ body.minimal .footer .bmc-btn:hover {
     }
 }
 
+@media (min-width: 900px) and (max-width: 1140px) {
+    body.minimal .schedule-columns {
+        display: none;
+    }
+
+    body.minimal .schedule-intro {
+        border-bottom: 1px solid var(--border);
+    }
+
+    body.minimal .show,
+    body.dark-mode.minimal .show {
+        grid-template-columns: 132px minmax(0, 1fr) !important;
+        grid-template-rows: auto auto !important;
+        grid-template-areas:
+            "time main"
+            "ctas ctas" !important;
+        min-height: 0;
+        border-top: 0 !important;
+    }
+
+    body.minimal .show:first-of-type {
+        border-top: 1px solid var(--border) !important;
+    }
+
+    body.minimal .show-time,
+    body.dark-mode.minimal .show-time {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+        padding: 21px 11px 19px 16px !important;
+    }
+
+    body.minimal .show-time .t,
+    body.dark-mode.minimal .show-time .t {
+        font-size: 1.35rem !important;
+    }
+
+    body.minimal .show-main {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        display: block !important;
+        padding: 0 !important;
+    }
+
+    body.minimal .show-venue-row {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        padding: 19px 20px 10px;
+        border: 0;
+    }
+
+    body.minimal .show-main > :not(.show-venue-row) {
+        margin-right: 20px;
+        margin-left: 20px;
+    }
+
+    body.minimal .show-main > :nth-child(2) {
+        margin-top: 2px;
+    }
+
+    body.minimal .show-main > :last-child {
+        margin-bottom: 17px;
+    }
+
+    body.minimal .show-ctas {
+        grid-column: 1 / 3 !important;
+        grid-row: 2 !important;
+        grid-template-columns: 100px minmax(0, 1fr) !important;
+        border-top: 1px solid var(--border);
+        border-left: 0;
+    }
+
+    body.minimal .primary-ctas {
+        grid-template-columns: 100px minmax(0, 1fr);
+    }
+
+    body.minimal .primary-ctas .btn {
+        min-height: 58px;
+    }
+}
+
 @media (max-width: 899px) {
     body.minimal .header-title-group {
         min-height: 88px;
@@ -1214,6 +1297,7 @@ body.minimal .footer .bmc-btn:hover {
         padding: 0;
         border: 0;
         font-size: 0.7rem;
+        justify-content: flex-start;
         letter-spacing: 0.08em;
         text-align: left;
     }
