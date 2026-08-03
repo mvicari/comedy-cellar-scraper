@@ -171,7 +171,7 @@ describe('rectilinear lineup redesign', () => {
     });
 
     test('keeps the tablet title and show time inside their layout columns', () => {
-        const tabletStart = rectilinearSource.indexOf('@media (max-width: 899px)');
+        const tabletStart = rectilinearSource.indexOf('@media (max-width: 900px)');
         const mobileStart = rectilinearSource.indexOf('@media (max-width: 600px)');
         const tabletSource = rectilinearSource.slice(tabletStart, mobileStart);
 
@@ -184,8 +184,8 @@ describe('rectilinear lineup redesign', () => {
     });
 
     test('uses the full control strip and a collision-free intermediate card layout', () => {
-        const intermediateStart = rectilinearSource.indexOf('@media (min-width: 900px) and (max-width: 1140px)');
-        const tabletStart = rectilinearSource.indexOf('@media (max-width: 899px)');
+        const intermediateStart = rectilinearSource.indexOf('@media (min-width: 900px) and (max-width: 1200px)');
+        const tabletStart = rectilinearSource.indexOf('@media (max-width: 900px)');
         const intermediateSource = rectilinearSource.slice(intermediateStart, tabletStart);
         const equalChipColumns =
             /\.quick-chips\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/s;

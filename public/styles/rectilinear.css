@@ -1190,7 +1190,7 @@ body.minimal .footer .bmc-btn:hover {
     }
 }
 
-@media (min-width: 900px) and (max-width: 1140px) {
+@media (min-width: 900px) and (max-width: 1200px) {
     body.minimal .schedule-columns {
         display: none;
     }
@@ -1271,7 +1271,7 @@ body.minimal .footer .bmc-btn:hover {
     }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 900px) {
     body.minimal .header-title-group {
         min-height: 88px;
     }
