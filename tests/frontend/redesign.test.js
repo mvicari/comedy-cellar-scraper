@@ -199,6 +199,30 @@ describe('rectilinear lineup redesign', () => {
         expect(intermediateSource).toMatch(/grid-template-areas:[^;]*"time main"[^;]*"ctas ctas" !important/s);
     });
 
+    test('aligns price, reservation, and calendar controls as a responsive action rail', () => {
+        const desktopActionRail =
+            /\.show-ctas\s*\{[^}]*grid-template-columns:\s*96px minmax\(0, 1fr\) 96px !important/s;
+        const reserveArrowCell =
+            /\.primary-ctas \.btn::after\s*\{[^}]*width:\s*46px;[^}]*border-left:/s;
+        const singleUtilityFillsRail =
+            /\.secondary-ctas > :only-child\s*\{[^}]*grid-row:\s*1 \/ -1;/s;
+        const pairedUtilityStart =
+            rectilinearSource.indexOf('@media (min-width: 601px) and (max-width: 1200px)');
+        const mobileActionStart = rectilinearSource.indexOf('@media (max-width: 600px)');
+        const pairedUtilitySource = rectilinearSource.slice(pairedUtilityStart, mobileActionStart);
+        const mobileActionSource = rectilinearSource.slice(mobileActionStart);
+
+        expect(rectilinearSource).toMatch(desktopActionRail);
+        expect(rectilinearSource).toMatch(/\.primary-ctas\s*\{[^}]*display:\s*contents !important/s);
+        expect(rectilinearSource).toMatch(reserveArrowCell);
+        expect(rectilinearSource).toMatch(singleUtilityFillsRail);
+        expect(pairedUtilityStart).toBeGreaterThan(-1);
+        expect(pairedUtilitySource).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+        expect(pairedUtilitySource).toMatch(/min-height:\s*44px/);
+        expect(mobileActionSource).toMatch(/grid-template-columns:\s*74px minmax\(0, 1fr\) !important/);
+        expect(mobileActionSource).toMatch(/\.secondary-ctas\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*3;/s);
+    });
+
     test.each([
         ['Comedy Cellar (MacDougal St)', 'macdougal'],
         ['Village Underground', 'village-underground'],
