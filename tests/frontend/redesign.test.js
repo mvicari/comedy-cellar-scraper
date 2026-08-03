@@ -166,7 +166,7 @@ describe('rectilinear lineup redesign', () => {
         expect(rectilinearSource).toMatch(/--coastal-fog:\s*#D9E3E7/);
         expect(rectilinearSource).toMatch(/--coastal-petrol:\s*#264951/);
         expect(rectilinearSource).toMatch(/--coastal-cornflower:\s*#526F91/);
-        expect(rectilinearSource).toMatch(/grid-template-columns:\s*170px[^;]+100px 220px/);
+        expect(rectilinearSource).toMatch(/grid-template-columns:\s*210px[^;]+100px 220px/);
         expect(rectilinearSource).toMatch(/border-radius:\s*0 !important/);
     });
 
@@ -183,7 +183,12 @@ describe('rectilinear lineup redesign', () => {
         expect(controlsSource).toMatch(/height:\s*40px !important/);
         expect(controlsSource).toMatch(/background-color:\s*color-mix\([^;]+\) !important/);
         expect(controlsSource).toMatch(/border:\s*1px solid var\(--border\) !important/);
-        expect(rectilinearSource).toMatch(/\.show,[\s\S]*grid-template-columns:\s*170px[^;]+100px 220px !important/);
+        expect(rectilinearSource).toMatch(/\.show,[\s\S]*grid-template-columns:\s*210px[^;]+100px 220px !important/);
+        // eslint-disable-next-line max-len
+        expect(rectilinearSource).toMatch(/@media \(min-width:\s*1201px\)[\s\S]*body\.minimal\s*\{[^}]*overflow:\s*visible !important;/s);
+        // eslint-disable-next-line max-len
+        expect(rectilinearSource).toMatch(/\.schedule-columns\s*\{[^}]*position:\s*sticky;[^}]*top:\s*var\(--header-height-dynamic, 240px\);/s);
+        expect(rectilinearSource).toMatch(/\.schedule-columns\s*\{[^}]*z-index:\s*30;/s);
     });
 
     test('keeps the tablet title and show time inside their layout columns', () => {

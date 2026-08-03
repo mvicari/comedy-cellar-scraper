@@ -117,6 +117,13 @@ body.minimal {
     letter-spacing: -0.008em;
 }
 
+@media (min-width: 1201px) {
+    body.minimal {
+        /* Let the root viewport own scrolling so schedule headers can stick. */
+        overflow: visible !important;
+    }
+}
+
 body.minimal::before,
 body.minimal::after,
 body.minimal header::before,
@@ -516,12 +523,16 @@ body.minimal .schedule-timezone {
 }
 
 body.minimal .schedule-columns {
+    position: sticky;
+    top: var(--header-height-dynamic, 240px);
+    z-index: 30;
     display: grid;
-    grid-template-columns: 170px minmax(210px, 0.9fr) minmax(300px, 1.45fr) 100px 220px;
+    grid-template-columns: 210px minmax(210px, 0.9fr) minmax(300px, 1.45fr) 100px 220px;
     margin: 0 24px;
     background: var(--card-bg);
     border: 1px solid var(--border);
     border-top: 0;
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--border), transparent 28%);
 }
 
 body.minimal .schedule-columns span {
@@ -580,7 +591,7 @@ body.minimal .show,
 body.dark-mode.minimal .show {
     position: relative;
     display: grid !important;
-    grid-template-columns: 170px minmax(210px, 0.9fr) minmax(300px, 1.45fr) 100px 220px !important;
+    grid-template-columns: 210px minmax(210px, 0.9fr) minmax(300px, 1.45fr) 100px 220px !important;
     grid-template-rows: auto !important;
     grid-template-areas: none !important;
     align-items: stretch !important;
