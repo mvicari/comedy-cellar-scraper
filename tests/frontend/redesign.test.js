@@ -170,6 +170,19 @@ describe('rectilinear lineup redesign', () => {
         expect(rectilinearSource).toMatch(/border-radius:\s*0 !important/);
     });
 
+    test('keeps the tablet title and show time inside their layout columns', () => {
+        const tabletStart = rectilinearSource.indexOf('@media (max-width: 899px)');
+        const mobileStart = rectilinearSource.indexOf('@media (max-width: 600px)');
+        const tabletSource = rectilinearSource.slice(tabletStart, mobileStart);
+
+        expect(tabletStart).toBeGreaterThan(-1);
+        expect(mobileStart).toBeGreaterThan(tabletStart);
+        expect(tabletSource).toMatch(/\.title-stack\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/s);
+        expect(tabletSource).toMatch(/h1\s*\{[^}]*max-width:\s*100%;[^}]*overflow:\s*hidden;/s);
+        expect(tabletSource).toMatch(/grid-template-columns:\s*126px minmax\(0, 1fr\) !important/);
+        expect(tabletSource).toMatch(/\.show-time \.t,[^}]*font-size:\s*1\.28rem !important/s);
+    });
+
     test.each([
         ['Comedy Cellar (MacDougal St)', 'macdougal'],
         ['Village Underground', 'village-underground'],
