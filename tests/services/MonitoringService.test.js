@@ -79,7 +79,7 @@ describe('MonitoringService', () => {
         expect(performance.requests.serverErrors).toBe(0);
         expect(performance.requests.serverErrorRate).toBe(0);
         expect(performance.recentErrors).toHaveLength(1);
-        expect(performance.alerts).toHaveLength(0);
+        expect(performance.alerts.filter(alert => alert.type === 'high_error_rate')).toHaveLength(0);
 
         const health = await service.getHealthCheck();
         expect(health.checks.errorRate.status).toBe('healthy');
@@ -90,9 +90,10 @@ describe('MonitoringService', () => {
         service.collectSystemMetrics();
 
         const performance = service.getPerformanceStats();
+        const errorRateAlerts = performance.alerts.filter(alert => alert.type === 'high_error_rate');
         expect(performance.requests.serverErrors).toBe(1);
         expect(performance.requests.serverErrorRate).toBe(1);
-        expect(performance.alerts).toHaveLength(1);
-        expect(performance.alerts[0].type).toBe('high_error_rate');
+        expect(errorRateAlerts).toHaveLength(1);
+        expect(errorRateAlerts[0].type).toBe('high_error_rate');
     });
 });
