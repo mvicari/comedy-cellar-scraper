@@ -14,6 +14,11 @@ const debounce = (func, wait) => {
 // Load config
 // config/default is for Node.js only
 
+// Capture mode for scripts/generate-screenshots.js. Suppresses the service worker and
+// the periodic timers so headless Chrome can reach an idle state and take the shot.
+const IS_SCREENSHOT_MODE = typeof location !== 'undefined' &&
+  new URLSearchParams(location.search).get('screenshot') === '1';
+
 // A show "has a lineup" when comedians are listed or it's a titled special show
 const hasLineupInfo = (s) =>
   (Array.isArray(s.comedians) && s.comedians.length > 0) || !!s.showTitle;
@@ -2261,7 +2266,9 @@ document.addEventListener('DOMContentLoaded', () => {
   load();
 
   // Update the "Last updated" timestamp every 30 seconds
-  setInterval(updateLastUpdatedDisplay, 30000);
+  if (!IS_SCREENSHOT_MODE) {
+    setInterval(updateLastUpdatedDisplay, 30000);
+  }
 
   // Recompute after fonts load (to handle late font metric changes)
   try {
@@ -2626,8 +2633,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Register/refresh the service worker so app JS and assets update reliably
-  if ('serviceWorker' in navigator && !location.hostname.endsWith('github.io')) {
+  // Register/refresh the service worker so app JS and assets update reliably.
+  // Skipped under ?screenshot=1 (scripts/generate-screenshots.js): a registered worker
+  // plus its hourly update timer keeps headless Chrome from ever reaching idle.
+  if ('serviceWorker' in navigator && !location.hostname.endsWith('github.io') && !IS_SCREENSHOT_MODE) {
     try {
       navigator.serviceWorker.register('/sw.js').then(reg => {
         // Check for updates immediately and periodically
