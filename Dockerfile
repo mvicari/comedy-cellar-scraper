@@ -1,5 +1,6 @@
-# Use Node.js 20 LTS slim (Debian-based for better native module compatibility)
-FROM node:20-slim
+# Use Node.js 22 LTS slim (Debian-based for better native module compatibility).
+# Keep this in sync with .nvmrc, package.json engines, and the CI workflow.
+FROM node:22-slim
 
 # Set working directory
 WORKDIR /app

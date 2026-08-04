@@ -15,6 +15,11 @@
     "ci:full": "npm run lint && npm run build:prod && npm test",
     "build": "echo 'No build step required for vanilla JS project'",
     "build:prod": "echo 'No build step required for vanilla JS project'",
+    "assets:icons": "node scripts/generate-icons.js",
+    "assets:screenshots": "node scripts/generate-screenshots.js",
+    "assets:all": "npm run assets:icons && npm run assets:screenshots",
+    "audit:layout": "node scripts/audit-layout.js",
+    "audit:css": "node scripts/audit-css.js",
     "db:generate": "drizzle-kit generate:sqlite",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
@@ -68,12 +73,12 @@
   "author": "Comedy Cellar Scraper Contributors",
   "license": "MIT",
   "engines": {
-    "node": ">=16.0.0",
-    "npm": ">=7.0.0"
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/comedy-cellar-scraper.git"
+    "url": "git+https://github.com/mvicari/comedy-cellar-scraper.git"
   },
   "overrides": {
     "esbuild": "0.25.12"

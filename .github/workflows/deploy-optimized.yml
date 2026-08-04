@@ -9,8 +9,8 @@ on:
   workflow_dispatch:
 
 env:
-  # Run JS actions on Node 24 ahead of GitHub's June 16 2026 forced migration
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Keep in sync with .nvmrc, package.json engines, and the Dockerfile.
+  NODE_VERSION: '22'
 
 permissions:
   contents: read
@@ -32,14 +32,17 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
       
       - name: Install dependencies
         run: npm ci
       
-      - name: Run tests
-        run: npm test
+      # Run with coverage so jest.config.js's thresholds are actually enforced.
+      # Previously CI ran bare `npm test`, so the configured thresholds never gated
+      # anything and coverage was free to drift downward unnoticed.
+      - name: Run tests with coverage
+        run: npm run test:coverage
       
       - name: Run linter
         run: npm run lint
@@ -60,7 +63,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
       
       - name: Install dependencies
