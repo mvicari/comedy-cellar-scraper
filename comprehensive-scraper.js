@@ -47,13 +47,25 @@ class ComprehensiveComedyCellarScraper {
     }
 
     /**
-     * Scrape all upcoming shows from Comedy Cellar
-     * @param {number} daysAhead - Number of days ahead to scrape (defaults to config value or 90)
+     * Scrape upcoming shows from Comedy Cellar.
+     *
+     * Supports scraping a *window* of the horizon rather than the whole thing, which is
+     * what makes tiered refresh possible: the Cellar only publishes regular lineups ~2
+     * days ahead, so re-scraping day 90 every five minutes is pure waste.
+     *
+     * @param {number} daysAhead - Last day of the window, as an offset from today
+     * @param {Object} [options]
+     * @param {number} [options.startOffset=0] - First day of the window, as an offset from today
      * @returns {Promise<Object>} - Shows data with metadata
      */
-    async scrapeAllUpcomingShows(daysAhead = config.scraping.daysAhead || 90) {
+    async scrapeAllUpcomingShows(daysAhead = config.scraping.daysAhead || 90, options = {}) {
         try {
-            logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
+            const startOffset = Math.max(0, Number(options.startOffset) || 0);
+            if (startOffset > 0) {
+                logger.info(`Scraping Comedy Cellar shows for days ${startOffset}-${daysAhead}...`);
+            } else {
+                logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
+            }
 
             const allShows = [];
 
@@ -74,19 +86,31 @@ class ComprehensiveComedyCellarScraper {
             });
             const today = new Date();
 
-            // Generate date range starting from today, include an extra day for late shows
+            // Generate the date window, include an extra day for late shows
             const dates = [];
-            for (let i = 0; i < daysAhead + 1; i++) {
+            for (let i = startOffset; i < daysAhead + 1; i++) {
                 const date = new Date(today);
                 // increment using UTC to ensure consistent 24h steps
                 date.setUTCDate(date.getUTCDate() + i);
                 dates.push(dateFormatter.format(date));
             }
 
+            if (dates.length === 0) {
+                logger.warn(`Empty scrape window (startOffset=${startOffset}, daysAhead=${daysAhead})`);
+                return {
+                    shows: [],
+                    venues: {},
+                    lastUpdated: new Date().toISOString(),
+                    window: { startOffset, daysAhead }
+                };
+            }
+
             // Adaptive Scraping Logic
             // Stop if we haven't found shows for this many days past the last known show date
-            const MAX_EMPTY_DAYS = 21;
-            let lastDateWithShows = new Date(); // Initialize to today
+            const MAX_EMPTY_DAYS = config.scraping?.maxEmptyDays || 21;
+            // Seed from the FIRST DATE IN THE WINDOW, not from today. Seeding from today
+            // would make any window starting more than MAX_EMPTY_DAYS out abort immediately.
+            let lastDateWithShows = new Date(dates[0]);
 
             // Helper to check if we should abort based on empty days
             const shouldAbort = (currentDateStr) => {
@@ -233,6 +257,7 @@ class ComprehensiveComedyCellarScraper {
                 source: 'comprehensive_scraper',
                 totalShows: showsWithSource.length,
                 venues: VENUE_NAMES,
+                window: { startOffset, daysAhead },
                 dateRange: {
                     start: dates[0],
                     end: dates[dates.length - 1],
