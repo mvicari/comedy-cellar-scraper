@@ -7,41 +7,15 @@ const express = require('express');
 const router = express.Router();
 const logger = require('../utils/logger').child('AdminRoutes');
 const { dbUtils } = require('../db/config');
+const adminAuth = require('../middleware/adminAuth');
 
 // Store references to services
 let cacheService = null;
 let databaseService = null;
 let lineupService = null;
 
-/**
- * Authentication middleware for admin routes
- * Checks for X-Admin-API-Key header or ?apiKey query parameter
- */
-const authenticateAdmin = (req, res, next) => {
-    const apiKey = req.headers['x-admin-api-key'] || req.query.apiKey;
-    const expectedKey = process.env.ADMIN_API_KEY;
-
-    // If no key is configured in environment, deny access (fail-closed)
-    if (!expectedKey) {
-        logger.error('ADMIN_API_KEY not configured - denying access to admin routes');
-        return res.status(500).json({
-            error: 'Server configuration error',
-            message: 'Admin access not configured: ADMIN_API_KEY is not set'
-        });
-    }
-
-    // Check if key matches
-    if (!apiKey || apiKey !== expectedKey) {
-        logger.warn(`Unauthorized admin access attempt with key: ${apiKey ? apiKey.substring(0, 4) + '...' : 'none'}`);
-        return res.status(401).json({
-            error: 'Unauthorized',
-            message: 'Invalid or missing ADMIN_API_KEY'
-        });
-    }
-
-    logger.debug('Admin request authorized');
-    next();
-};
+// Shared admin credential check (see middleware/adminAuth.js)
+const authenticateAdmin = adminAuth({ label: 'admin routes' });
 
 /**
  * Initialize admin routes with service references

@@ -176,15 +176,66 @@ describe('API Integration Tests', () => {
     });
 
     describe('POST /api/refresh', () => {
-        test('should trigger data refresh', async () => {
+        const ADMIN_KEY = 'test-admin-key';
+        let previousKey;
+
+        beforeEach(() => {
+            previousKey = process.env.ADMIN_API_KEY;
+            process.env.ADMIN_API_KEY = ADMIN_KEY;
+        });
+
+        afterEach(() => {
+            if (previousKey === undefined) {
+                delete process.env.ADMIN_API_KEY;
+            } else {
+                process.env.ADMIN_API_KEY = previousKey;
+            }
+        });
+
+        test('should trigger data refresh when authenticated', async () => {
             mockLineupService.refreshLineup.mockResolvedValue(undefined);
 
             const response = await request(app)
                 .post('/api/refresh')
+                .set('X-Admin-API-Key', ADMIN_KEY)
                 .expect(200);
 
             expect(response.body).toHaveProperty('success', true);
             expect(mockLineupService.refreshLineup).toHaveBeenCalled();
+        });
+
+        test('should reject unauthenticated refresh attempts', async () => {
+            mockLineupService.refreshLineup.mockResolvedValue(undefined);
+
+            const response = await request(app)
+                .post('/api/refresh')
+                .expect(401);
+
+            expect(response.body).toHaveProperty('error', 'Unauthorized');
+            expect(mockLineupService.refreshLineup).not.toHaveBeenCalled();
+        });
+
+        test('should reject an incorrect admin key', async () => {
+            mockLineupService.refreshLineup.mockResolvedValue(undefined);
+
+            await request(app)
+                .post('/api/refresh')
+                .set('X-Admin-API-Key', 'wrong-key-entirely')
+                .expect(401);
+
+            expect(mockLineupService.refreshLineup).not.toHaveBeenCalled();
+        });
+
+        test('should fail closed when ADMIN_API_KEY is not configured', async () => {
+            delete process.env.ADMIN_API_KEY;
+            mockLineupService.refreshLineup.mockResolvedValue(undefined);
+
+            await request(app)
+                .post('/api/refresh')
+                .set('X-Admin-API-Key', ADMIN_KEY)
+                .expect(500);
+
+            expect(mockLineupService.refreshLineup).not.toHaveBeenCalled();
         });
 
         test('should handle refresh errors', async () => {
@@ -192,6 +243,7 @@ describe('API Integration Tests', () => {
 
             const response = await request(app)
                 .post('/api/refresh')
+                .set('X-Admin-API-Key', ADMIN_KEY)
                 .expect(500);
 
             expect(response.body).toHaveProperty('error');

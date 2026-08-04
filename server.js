@@ -16,6 +16,7 @@ const { initializeDatabase } = require('./db/config');
 // Middleware
 const timeoutMiddleware = require('./middleware/timeout');
 const requestIdMiddleware = require('./middleware/requestId');
+const adminAuth = require('./middleware/adminAuth');
 
 // Services
 const AnalyticsStore = require('./lib/AnalyticsStore');
@@ -79,15 +80,26 @@ app.set('trust proxy', 1);
 const PORT = config.server?.port || 3000;
 
 // Middleware
+// Content Security Policy.
+// Everything this app loads is same-origin: there are no CDN scripts, stylesheets, or
+// fonts (verified — `public/` references none), so the allowlist stays at 'self'.
+// scriptSrc has no 'unsafe-inline': index.html carries no inline <script>, which means
+// injected markup cannot execute even if a scraped value slips through unescaped.
+// styleSrc keeps 'unsafe-inline' because the markup uses inline style attributes.
 app.use(helmet({
     contentSecurityPolicy: {
         directives: {
             defaultSrc: ["'self'"],
-            styleSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
-            scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            scriptSrc: ["'self'"],
             imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'ws:', 'wss:', 'https://cdn.jsdelivr.net'],
-            fontSrc: ["'self'", 'https://cdnjs.cloudflare.com', 'https://r2cdn.perplexity.ai']
+            connectSrc: ["'self'"],
+            fontSrc: ["'self'"],
+            objectSrc: ["'none'"],
+            baseUri: ["'self'"],
+            formAction: ["'self'"],
+            frameAncestors: ["'none'"],
+            upgradeInsecureRequests: []
         }
     }
 }));
@@ -206,37 +218,9 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Admin dashboard
-// Middleware to protect admin page
-const adminPageAuth = (req, res, next) => {
-    const apiKey = req.headers['x-admin-api-key'] || req.query.apiKey;
-    const expectedKey = process.env.ADMIN_API_KEY;
-
-    // If no key configured, allow access but log warning
-    if (!expectedKey) {
-        logger.error('ADMIN_API_KEY not configured - denying access to /admin');
-        return res.status(500).json({ error: 'Server configuration error: Admin access not configured' });
-    }
-
-    // Check if key matches
-    if (!apiKey || apiKey !== expectedKey) {
-        logger.warn('Unauthorized admin page access attempt');
-        return res.status(401).json({
-            error: 'Unauthorized',
-            message: 'Set X-Admin-API-Key header or add ?apiKey=your_key to access admin dashboard'
-        });
-    }
-
-    next();
-};
-
-app.get('/admin', adminPageAuth, (req, res) => {
+// Admin dashboard (shared credential check — see middleware/adminAuth.js)
+app.get('/admin', adminAuth({ label: '/admin dashboard' }), (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'admin.html'));
-});
-
-// Temporary compatibility
-app.get(/^\/icon-\d+x\d+\.png$/, (req, res) => {
-    res.redirect(302, '/favicon.svg');
 });
 
 // Favicon redirect - browsers request .ico by default

@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const router = express.Router();
 const logger = require('../utils/logger').child('ApiRoutes');
 const ValidationService = require('../services/ValidationService');
+const adminAuth = require('../middleware/adminAuth');
 
 // ETag cache to reduce CPU overhead on repeated requests
 const etagCache = new Map();
@@ -200,9 +201,12 @@ router.get('/stats', async (req, res) => {
 
 /**
  * POST /api/refresh
- * Manually trigger data refresh
+ * Manually trigger data refresh.
+ *
+ * Admin-only: an unauthenticated trigger lets anyone force a full-horizon scrape,
+ * which is expensive for this instance and for comedycellar.com.
  */
-router.post('/refresh', async (req, res) => {
+router.post('/refresh', adminAuth({ label: 'POST /api/refresh' }), async (req, res) => {
     try {
         if (!lineupService) {
             logger.error('Lineup service not available for refresh endpoint');
