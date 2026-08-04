@@ -16,7 +16,9 @@ npm run lint         # ESLint (npm run lint:fix to auto-fix)
 
 node comprehensive-scraper.js 30    # Run scraper standalone for N days, prints JSON
 node scripts/build-lineup.js        # Regenerate public/lineup.json (DAYS_AHEAD env var)
-node scripts/audit-css.js           # Report CSS rules whose selectors match nothing (--write to remove)
+npm run audit:css                   # Report CSS rules whose selectors match nothing (--write to remove)
+npm run audit:layout                # Check for horizontal overflow at phone/tablet widths
+npm run assets:all                  # Regenerate PWA icons + manifest screenshots (needs Chrome)
 ```
 
 `scripts/og-banner.html` is the source for `public/og-image.png` (re-render at 1200x630 via headless Chrome `--screenshot` if it changes).
@@ -28,11 +30,43 @@ Tests live in `tests/` (`*.test.js` / `*.spec.js`). There is no frontend build s
 A Comedy Cellar lineup viewer: Express backend scrapes comedycellar.com and serves a vanilla-JS PWA frontend.
 
 **Data flow (the part worth internalizing):**
-1. `comprehensive-scraper.js` fetches each date via the Cellar's reservations API (`lib/ComedyCellarAPIClient.js`), falling back to and enriching with HTML scraping (`scraper/parsing.js` via Cheerio). Bounded concurrency with adaptive delay/backoff; stops after 21 consecutive empty days (`config.scraping.maxEmptyDays`). Default horizon: 90 days (`LineupService` fallback — `config/default.js` defines no `daysAhead`).
+1. `comprehensive-scraper.js` fetches each date via the Cellar's reservations API (`lib/ComedyCellarAPIClient.js`), falling back to and enriching with HTML scraping (`scraper/parsing.js` via Cheerio). Bounded concurrency with adaptive delay/backoff; stops after 21 consecutive empty days (`config.scraping.maxEmptyDays`), counted **from the first date in the window**. Horizon: `config.scraping.daysAhead`, default 90.
+   `scrapeAllUpcomingShows(daysAhead, { startOffset })` scrapes a *window* of the horizon — this is what tiered refresh is built on.
 2. `services/LineupService.js` is the facade: holds all shows **in memory**, persists state to `data/lineup-cache.json`, and mirrors a simplified `public/lineup.json` for static-hosting fallback on every save.
-3. `services/SchedulerService.js` re-scrapes on cron (`CRON_DATA_REFRESH`, default every 5 min) and on server startup.
-4. `routes/api.js` serves `GET /api/lineup` (date/location filters, optional pagination, ETag caching), `/api/locations`, `/api/stats`, `POST /api/refresh`.
+3. `services/SchedulerService.js` runs a **tiered** re-scrape on cron, plus a full-horizon scrape on server startup.
+4. `routes/api.js` serves `GET /api/lineup` (date/location filters, optional pagination, ETag caching), `/api/locations`, `/api/stats`, and `POST /api/refresh` (**admin-only**, see below).
 5. Frontend (`public/script.js`) fetches `/api/lineup` once (falls back to `lineup.json`), then does ALL filtering/sorting/rendering client-side.
+
+**Tiered refresh (the thing that keeps outbound traffic sane).** A single 5-minute
+full-horizon scrape meant ~91 requests to comedycellar.com every 5 minutes (~26k/day),
+of which ~95% could not have changed — the Cellar publishes lineups only ~2 days ahead.
+`config.scraping.tiers` splits the horizon into windows, each on its own cron:
+
+| Tier | Days | Cron (env override) | Why |
+|------|------|---------------------|-----|
+| near | 0-3 | `*/5 * * * *` (`CRON_DATA_REFRESH`) | lineups publish, seats sell |
+| mid | 4-14 | `7,37 * * * *` (`CRON_DATA_REFRESH_MID`) | lineups start appearing |
+| far | 15-90 | `23 4,16 * * *` (`CRON_DATA_REFRESH_FAR`) | recurring specials only |
+
+Minute offsets are staggered so the tiers never fire together. Mechanics:
+- `LineupService.refreshLineup({ startOffset, daysAhead })` scrapes one window and
+  **merges** it into state via `mergeWindowIntoState()`: shows dated inside the window
+  are replaced wholesale (so cancellations propagate), shows outside are preserved,
+  past shows are dropped. Calling it with no arguments does a full replace.
+- Identical in-flight windows are deduped (`pendingRefreshes`); different windows are
+  serialized through `refreshChain` so two scrapes never overlap and no tier is dropped.
+- **If you add a tier, check the empty-day abort.** It measures from the first date in
+  the window; seeding it from *today* silently truncates far windows (`tests/scraper.window.test.js`).
+
+**Admin surface.** `middleware/adminAuth.js` is the single credential check, used by the
+admin router, the `/admin` page, and `POST /api/refresh`. It fails closed: no
+`ADMIN_API_KEY` set means 500, not open access. The dashboard is opened as
+`/admin?apiKey=<key>`; `public/admin.js` reads that key, strips it from the URL bar, and
+sends it as `X-Admin-API-Key` on every admin fetch.
+
+**CSP has no `script-src 'unsafe-inline'`.** Keep it that way: no inline `<script>`
+blocks and no `onclick=` attributes in `public/*.html` (use `data-action` + a delegated
+listener, as `admin.js` does). Everything the app loads is same-origin — no CDNs.
 
 **Important: SQLite/Drizzle is NOT in the lineup data path.** `db/schema.js`, migrations, and `services/DatabaseService.js` exist, but only the admin stats endpoint touches them. Lineup persistence is the JSON files above. There is no WebSocket layer — updates reach users via re-fetch only.
 
@@ -49,7 +83,9 @@ A Comedy Cellar lineup viewer: Express backend scrapes comedycellar.com and serv
 - `style.css` — ~4,200 lines after the June 2026 dead-rule sweep; design tokens live in the single `:root` block at the top (light) plus the `body.dark-mode` block. Both themes share the purple accent family. Run `scripts/audit-css.js` after removing frontend features to catch newly dead rules.
 - `sw.js` — service worker: static cache + network-first for app assets; bump `CACHE_NAME`/`BUILD_VERSION` when changing caching behavior. The network-first rules match **exact pathnames** (`/style.css`, `/script.js`, `/AutoComplete.js`) — renaming a frontend file without updating sw.js silently demotes it to cache-first (this happened with the styles.css → style.css rename).
 
-**Cache-busting gotcha:** `public/index.html` references `style.css?v=X` / `script.js?v=X`. On DigitalOcean these query strings are served as-committed and static assets get 1-year immutable cache headers (`server.js`), so **bump the `?v=` when editing CSS/JS**. The Pages workflow injects the commit SHA automatically, but DO does not.
+**Cache-busting gotcha:** `public/index.html` references `style.css?v=X` / `script.js?v=X` / `AutoComplete.js?v=X` / `manifest.json?v=X` (all currently `5.2.0`, keep them in lockstep). On DigitalOcean these query strings are served as-committed and static assets get 1-year immutable cache headers (`server.js`), so **bump the `?v=` when editing CSS/JS**. The Pages workflow injects the commit SHA automatically, but DO does not.
+
+**Generated assets.** `public/icon-*.png`, `apple-touch-icon.png`, and `screenshot-*.png` are generated, not hand-made — regenerate with `npm run assets:all` (needs Chrome) after changing `favicon.svg` or the UI, rather than editing them. `scripts/lib/cdp.js` is a small DevTools-protocol client used by the screenshot and layout-audit scripts; the screenshots need real device emulation (`mobile: true`), since a bare `--window-size` lays the page out desktop-style and produces clipped captures. `?screenshot=1` suppresses the service worker and polling timers so headless Chrome can reach idle.
 
 ## Deployment
 
@@ -59,7 +95,9 @@ Two deployments from `main`:
 
 ## Configuration
 
-`.env` (see `dotenv_example`) overrides `config/default.js`. Key vars: `PORT`, `NODE_ENV`, `CRON_DATA_REFRESH`, `LOG_LEVEL`, `RATE_LIMIT_*`, `CORS_ALLOWED_ORIGINS`, `ADMIN_API_KEY` (required for `/admin` and admin endpoints; access denied if unset), `SCRAPE_ENRICH_RES_ALMOST` (extra per-show request for "almost sold out", off by default), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (Web Push; generate with `npx web-push generate-vapid-keys`).
+`.env` (see `dotenv_example`) overrides `config/default.js`. Key vars: `PORT`, `NODE_ENV`, `CRON_DATA_REFRESH` / `CRON_DATA_REFRESH_MID` / `CRON_DATA_REFRESH_FAR` (refresh tiers), `SCRAPE_DAYS_AHEAD` (horizon, default 90), `LOG_LEVEL`, `RATE_LIMIT_*`, `CORS_ALLOWED_ORIGINS` (comma-separated; unset = localhost in dev, deny-all in production), `ADMIN_API_KEY` (**required** for `/admin`, admin endpoints, and `POST /api/refresh` — all fail closed if unset), `SCRAPE_ENRICH_RES_ALMOST` (extra per-show request for "almost sold out", off by default), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (Web Push; generate with `npx web-push generate-vapid-keys`).
+
+Node version is pinned in four places that must agree: `.nvmrc`, `package.json` engines, the `Dockerfile`, and `NODE_VERSION` in the workflow. Currently **22**.
 
 ## Conventions
 

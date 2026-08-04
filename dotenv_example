@@ -20,8 +20,29 @@ LOG_LEVEL=debug
 LOG_FILE=logs/app.log
 
 # Scraping Configuration
-SCRAPE_DAYS_AHEAD=30
+SCRAPE_DAYS_AHEAD=90
 SCRAPE_DELAY_MS=100
+# Extra request per show to detect "almost sold out" — off by default
+SCRAPE_ENRICH_RES_ALMOST=false
+
+# Tiered refresh schedule.
+# The Cellar publishes lineups only ~2 days ahead, so the horizon is split into
+# windows and each is re-scraped at a cadence matched to how fast it changes.
+# Minute offsets are staggered so the tiers never fire on the same minute.
+# near tier, days 0-3 (lineups publish, seats sell)
+CRON_DATA_REFRESH=*/5 * * * *
+# mid tier, days 4-14
+CRON_DATA_REFRESH_MID=7,37 * * * *
+# far tier, days 15-90 (recurring specials only)
+CRON_DATA_REFRESH_FAR=23 4,16 * * *
+
+# CORS: comma-separated origin allowlist.
+# Unset = localhost origins in development, deny-all in production.
+CORS_ALLOWED_ORIGINS=
+
+# Admin credential. REQUIRED for /admin, the admin API endpoints, and
+# POST /api/refresh — all of them fail closed (500) when this is unset.
+ADMIN_API_KEY=
 
 # Rate Limiting
 RATE_LIMIT_WINDOW_MS=900000
