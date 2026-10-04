@@ -185,3 +185,95 @@ describe('API Stats', () => {
         expect(info.hybridMode).toBe(false);
     });
 });
+
+describe('ComedyCellarAPIClient concurrency and fallback bookkeeping', () => {
+    const axios = require('axios');
+    let client;
+
+    beforeEach(() => {
+        client = new ComedyCellarAPIClient();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+    });
+
+    test('rate limiter spaces concurrent callers instead of releasing them together', async () => {
+        jest.useFakeTimers();
+        jest.setSystemTime(100000);
+        client.rateLimiter.adaptiveDelay = 1000;
+        client.rateLimiter.lastRequestTime = 0;
+
+        const done = [];
+        const calls = [0, 1, 2].map(i => client.enforceRateLimit().then(() => done.push(i)));
+
+        // Slots are reserved synchronously: now, now+1s, now+2s
+        expect(client.rateLimiter.lastRequestTime).toBe(102000);
+        await jest.advanceTimersByTimeAsync(0);
+        expect(done).toEqual([0]);
+        await jest.advanceTimersByTimeAsync(1000);
+        expect(done).toEqual([0, 1]);
+        await jest.advanceTimersByTimeAsync(1000);
+        await Promise.all(calls);
+        expect(done).toEqual([0, 1, 2]);
+    });
+
+    test('concurrent requests share one session bootstrap and send only name=value cookies', async () => {
+        jest.spyOn(global, 'setTimeout').mockImplementation(callback => {
+            callback();
+            return 0;
+        });
+        client.enforceRateLimit = jest.fn().mockResolvedValue();
+
+        const get = jest.fn(async () => ({
+            headers: { 'set-cookie': ['sid=abc; Path=/; HttpOnly', 'cf=xyz; Path=/; Secure'] }
+        }));
+        const sessions = [];
+        jest.spyOn(axios, 'create').mockImplementation(() => {
+            const session = {
+                defaults: { headers: {} },
+                get,
+                post: jest.fn(async (url, body) => (url === '/header'
+                    ? { status: 200, data: { data: { header: 'token' } } }
+                    : { status: 200, data: { message: 'Ok', data: { showInfo: { date: body.date, shows: [] } } } }))
+            };
+            sessions.push(session);
+            return session;
+        });
+
+        await Promise.all([
+            client.getShowsForDate('2099-01-01'),
+            client.getShowsForDate('2099-01-02'),
+            client.getShowsForDate('2099-01-03')
+        ]);
+
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(sessions).toHaveLength(3);
+        sessions.forEach(session => expect(session.defaults.headers.Cookie).toBe('sid=abc; cf=xyz'));
+    });
+
+    test('a 0% date is skipped, but re-probed once the retry window has passed', () => {
+        const date = '2099-01-01';
+        client.fallbackOptimizer.dateSuccessRate.set(date, 0);
+        client.fallbackOptimizer.dateLastFailure.set(date, Date.now());
+        // `|| 1.0` used to read an exact 0 as a perfect success rate
+        expect(client.shouldAttemptAPI(date)).toBe(false);
+
+        client.fallbackOptimizer.dateLastFailure.set(date, Date.now() - client.fallbackOptimizer.dateRetryAfterMs - 1);
+        expect(client.shouldAttemptAPI(date)).toBe(true);
+    });
+
+    test('repeated failures record a failure time and past dates are pruned', () => {
+        client.fallbackOptimizer.dateSuccessRate.set('2020-01-01', 0.5);
+        client.fallbackOptimizer.dateLastFailure.set('2020-01-01', 1);
+
+        for (let i = 0; i < 6; i++) client.updateDateSuccessRate('2099-01-01', false);
+        expect(client.shouldAttemptAPI('2099-01-01')).toBe(false);
+        expect(client.fallbackOptimizer.dateSuccessRate.has('2020-01-01')).toBe(false);
+        expect(client.fallbackOptimizer.dateLastFailure.has('2020-01-01')).toBe(false);
+
+        client.updateDateSuccessRate('2099-01-01', true);
+        expect(client.fallbackOptimizer.dateLastFailure.has('2099-01-01')).toBe(false);
+    });
+});

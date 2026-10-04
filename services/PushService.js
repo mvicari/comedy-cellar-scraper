@@ -6,6 +6,20 @@ const logger = require('../utils/logger').child('PushService');
 const STORE_FILE = path.join(process.cwd(), 'data', 'push-subscriptions.json');
 
 /**
+ * Today's date (YYYY-MM-DD) in New York. Show dates are NY calendar dates; the server
+ * clock is UTC, so a server-local date runs a day ahead every evening after 8pm ET.
+ * @returns {string}
+ */
+function nyToday() {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/New_York',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(new Date());
+}
+
+/**
  * Push Service
  * Web Push notifications when a subscriber's favorite comedian is added to an
  * upcoming lineup. Disabled unless VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY are set.
@@ -22,6 +36,9 @@ class PushService {
         this.subscriptions = new Map();
         // "endpoint|comedian|date" keys already notified, to avoid repeats
         this.notified = new Set();
+        // Notification passes run one at a time so overlapping refreshes can't both send
+        // the same alert before either has recorded it in `notified`
+        this.notifyChain = Promise.resolve();
 
         if (this.enabled) {
             webpush.setVapidDetails(
@@ -52,10 +69,13 @@ class PushService {
     async saveToFile() {
         try {
             await fs.mkdir(path.dirname(STORE_FILE), { recursive: true });
-            await fs.writeFile(STORE_FILE, JSON.stringify({
+            // Temp file + rename: a crash mid-write must not truncate every subscription
+            const tmpPath = `${STORE_FILE}.${process.pid}.tmp`;
+            await fs.writeFile(tmpPath, JSON.stringify({
                 subscriptions: Array.from(this.subscriptions.entries()),
                 notified: Array.from(this.notified)
             }, null, 2));
+            await fs.rename(tmpPath, STORE_FILE);
         } catch (error) {
             logger.error('Error saving push store:', error.message);
         }
@@ -100,11 +120,18 @@ class PushService {
             .map(c => (typeof c === 'string' ? c : (c && c.name) || '').toLowerCase().trim())
             .filter(Boolean));
 
+        // Union names for colliding keys (e.g. FBPC Bar and Lounge at the same time share
+        // date|time|venue); last-write-wins made the other room's comedians look "new".
         const prevMap = new Map();
-        for (const s of (prevShows || [])) prevMap.set(showKey(s), namesOf(s));
+        for (const s of (prevShows || [])) {
+            const key = showKey(s);
+            const names = namesOf(s);
+            const existing = prevMap.get(key);
+            if (existing) names.forEach(n => existing.add(n));
+            else prevMap.set(key, names);
+        }
 
-        const today = new Date();
-        const todayYMD = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const todayYMD = nyToday();
 
         const added = [];
         for (const s of (nextShows || [])) {
@@ -126,7 +153,13 @@ class PushService {
      * Called after each successful refresh with the previous and new show lists.
      * Sends at most one notification per subscriber per refresh.
      */
-    async notifyLineupChanges(prevShows, nextShows) {
+    notifyLineupChanges(prevShows, nextShows) {
+        const run = this.notifyChain.then(() => this._notifyLineupChanges(prevShows, nextShows));
+        this.notifyChain = run.catch(() => undefined);
+        return run;
+    }
+
+    async _notifyLineupChanges(prevShows, nextShows) {
         if (!this.enabled || !this.subscriptions.size) return;
         // First refresh after a restart has no meaningful baseline
         if (!prevShows || !prevShows.length) return;
@@ -138,9 +171,15 @@ class PushService {
         const dead = [];
         for (const [endpoint, entry] of this.subscriptions) {
             const favSet = new Set(entry.favorites || []);
-            const hits = added.filter(a =>
-                favSet.has(a.name) && !this.notified.has(`${endpoint}|${a.name}|${a.date}`)
-            );
+            // One hit per comedian+date: two new shows on the same night are one alert,
+            // and they share a single `notified` key anyway
+            const seen = new Set();
+            const hits = added.filter(a => {
+                const key = `${endpoint}|${a.name}|${a.date}`;
+                if (!favSet.has(a.name) || this.notified.has(key) || seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
             if (!hits.length) continue;
 
             const first = hits[0];
@@ -171,8 +210,7 @@ class PushService {
         dead.forEach(e => this.subscriptions.delete(e));
 
         // Prune notified keys for past dates so the set doesn't grow forever
-        const today = new Date();
-        const todayYMD = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const todayYMD = nyToday();
         for (const key of this.notified) {
             const date = key.split('|').pop();
             if (date && date < todayYMD) this.notified.delete(key);
@@ -188,5 +226,7 @@ class PushService {
         return { enabled: this.enabled, subscriptions: this.subscriptions.size };
     }
 }
+
+PushService.nyToday = nyToday;
 
 module.exports = PushService;

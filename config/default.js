@@ -75,6 +75,9 @@ module.exports = {
         daysAhead: parseInteger('SCRAPE_DAYS_AHEAD', 30, { min: 1, max: 365 }),
         delayMs: parseInteger('SCRAPE_DELAY_MS', 100, { min: 50 }), // Delay between requests
         maxDaysAhead: 365, // Look ahead 1 year
+        // A user request only triggers a refresh when data is older than this (the cron
+        // scheduler is the primary refresher; this is just a safety net if it stalls)
+        staleRefreshSeconds: parseInteger('STALE_REFRESH_SECONDS', 1800, { min: 60 }),
         enrichReservationAlmost: parseBoolean('SCRAPE_ENRICH_RES_ALMOST', false) // Optional extra request per show
     },
 

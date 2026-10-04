@@ -5,6 +5,7 @@ jest.mock('fs', () => ({
     promises: {
         readFile: jest.fn().mockRejectedValue({ code: 'ENOENT' }), // Default: file not found
         writeFile: jest.fn().mockResolvedValue(),
+        rename: jest.fn().mockResolvedValue(),
         mkdir: jest.fn().mockResolvedValue()
     }
 }));
@@ -67,5 +68,99 @@ describe('LineupService', () => {
         expect(fs.promises.writeFile).toHaveBeenCalled();
         // Check if the first argument to writeFile contains the correct path part
         expect(fs.promises.writeFile.mock.calls[0][0]).toContain('lineup-cache.json');
+    });
+
+    test('writes state files atomically via temp file + rename', async () => {
+        const fs = require('fs');
+        await service.refreshLineup();
+
+        const [tmpPath] = fs.promises.writeFile.mock.calls[0];
+        expect(tmpPath).toMatch(/lineup-cache\.json\.\d+\.tmp$/);
+        expect(fs.promises.rename).toHaveBeenCalledWith(tmpPath, expect.stringMatching(/lineup-cache\.json$/));
+        expect(fs.promises.rename).toHaveBeenCalledWith(
+            expect.stringMatching(/lineup\.json\.\d+\.tmp$/),
+            expect.stringMatching(/public[\\/]lineup\.json$/)
+        );
+    });
+
+    test('keeps previous shows for dates the scraper reported as failed', async () => {
+        service.state.data = {
+            shows: [
+                { date: '2099-01-01', time: '8:00 pm', location: 'A', comedians: [{ name: 'Old A' }] },
+                { date: '2099-01-02', time: '8:00 pm', location: 'A', comedians: [{ name: 'Kept B' }] }
+            ]
+        };
+        mockScraperInstance.scrapeAllUpcomingShows.mockResolvedValue({
+            shows: [{ date: '2099-01-01', time: '9:00 pm', location: 'A', comedians: [{ name: 'New A' }] }],
+            failedDates: ['2099-01-02'],
+            venues: {}
+        });
+
+        const result = await service.refreshLineup();
+
+        expect(result.shows.map(s => s.comedians[0].name)).toEqual(['New A', 'Kept B']);
+        expect(result.totalShows).toBe(2);
+        expect(service.state.data.shows).toHaveLength(2);
+    });
+
+    test('notifies push with the previous snapshot, including carried-over dates', async () => {
+        const pushService = { notifyLineupChanges: jest.fn().mockResolvedValue() };
+        service = new LineupService({}, pushService);
+        const previous = [{ date: '2099-01-02', time: '8:00 pm', location: 'A', comedians: [{ name: 'B' }] }];
+        service.state.data = { shows: previous };
+        mockScraperInstance.scrapeAllUpcomingShows.mockResolvedValue({
+            shows: [{ date: '2099-01-01', time: '8:00 pm', location: 'A', comedians: [] }],
+            failedDates: ['2099-01-02']
+        });
+
+        await service.refreshLineup();
+
+        const [prev, next] = pushService.notifyLineupChanges.mock.calls[0];
+        expect(prev).toBe(previous);
+        // The failed date's show is still present, so its comedians are not "newly added" later
+        expect(next.some(s => s.date === '2099-01-02')).toBe(true);
+    });
+
+    test('getLineup does not start an extra scrape just because the cache TTL passed', async () => {
+        await service.stateLoaded;
+        service.state.data = { shows: [{ date: '2099-01-01', time: '8:00 pm', comedians: [{ name: 'A' }] }] };
+        service.state.lastUpdated = new Date(Date.now() - 10 * 60 * 1000).toISOString(); // 10 min > 300s TTL
+
+        await service.getLineup();
+        expect(mockScraperInstance.scrapeAllUpcomingShows).not.toHaveBeenCalled();
+
+        // Far beyond any cron cadence: the safety-net refresh fires
+        service.state.lastUpdated = new Date(Date.now() - 31 * 60 * 1000).toISOString();
+        await service.getLineup();
+        expect(mockScraperInstance.scrapeAllUpcomingShows).toHaveBeenCalledTimes(1);
+    });
+
+    test('getLineup does not re-scrape on every request while scrapes keep failing', async () => {
+        await service.stateLoaded;
+        mockScraperInstance.scrapeAllUpcomingShows.mockResolvedValue(null);
+
+        await expect(service.getLineup()).resolves.toBeNull();
+        await expect(service.getLineup()).resolves.toBeNull();
+        await expect(service.getLineup()).resolves.toBeNull();
+
+        expect(mockScraperInstance.scrapeAllUpcomingShows).toHaveBeenCalledTimes(1);
+    });
+
+    test('loading the disk snapshot tolerates missing pricingData and never clobbers fresher state', async () => {
+        const fs = require('fs');
+        fs.promises.readFile.mockResolvedValueOnce(JSON.stringify({
+            data: { shows: [{ id: 'disk' }] },
+            lastUpdated: '2020-01-01T00:00:00.000Z'
+        }));
+        const loaded = new LineupService({});
+        await loaded.stateLoaded;
+        expect(loaded.state.data.shows[0].id).toBe('disk');
+        expect(loaded.getStats().pricingStats.totalTrackedPrices).toBe(0);
+
+        fs.promises.readFile.mockResolvedValueOnce(JSON.stringify({ data: { shows: [{ id: 'disk' }] } }));
+        const fresh = new LineupService({});
+        fresh.state.data = { shows: [{ id: 'memory' }] };
+        await fresh.stateLoaded;
+        expect(fresh.state.data.shows[0].id).toBe('memory');
     });
 });

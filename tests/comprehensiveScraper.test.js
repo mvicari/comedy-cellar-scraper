@@ -161,6 +161,24 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
             expect(result[0].location).toBe('VU');
         });
 
+        test('fuzzy matching never merges two HTML shows into one API show (FBPC Bar + Lounge)', async () => {
+            const apiShows = [
+                { venue: 'fatblackpussycat', roomId: 'bar', time: '9:00 pm', comedians: [] },
+                { venue: 'fatblackpussycat', roomId: 'lounge', time: '9:00 pm', comedians: [] }
+            ];
+            // Lounge listed first, no timestamps: previously it fuzzy-matched the Bar show and
+            // the Bar HTML show then matched it again, leaving the Lounge API show empty
+            scraper.scrapeVenueDate = jest.fn().mockResolvedValue([
+                { venue: 'fatblackpussycat', roomId: 'lounge', time: '9:00 pm', comedians: [{ name: 'Lounge Act' }] },
+                { venue: 'fatblackpussycat', time: '9:00 pm', comedians: [{ name: 'Bar Act' }] }
+            ]);
+
+            const result = await scraper.attachHtmlDetails(apiShows, '2026-08-03');
+            expect(result).toHaveLength(2);
+            expect(result[0].comedians).toEqual([{ name: 'Bar Act' }]);
+            expect(result[1].comedians).toEqual([{ name: 'Lounge Act' }]);
+        });
+
         test('returns API data unchanged when HTML is empty or scraping rejects', async () => {
             const apiShows = [{ id: 1 }];
             scraper.scrapeVenueDate = jest.fn().mockResolvedValue([]);
@@ -202,12 +220,57 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
             expect(markAlmostSoldOutFromReservation).toHaveBeenCalledWith(result);
         });
 
+        test('throws on request failures and non-JSON bodies when asked to', async () => {
+            axios.post.mockResolvedValue({ data: '<html>Just a moment...</html>' });
+            await expect(scraper.scrapeVenueDate('newyork', '2026-08-03', { throwOnError: true }))
+                .rejects.toThrow('non-JSON');
+
+            axios.post.mockResolvedValue({ data: {} });
+            await expect(scraper.scrapeVenueDate('newyork', '2026-08-03', { throwOnError: true }))
+                .resolves.toEqual([]);
+
+            axios.post.mockRejectedValue(new Error('timeout'));
+            await expect(scraper.scrapeVenueDate('newyork', '2026-08-03', { throwOnError: true }))
+                .rejects.toThrow('timeout');
+        });
+
         test('returns an empty list for missing HTML and request failures', async () => {
             axios.post.mockResolvedValue({ data: {} });
             await expect(scraper.scrapeVenueDate('newyork', '2026-08-03')).resolves.toEqual([]);
 
             axios.post.mockRejectedValue(new Error('timeout'));
             await expect(scraper.scrapeVenueDate('newyork', '2026-08-03')).resolves.toEqual([]);
+        });
+    });
+
+    describe('isUpcomingShow', () => {
+        const { isUpcomingShow } = ComprehensiveComedyCellarScraper;
+        const today = '2026-08-03';
+        const yesterday = '2026-08-02';
+
+        test('keeps future dates and drops earlier shows today', () => {
+            expect(isUpcomingShow({ date: '2026-08-04', time: '7:00 pm' }, today, '23:00:00')).toBe(true);
+            expect(isUpcomingShow({ date: today, time: '7:00 pm' }, today, '18:00:00')).toBe(true);
+            expect(isUpcomingShow({ date: today, time: '7:00 pm' }, today, '20:00:00')).toBe(false);
+        });
+
+        test("keeps today's late show all day: it starts after midnight tonight", () => {
+            const late = { date: today, time: '12:30 am' };
+            expect(isUpcomingShow(late, today, '10:00:00')).toBe(true);
+            // Previously dropped between 00:30 and 06:00 even though it is ~24h away
+            expect(isUpcomingShow(late, today, '00:45:00')).toBe(true);
+        });
+
+        test("keeps yesterday's late show only until it starts", () => {
+            const late = { date: yesterday, time: '12:30 am' };
+            expect(isUpcomingShow(late, today, '00:15:00')).toBe(true);
+            expect(isUpcomingShow(late, today, '00:45:00')).toBe(false);
+            expect(isUpcomingShow({ date: yesterday, time: '9:00 pm' }, today, '00:15:00')).toBe(false);
+        });
+
+        test('rejects shows without a date or a parseable time today', () => {
+            expect(isUpcomingShow({ time: '8:00 pm' }, today, '00:00:00')).toBe(false);
+            expect(isUpcomingShow({ date: today, time: 'TBA' }, today, '00:00:00')).toBe(false);
         });
     });
 
@@ -254,6 +317,55 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
                 dataSource: 'web_scraping',
                 location: 'Comedy Cellar'
             });
+        });
+
+        test('generates consecutive NY dates across the spring-forward night', async () => {
+            jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+            // Sat 2026-03-07 23:30 EST; DST starts Sun 2026-03-08. now+24h is 00:30 EDT on the 9th.
+            jest.setSystemTime(new Date('2026-03-08T04:30:00Z'));
+            const immediateTimeout = jest.spyOn(global, 'setTimeout').mockImplementation(callback => {
+                callback();
+                return 0;
+            });
+            const requested = [];
+            scraper.fetchShowsFromApi = jest.fn(async date => {
+                requested.push(date);
+                return [{ date, time: '8:00 pm', location: 'Comedy Cellar', cityCode: 'macdougal' }];
+            });
+
+            try {
+                const result = await scraper.scrapeAllUpcomingShows(2);
+                expect(requested.sort()).toEqual(['2026-03-07', '2026-03-08', '2026-03-09']);
+                expect(result.dateRange).toMatchObject({ start: '2026-03-07', end: '2026-03-09' });
+            } finally {
+                immediateTimeout.mockRestore();
+                jest.useRealTimers();
+            }
+        });
+
+        test('reports dates where every source failed so callers can keep old data', async () => {
+            const immediateTimeout = jest.spyOn(global, 'setTimeout').mockImplementation(callback => {
+                callback();
+                return 0;
+            });
+            let firstDate;
+            scraper.fetchShowsFromApi = jest.fn(async date => {
+                if (!firstDate) firstDate = date;
+                return null;
+            });
+            scraper.scrapeVenueDate = jest.fn(async (_venue, date, options) => {
+                if (date === firstDate) {
+                    expect(options).toEqual({ throwOnError: true });
+                    throw new Error('ECONNRESET');
+                }
+                return [{ date, time: '8:00 pm', location: 'Comedy Cellar', cityCode: 'macdougal' }];
+            });
+
+            const result = await scraper.scrapeAllUpcomingShows(1);
+            immediateTimeout.mockRestore();
+
+            expect(result.failedDates).toEqual([firstDate]);
+            expect(result.shows.every(show => show.date !== firstDate)).toBe(true);
         });
 
         test('returns null when orchestration fails outside an individual date request', async () => {

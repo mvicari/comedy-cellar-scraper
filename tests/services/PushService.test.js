@@ -1,3 +1,4 @@
+const webpush = require('web-push');
 const PushService = require('../../services/PushService');
 
 describe('PushService', () => {
@@ -73,6 +74,57 @@ describe('PushService', () => {
         test('no-ops when disabled or baseline is empty', async () => {
             await expect(service.notifyLineupChanges([], [show(future, '8:00 pm', 'macdougal', ['A'])]))
                 .resolves.toBeUndefined();
+        });
+    });
+
+    describe('timezone and duplicate handling', () => {
+        const originalTZ = process.env.TZ;
+        afterEach(() => {
+            jest.useRealTimers();
+            jest.restoreAllMocks();
+            if (originalTZ === undefined) delete process.env.TZ;
+            else process.env.TZ = originalTZ;
+        });
+
+        test("uses the New York date, so tonight's shows still notify after 8pm ET on a UTC server", () => {
+            process.env.TZ = 'UTC';
+            jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+            jest.setSystemTime(new Date('2026-08-04T01:30:00Z')); // 2026-08-03 21:30 ET
+            expect(PushService.nyToday()).toBe('2026-08-03');
+
+            const next = [show('2026-08-03', '11:00 pm', 'macdougal', ['Dave Attell'])];
+            expect(service.computeNewlyListed([], next)).toHaveLength(1);
+        });
+
+        test('same-time shows sharing a key (FBPC Bar + Lounge) are not re-announced', () => {
+            const shows = [
+                show(future, '9:00 pm', 'fatblackpussycat', ['Bar Act']),
+                show(future, '9:00 pm', 'fatblackpussycat', ['Lounge Act'])
+            ];
+            expect(service.computeNewlyListed(shows, shows)).toHaveLength(0);
+        });
+
+        test('sends one alert per comedian+date and serializes overlapping passes', async () => {
+            service.enabled = true;
+            service.saveToFile = jest.fn().mockResolvedValue();
+            service.subscriptions.set('ep1', { subscription: { endpoint: 'ep1' }, favorites: ['dave attell'] });
+            const send = jest.spyOn(webpush, 'sendNotification').mockResolvedValue({});
+
+            const prev = [show(future, '1:00 pm', 'macdougal', ['Someone'])];
+            const next = [
+                show(future, '7:00 pm', 'macdougal', ['Dave Attell']),
+                show(future, '9:30 pm', 'villageunderground', ['Dave Attell'])
+            ];
+
+            // Two refreshes finishing back-to-back must not both alert before `notified` is updated
+            await Promise.all([
+                service.notifyLineupChanges(prev, next),
+                service.notifyLineupChanges(prev, next)
+            ]);
+
+            expect(send).toHaveBeenCalledTimes(1);
+            const payload = JSON.parse(send.mock.calls[0][1]);
+            expect(payload.title).toBe('Dave Attell was added to a lineup');
         });
     });
 

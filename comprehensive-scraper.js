@@ -27,6 +27,47 @@ try {
     };
 }
 
+/**
+ * Add calendar days to a YYYY-MM-DD string. Pure date arithmetic (no clock, no
+ * timezone), so it cannot skip or repeat a day across a DST transition.
+ * @param {string} ymd
+ * @param {number} days
+ * @returns {string}
+ */
+function addDaysToYMD(ymd, days) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/**
+ * Whether a show has not started yet, given the current New York date/time.
+ * Cellar convention: an after-midnight show (before 06:00) is the late show of the
+ * date it is listed under, i.e. it starts in the early hours of the NEXT calendar day.
+ * @param {Object} show - Show with `date` (YYYY-MM-DD) and 12h `time`
+ * @param {string} currentDateNY - YYYY-MM-DD
+ * @param {string} currentTimeNY - HH:mm:ss (24h)
+ * @returns {boolean}
+ */
+function isUpcomingShow(show, currentDateNY, currentTimeNY) {
+    if (!show || !show.date) return false;
+    if (show.date > currentDateNY) return true;
+
+    const showTime = convertTo24Hour(show.time);
+    if (!showTime) return false;
+    const isLateShow = showTime < '06:00:00';
+
+    if (show.date === currentDateNY) {
+        // Today's late show starts after midnight tonight, so it is always still ahead.
+        return isLateShow || showTime > currentTimeNY;
+    }
+
+    // Yesterday's late show is happening in the early hours of today.
+    if (isLateShow && currentTimeNY < '06:00:00' && show.date === addDaysToYMD(currentDateNY, -1)) {
+        return showTime > currentTimeNY;
+    }
+    return false;
+}
+
 class ComprehensiveComedyCellarScraper {
     constructor() {
         this.baseUrl = 'https://www.comedycellar.com';
@@ -72,16 +113,18 @@ class ComprehensiveComedyCellarScraper {
                 second: '2-digit',
                 hour12: false
             });
-            const today = new Date();
+            const todayNY = dateFormatter.format(new Date());
 
-            // Generate date range starting from today, include an extra day for late shows
+            // Generate date range starting from today (NY), include an extra day for late shows.
+            // Step calendar dates rather than adding 24h to "now": near midnight before the
+            // spring-forward transition, now+24h lands two NY calendar days later and skips one.
             const dates = [];
             for (let i = 0; i < daysAhead + 1; i++) {
-                const date = new Date(today);
-                // increment using UTC to ensure consistent 24h steps
-                date.setUTCDate(date.getUTCDate() + i);
-                dates.push(dateFormatter.format(date));
+                dates.push(addDaysToYMD(todayNY, i));
             }
+            // Dates where every source failed (as opposed to legitimately having no shows),
+            // so callers can keep their previous data for them instead of wiping it.
+            const failedDates = new Set();
 
             // Adaptive Scraping Logic
             // Stop if we haven't found shows for this many days past the last known show date
@@ -123,7 +166,7 @@ class ComprehensiveComedyCellarScraper {
                         let shows = await this.fetchShowsFromApi(date);
                         if (!shows || shows.length === 0) {
                             logger.debug(`API returned no shows for ${date}, falling back to HTML scraping.`);
-                            shows = await this.scrapeVenueDate('newyork', date);
+                            shows = await this.scrapeVenueDate('newyork', date, { throwOnError: true });
                         }
                         if (shows && shows.length > 0) {
                             logger.debug(`${date}: ${shows.length} shows collected.`);
@@ -140,6 +183,7 @@ class ComprehensiveComedyCellarScraper {
                         }
                     } catch (error) {
                         logger.warn(`Error collecting shows for ${date}: ${error.message}`);
+                        failedDates.add(date);
                         consecutiveErrors++;
 
                         // Exponential backoff on error
@@ -175,42 +219,7 @@ class ComprehensiveComedyCellarScraper {
 
             logger.debug(`Current NY date: ${currentDateNY}, time: ${currentTimeNY}`);
 
-            const futureShows = uniqueShows.filter((show) => {
-                const showTime = convertTo24Hour(show.time);
-
-                // If show date is in the future, always include it
-                if (show.date > currentDateNY) {
-                    logger.debug(`Future show kept: ${show.date} ${show.time}`);
-                    return true;
-                }
-
-                if (show.date === currentDateNY) {
-                    if (showTime) {
-                        const isLateShow = showTime < '06:00:00';
-                        if (isLateShow) {
-                            if (currentTimeNY < '06:00:00') {
-                                if (showTime > currentTimeNY) {
-                                    logger.debug(`Keeping future late show (early morning): ${show.time} (${showTime})`);
-                                    return true;
-                                }
-                                logger.debug(`Filtering out past late show (early morning): ${show.time} (${showTime})`);
-                                return false;
-                            }
-                            logger.debug(`Keeping late show for tonight: ${show.time} (${showTime})`);
-                            return true;
-                        }
-                        if (showTime > currentTimeNY) {
-                            logger.debug(`Keeping future show today: ${show.time} (${showTime})`);
-                            return true;
-                        }
-                        logger.debug(`Filtering out past show: ${show.time} (${showTime})`);
-                        return false;
-                    }
-                }
-
-                logger.debug(`Filtered out show: ${show.date} ${show.time}`);
-                return false;
-            });
+            const futureShows = uniqueShows.filter((show) => isUpcomingShow(show, currentDateNY, currentTimeNY));
 
             futureShows.sort((a, b) => {
                 if (a.date !== b.date) return a.date.localeCompare(b.date);
@@ -233,6 +242,7 @@ class ComprehensiveComedyCellarScraper {
                 source: 'comprehensive_scraper',
                 totalShows: showsWithSource.length,
                 venues: VENUE_NAMES,
+                failedDates: Array.from(failedDates).sort(),
                 dateRange: {
                     start: dates[0],
                     end: dates[dates.length - 1],
@@ -281,6 +291,10 @@ class ComprehensiveComedyCellarScraper {
             }
 
             const usedHtml = new Set();
+            // API shows already claimed by an HTML show. The fuzzy venue+time fallback must
+            // skip these, otherwise two same-time shows at one venue (FBPC Bar + Lounge) both
+            // merge into the first API show and the second gets no lineup.
+            const matchedApi = new Set();
             for (const htmlShow of htmlShows) {
                 const timestampKey = htmlShow.timestamp ? String(htmlShow.timestamp) : null;
                 let match = timestampKey ? apiByTimestamp.get(timestampKey) : null;
@@ -294,13 +308,16 @@ class ComprehensiveComedyCellarScraper {
 
                     for (const apiShow of apiShows) {
                         // Skip if already matched
-                        if (apiByTimestamp.get(String(apiShow.timestamp)) === apiShow &&
-                            usedHtml.has(htmlShow)) {
+                        if (matchedApi.has(apiShow)) {
                             continue;
                         }
 
                         // Check venue match (simple check on cityCode/venue code)
                         if (apiShow.venue !== htmlShow.venue) {
+                            continue;
+                        }
+                        // Same venue but a different room (FBPC 'bar' vs 'lounge')
+                        if (apiShow.roomId && htmlShow.roomId && String(apiShow.roomId) !== String(htmlShow.roomId)) {
                             continue;
                         }
 
@@ -384,6 +401,7 @@ class ComprehensiveComedyCellarScraper {
                     }
                     if (!match.timestamp && htmlShow.timestamp) match.timestamp = htmlShow.timestamp;
                     usedHtml.add(htmlShow);
+                    matchedApi.add(match);
                 }
             }
 
@@ -405,7 +423,7 @@ class ComprehensiveComedyCellarScraper {
     /**
      * Scrape shows for a specific venue and date via HTML fallback
      */
-    async scrapeVenueDate(venueCode, date) {
+    async scrapeVenueDate(venueCode, date, options = {}) {
         try {
             const response = await axios.post(
                 this.apiUrl,
@@ -432,13 +450,21 @@ class ComprehensiveComedyCellarScraper {
                 }
                 return shows;
             }
+            // A non-JSON body (e.g. an HTML error/challenge page) is a failure, not an empty day
+            if (options.throwOnError && (!response.data || typeof response.data !== 'object')) {
+                throw new Error('Unexpected non-JSON lineup response');
+            }
             return [];
         } catch (error) {
             logger.warn(`Error scraping venue ${venueCode} on ${date}: ${error.message}`);
+            if (options.throwOnError) throw error;
             return [];
         }
     }
 }
+
+ComprehensiveComedyCellarScraper.isUpcomingShow = isUpcomingShow;
+ComprehensiveComedyCellarScraper.addDaysToYMD = addDaysToYMD;
 
 if (require.main === module) {
     const daysAheadArg = parseInt(process.argv[2], 10);

@@ -5,8 +5,22 @@ const config = require('../config/default');
 const fs = require('fs').promises;
 const path = require('path');
 const { VENUE_NAMES } = require('../constants/venues');
+const { compareShowTimes } = require('../scraper/time');
 
 const CACHE_FILE = path.join(process.cwd(), 'data', 'lineup-cache.json');
+
+/**
+ * Write via temp file + rename so a crash or full disk mid-write can never leave a
+ * truncated JSON file behind (which would make the next boot start with no data).
+ * @param {string} filePath
+ * @param {string} contents
+ * @returns {Promise<void>}
+ */
+async function writeFileAtomic(filePath, contents) {
+    const tmpPath = `${filePath}.${process.pid}.tmp`;
+    await fs.writeFile(tmpPath, contents);
+    await fs.rename(tmpPath, filePath);
+}
 
 /**
  * Lineup Service
@@ -39,7 +53,11 @@ class LineupService {
         };
 
         this.refreshPromise = null;
-        this.loadStateFromFile().catch(err => logger.warn('Failed to load initial state:', err.message));
+        // When the last refresh *attempt* started (success or not). On-demand refreshes are
+        // throttled on this, so a scrape that keeps failing can't be re-triggered per request.
+        this.lastRefreshAttemptAt = null;
+        this.stateLoaded = this.loadStateFromFile()
+            .catch(err => logger.warn('Failed to load initial state:', err.message));
 
         this.ENABLE_API_ENRICH = process.env.API_ENRICH !== 'false';
     }
@@ -54,12 +72,23 @@ class LineupService {
             const data = await fs.readFile(CACHE_FILE, 'utf8');
             const parsed = JSON.parse(data);
 
-            // Rehydrate Map
-            if (parsed.pricingData && parsed.pricingData.sources) {
-                parsed.pricingData.sources = new Map(parsed.pricingData.sources);
+            // A refresh may have completed while the file was being read; never let the
+            // older on-disk snapshot clobber fresher in-memory data.
+            if (this.state.data) {
+                logger.debug('Skipping disk state: in-memory data is already populated');
+                return;
             }
 
-            this.state = parsed;
+            // Rehydrate Map (tolerate older/partial files without pricingData)
+            const pricingData = parsed.pricingData || {};
+            this.state = {
+                ...parsed,
+                pricingData: {
+                    lastUpdated: pricingData.lastUpdated || null,
+                    sources: new Map(pricingData.sources || []),
+                    inconsistencies: pricingData.inconsistencies || []
+                }
+            };
             logger.info('Loaded lineup state from file');
         } catch (error) {
             if (error.code !== 'ENOENT') {
@@ -86,7 +115,8 @@ class LineupService {
 
             // Ensure directory exists
             await fs.mkdir(path.dirname(CACHE_FILE), { recursive: true });
-            await fs.writeFile(CACHE_FILE, JSON.stringify(stateToSave, null, 2));
+            // Compact JSON: this file is internal and rewritten on every refresh
+            await writeFileAtomic(CACHE_FILE, JSON.stringify(stateToSave));
 
             // Also save a simplified version to public/lineup.json for frontend fallback/static hosting
             try {
@@ -96,7 +126,7 @@ class LineupService {
                     lastUpdated: this.state.lastUpdated,
                     totalShows: this.state.data?.shows?.length || 0
                 };
-                await fs.writeFile(publicPath, JSON.stringify(publicData, null, 2));
+                await writeFileAtomic(publicPath, JSON.stringify(publicData, null, 2));
                 logger.debug('Updated public fallback lineup.json');
             } catch (publicError) {
                 logger.warn('Failed to update public fallback lineup.json:', publicError.message);
@@ -121,16 +151,30 @@ class LineupService {
     async getLineup(filters = {}) {
         const { date, location } = filters;
         const cacheTimeSeconds = config.cache?.timeSeconds || 300;
+        // The scheduler owns routine refreshes. A request only triggers one as a safety net
+        // when data is much older than any cron cadence would allow; using the 5-minute
+        // cache TTL here made every request after 5 minutes kick off an extra full scrape.
+        const staleRefreshSeconds = Math.max(cacheTimeSeconds, config.scraping?.staleRefreshSeconds || 1800);
+
+        // Make sure the persisted snapshot has been loaded before deciding there is no data
+        await this.stateLoaded;
 
         // Check if we need to refresh
-        const now = new Date();
+        const now = Date.now();
         const cacheAge = this.state.lastUpdated
             ? (now - new Date(this.state.lastUpdated)) / 1000
             : Infinity;
+        const attemptAge = this.lastRefreshAttemptAt
+            ? (now - this.lastRefreshAttemptAt) / 1000
+            : Infinity;
 
         if (!this.state.data) {
-            await this.refreshLineup();
-        } else if (cacheAge > cacheTimeSeconds) {
+            // Join an in-flight refresh, but don't start a new full scrape per request while
+            // the site is failing (every request used to start one).
+            if (this.refreshPromise || attemptAge > cacheTimeSeconds) {
+                await this.refreshLineup();
+            }
+        } else if (cacheAge > staleRefreshSeconds && attemptAge > staleRefreshSeconds) {
             // Background refresh if stale but we have existing data
             this.refreshLineup().catch(err => logger.error('Background refresh failed:', err.message));
         }
@@ -188,18 +232,23 @@ class LineupService {
             return this.refreshPromise;
         }
 
+        this.lastRefreshAttemptAt = Date.now();
         this.refreshPromise = (async () => {
             logger.info('Refreshing lineup data...');
             try {
+                // Push diffing needs the persisted baseline, not an empty pre-load state
+                await this.stateLoaded;
+
                 // Clear stale pricing data
                 this.clearStalePricingData();
 
                 // Scrape web data (which internally prioritizes API data if ENABLE_API_ENRICH is true or default scraper behavior)
                 const webData = await this.scrapeLineupData();
 
-                // Use the comprehensive data directly, as it already prioritizes API and enriches with HTML details
-                // This avoids redundant API calls and ensures consistency with the scraper's logic
-                const finalData = webData;
+                // Use the comprehensive data directly, as it already prioritizes API and enriches with HTML details.
+                // Dates the scraper could not fetch at all keep their previous shows rather than
+                // being wiped (and then re-announced to push subscribers once they come back).
+                const finalData = this.preserveShowsForFailedDates(webData, this.state.data?.shows || []);
 
                 // Track pricing data from the comprehensive result
                 if (finalData && finalData.shows) {
@@ -234,6 +283,30 @@ class LineupService {
         })();
 
         return this.refreshPromise;
+    }
+
+    /**
+     * Carry previous shows over for dates the scraper reported as failed (network error,
+     * non-JSON response), so a transient failure doesn't delete a day's lineup.
+     * @param {Object|null} newData - Scraper result (may include `failedDates`)
+     * @param {Array} previousShows - Shows currently held in state
+     * @returns {Object|null} newData, with carried-over shows merged in when needed
+     */
+    preserveShowsForFailedDates(newData, previousShows) {
+        const failed = new Set(newData?.failedDates || []);
+        if (!newData || !failed.size || !previousShows || !previousShows.length) return newData;
+
+        const carried = previousShows.filter(show => failed.has(show.date));
+        if (!carried.length) return newData;
+
+        logger.warn(`Keeping ${carried.length} previous shows for ${failed.size} date(s) that failed to scrape`);
+        const shows = newData.shows.filter(show => !failed.has(show.date)).concat(carried);
+        shows.sort((a, b) => {
+            if (a.date !== b.date) return String(a.date).localeCompare(String(b.date));
+            if (a.time !== b.time) return compareShowTimes(a.time, b.time);
+            return String(a.location || '').localeCompare(String(b.location || ''));
+        });
+        return { ...newData, shows, totalShows: shows.length };
     }
 
     /**
