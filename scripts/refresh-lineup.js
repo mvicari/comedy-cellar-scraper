@@ -12,10 +12,14 @@ async function run() {
     try {
         // Initialize service (no need for cache service in standalone run as it writes to disk)
         const lineupService = new LineupService();
-        await lineupService.refreshLineup();
+        const result = await lineupService.refreshLineup();
 
         const duration = Date.now() - startTime;
-        logger.info(`✅ Lineup refresh completed successfully in ${duration}ms`);
+        if (result) {
+            logger.info(`✅ Lineup refresh completed successfully in ${duration}ms`);
+        } else {
+            logger.info(`Lineup refresh produced no update (${duration}ms)`);
+        }
         process.exit(0);
     } catch (error) {
         logger.error(`❌ Lineup refresh failed: ${error.message}`);

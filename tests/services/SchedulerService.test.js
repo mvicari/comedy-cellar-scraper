@@ -21,13 +21,10 @@ jest.mock('node-cron', () => ({
     })
 }));
 
+const mockLogger = { info: jest.fn(), error: jest.fn(), debug: jest.fn(), warn: jest.fn() };
+
 jest.mock('../../utils/logger', () => ({
-    child: () => ({
-        info: jest.fn(),
-        error: jest.fn(),
-        debug: jest.fn(),
-        warn: jest.fn()
-    })
+    child: () => mockLogger
 }));
 
 jest.mock('../../config', () => ({
@@ -120,6 +117,22 @@ describe('SchedulerService tiered scheduling', () => {
         await scheduler.triggerManualRefresh();
 
         expect(lineupService.refreshLineup).toHaveBeenCalledWith({});
+    });
+
+    test('a refresh that LineupService skipped is not logged as a success', async () => {
+        lineupService.refreshLineup.mockResolvedValue(null);
+
+        await scheduler._runRefresh();
+
+        const logged = mockLogger.info.mock.calls.map(([message]) => message).join('\n');
+        expect(logged).not.toMatch(/completed successfully/);
+        expect(logged).toMatch(/no update/i);
+    });
+
+    test('a refresh that produced data is logged as a success', async () => {
+        await scheduler._runRefresh();
+
+        expect(mockLogger.info).toHaveBeenCalledWith(expect.stringMatching(/completed successfully/));
     });
 
     test('a failing tier is caught rather than crashing the cron handler', async () => {
