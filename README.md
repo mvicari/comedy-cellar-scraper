@@ -39,7 +39,7 @@ This viewer puts all that information at your fingertips in a clean, fast interf
 ### 🎯 Core Features
 - **Smart Search** - Type any comedian name, venue, or show title. Autocomplete suggestions grouped by type
 - **Calendar Picker** - Visual date selection with month navigation (only shows months with scheduled performances)
-- **Live Updates** - Real-time data from Comedy Cellar's API, updated every 6 hours
+- **Live Updates** - Real-time data from Comedy Cellar's API, refreshed on a tiered schedule (every few minutes for the next few days)
 - **Celebrity Pseudonyms** - Automatically highlights likely celebrity drop-ins with golden borders
   - Hover/tap for details on who's probably performing (e.g., "Doug Bell" → Jim Norton)
 - **Multi-Venue Support** - Filter by Comedy Cellar, Village Underground, Fat Black Pussycat, or view all
@@ -65,7 +65,6 @@ This viewer puts all that information at your fingertips in a clean, fast interf
 - **Intelligent caching** with warm-up, expiration, and disk persistence
 - **Request deduplication** - Prevents concurrent scraping redundancy
 - **Rate limiting** to protect the API
-- **WebSocket support** for future real-time updates
 - **Comprehensive error handling** and graceful degradation
 
 ---
@@ -88,7 +87,7 @@ This viewer puts all that information at your fingertips in a clean, fast interf
 ┌─────────────────┐
 │   Frontend      │  Vanilla JS + HTML + CSS
 │   (public/)     │  • script.js - Core app logic
-│                 │  • style.css - Responsive styles
+│                 │  • styles/markdown.css       
 │                 │  • AutoComplete.js - Search suggestions
 └────────┬────────┘
          │
@@ -97,7 +96,6 @@ This viewer puts all that information at your fingertips in a clean, fast interf
 │   Backend       │  Express + Node.js
 │   (server.js)   │  • API routes (/api/lineup, /api/locations)
 │                 │  • Static file serving
-│                 │  • WebSocket server
 └────────┬────────┘
          │
          ▼
@@ -156,7 +154,7 @@ This viewer puts all that information at your fingertips in a clean, fast interf
 ```
 ├── public/
 │   ├── index.html              # Main page structure
-│   ├── style.css               # All styles (responsive, mobile-first)
+│   ├── styles/markdown.css     # The only stylesheet (Markdown-document theme)
 │   ├── script.js               # Core app logic (filters, rendering, calendar)
 │   ├── AutoComplete.js         # Search autocomplete dropdown
 │   ├── celebrity-pseudonyms.json  # Celebrity alias database
@@ -265,8 +263,6 @@ LOG_LEVEL=info
 # Analytics (optional)
 ANALYTICS_ENABLED=false
 
-# WebSocket
-WEBSOCKET_PORT=8080
 ```
 
 The browser dashboard at `/admin` exchanges `ADMIN_API_KEY` for a rolling 20-minute server-side session.
@@ -296,7 +292,7 @@ The app can run entirely static on GitHub Pages using pre-generated JSON:
 
 3. **Enable GitHub Pages** pointing to the `public/` directory
 
-4. **(Optional)** Set up GitHub Actions to regenerate `lineup.json` every 6 hours:
+4. **(Optional)** Set up GitHub Actions to regenerate `lineup.json` every 2 hours:
    - See `.github/workflows/` for example workflow
    - Scrapes fresh data and commits to repo automatically
 

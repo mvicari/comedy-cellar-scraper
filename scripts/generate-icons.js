@@ -17,8 +17,8 @@ const { execFileSync } = require('child_process');
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const SVG_PATH = path.join(PUBLIC_DIR, 'favicon.svg');
 
-// Matches the dark disc in favicon.svg so maskable padding blends seamlessly.
-const BRAND_BG = '#282a36';
+// Matches the outer field of favicon.svg so maskable padding blends seamlessly.
+const BRAND_BG = '#fbfaf6';
 
 const CHROME_CANDIDATES = [
     process.env.CHROME_PATH,

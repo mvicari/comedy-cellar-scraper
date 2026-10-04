@@ -167,7 +167,7 @@ logger.info('Message', { context: value });
 ### Key Files
 - `script.js` - Main logic: fetch, filter, render shows (1,477 lines)
 - `AutoComplete.js` - Fuse.js fuzzy search suggestions (573 lines)
-- `style.css` - Responsive styles (2,495 lines)
+- `styles/markdown.css` - The only stylesheet (self-contained Markdown-document theme)
 - `sw.js` - Service Worker (network-first for API, cache-first for static) (404 lines)
 
 ### Patterns
@@ -247,7 +247,6 @@ logger.info('Message', { context: value });
 - [x] Admin endpoints require API key
 - [x] SQL injection prevented (Drizzle parameterization)
 - [x] Input validation via Joi schemas
-- [ ] WebSocket rate limiting (not implemented)
 - [ ] ADMIN_API_KEY should be in secrets manager
 
 ---
@@ -263,9 +262,9 @@ logger.info('Message', { context: value });
 - Runs as non-root user
 - Volume mount for `/app/data`
 
-### Railway/Heroku
-- Set `PORT` and `NODE_ENV=production`
-- SQLite needs persistent volume
+### Production (DigitalOcean Droplet)
+- Docker Compose + Caddy, deployed by hand — see `deploy/README.md`
+- Pushing to `main` does not deploy; GitHub Pages is only the static fallback
 
 ---
 

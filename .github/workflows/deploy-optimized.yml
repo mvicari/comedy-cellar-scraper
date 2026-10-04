@@ -106,9 +106,8 @@ jobs:
           V="${{ github.sha }}"
           for f in public/index.html public/index_full.html; do
             if [[ -f "$f" ]]; then
-              sed -E -i "s|(href=\"style\\.css)(\\?v=[^\"]*)?(\")|\1?v=$V\3|g" "$f"
-              sed -E -i "s|(src=\"script\\.js)(\\?v=[^\"]*)?(\")|\1?v=$V\3|g" "$f"
-              sed -E -i "s|(href=\"manifest\\.json)(\\?v=[^\"]*)?(\")|\1?v=$V\3|g" "$f"
+              # Every versioned asset reference (stylesheet, scripts, manifest) carries ?v=
+              sed -E -i "s|(\\?v=)[^\"]*(\")|\1$V\2|g" "$f"
             fi
           done
       

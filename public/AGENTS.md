@@ -13,7 +13,7 @@ Vanilla JavaScript PWA with no build step. Uses Service Worker for offline suppo
 | `index.html` | 180 | SPA structure, semantic markup |
 | `script.js` | 1,477 | Main app logic, rendering, filters |
 | `AutoComplete.js` | 573 | Fuse.js fuzzy search |
-| `style.css` | 2,495 | Responsive styles (careful - large) |
+| `styles/markdown.css` | ~1,200 | The only stylesheet; self-contained Markdown-document theme |
 | `sw.js` | 404 | Service Worker, caching strategy |
 | `manifest.json` | 45 | PWA manifest, icons |
 | `lineup.json` | 847+ | Static fallback for GitHub Pages |
@@ -103,34 +103,12 @@ const fuse = new Fuse(allShows, {
 
 ---
 
-## style.css (Responsive Styles)
+## styles/markdown.css
 
-**Warning**: 2,495 lines - very large file. Be careful with edits.
-
-**Organization**:
-- CSS Variables (colors, spacing, breakpoints)
-- Base styles (typography, reset)
-- Component styles (cards, filters, calendar, modal)
-- Responsive overrides (media queries at 768px, 480px)
-- Utility classes (.flex, .hidden, .text-truncate)
-
-**Mobile-First**:
-- Default styles = mobile (< 480px)
-- `@media (min-width: 768px)` for tablet/desktop
-- Large touch targets (44px min)
-- No zoom issues (viewport meta tag, rem units)
-
-**Color Variables**:
-```css
-:root {
-  --bg-primary: #1e1e1e;
-  --bg-secondary: #252526;
-  --accent: #569cd6;
-  --text-primary: #d4d4d4;
-  --border: #3c3c3c;
-  --gold: #ffd700; /* Celebrity badges */
-}
-```
+The only stylesheet, self-contained (no `@import`s). The page reads like a rendered
+Markdown document: non-sticky header, footer in normal flow, show rows as a three-cell
+grid, comma-separated comedian names. Design tokens live in `:root` (light) and
+`body.dark-mode`. See the root `CLAUDE.md` for the cache-busting rule.
 
 ---
 
@@ -138,7 +116,7 @@ const fuse = new Fuse(allShows, {
 
 **Cache Strategy**:
 - **API calls**: Network-first with 5-minute timeout to `lineup.json` fallback
-- **Static assets**: Cache-first (index.html, style.css, script.js)
+- **Static assets**: Cache-first (index.html, styles/markdown.css, script.js)
 - **Images**: Cache-first if loaded, 1-hour expiration
 
 **Key Methods**:
@@ -214,14 +192,13 @@ try {
 ### Optimizations
 1. **Virtual scrolling** - Consider for 100+ shows
 2. **Fuse index memoization** - Cache search index
-3. **CSS splitting** - Split style.css into modules
 
 ---
 
 ## Adding Features
 
 1. Add HTML in `index.html` with semantic markup
-2. Add styles in `style.css` using existing variables
+2. Add styles in `styles/markdown.css` using the tokens in `:root`
 3. Add JS logic in `script.js`:
    - Update `renderShows()` if affects display
    - Add event listeners
