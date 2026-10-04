@@ -1,8 +1,8 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const STATIC_CACHE = 'comedy-cellar-static-v24';
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v24';
+const STATIC_CACHE = 'comedy-cellar-static-v25';
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v25';
 const API_TIMEOUT_MS = 8000;
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const CACHE_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -11,7 +11,7 @@ let lastCacheCleanupAt = 0;
 let cacheCleanupPromise = null;
 
 // This will force the service worker to update when changed
-const BUILD_VERSION = '7.0.0';
+const BUILD_VERSION = '7.0.1';
 
 // Files to cache on install
 const STATIC_FILES = [
@@ -20,15 +20,15 @@ const STATIC_FILES = [
     '/lineup.json',
     // Versioned entry assets and their imports support a complete first offline
     // load. Keep these ?v= values identical to index.html and script.js imports.
-    '/styles/markdown.css?v=7.0.0',
-    '/AutoComplete.js?v=7.0.0',
-    '/script.js?v=7.0.0',
-    '/modules/date-utils.mjs?v=7.0.0',
-    '/modules/show-utils.mjs?v=7.0.0',
-    '/modules/browser-services.mjs?v=7.0.0',
+    '/styles/markdown.css?v=7.0.1',
+    '/AutoComplete.js?v=7.0.1',
+    '/script.js?v=7.0.1',
+    '/modules/date-utils.mjs?v=7.0.1',
+    '/modules/show-utils.mjs?v=7.0.1',
+    '/modules/browser-services.mjs?v=7.0.1',
     '/celebrity-pseudonyms.json',
     '/favicon.svg',
-    '/manifest.json?v=7.0.0'
+    '/manifest.json?v=7.0.1'
 ];
 
 // Install event

@@ -61,7 +61,7 @@ afterAll((done) => {
 describe('CORS', () => {
     test('the page\'s own module scripts load on a host that is not in the allowlist', async () => {
         const res = await request(server)
-            .get('/script.js?v=7.0.0')
+            .get('/script.js?v=7.0.1')
             .set('Host', 'alt.example.test')
             .set('Origin', 'http://alt.example.test');
         expect(res.status).toBe(200);
@@ -85,7 +85,7 @@ describe('static asset caching', () => {
     });
 
     test('?v= versioned assets are immutable', async () => {
-        const res = await request(server).get('/styles/markdown.css?v=7.0.0');
+        const res = await request(server).get('/styles/markdown.css?v=7.0.1');
         expect(res.headers['cache-control']).toBe('public, max-age=31536000, immutable');
     });
 

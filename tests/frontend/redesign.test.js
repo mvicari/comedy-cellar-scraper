@@ -255,7 +255,7 @@ describe('lineup markup and render helpers', () => {
         });
         expect($('[onclick]')).toHaveLength(0);
         expect($('link[rel="stylesheet"]').map((_, element) => $(element).attr('href')).get())
-            .toEqual(['styles/markdown.css?v=7.0.0']);
+            .toEqual(['styles/markdown.css?v=7.0.1']);
     });
 
     describe('syncFavoriteMarkup', () => {

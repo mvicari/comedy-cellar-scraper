@@ -98,13 +98,13 @@ describe('lineup service worker caching', () => {
         ];
 
         expect(linked).toEqual(expect.arrayContaining([
-            '/styles/markdown.css?v=7.0.0',
-            '/AutoComplete.js?v=7.0.0',
-            '/script.js?v=7.0.0',
-            '/manifest.json?v=7.0.0',
-            '/modules/date-utils.mjs?v=7.0.0',
-            '/modules/show-utils.mjs?v=7.0.0',
-            '/modules/browser-services.mjs?v=7.0.0'
+            '/styles/markdown.css?v=7.0.1',
+            '/AutoComplete.js?v=7.0.1',
+            '/script.js?v=7.0.1',
+            '/manifest.json?v=7.0.1',
+            '/modules/date-utils.mjs?v=7.0.1',
+            '/modules/show-utils.mjs?v=7.0.1',
+            '/modules/browser-services.mjs?v=7.0.1'
         ]));
         // Every versioned asset the page requests is precached under the same URL
         expect(worker.STATIC_FILES).toEqual(expect.arrayContaining(linked));
@@ -122,8 +122,8 @@ describe('lineup service worker caching', () => {
     });
 
     test.each([
-        'https://example.test/styles/markdown.css?v=7.0.0',
-        'https://example.test/modules/show-utils.mjs?v=7.0.0',
+        'https://example.test/styles/markdown.css?v=7.0.1',
+        'https://example.test/modules/show-utils.mjs?v=7.0.1',
         'https://example.test/lineup.json'
     ])('uses the cached modular asset when its network refresh fails: %s', async (url) => {
         const request = new Request(url);

@@ -12,7 +12,7 @@ import {
   stripTimePrefix,
   to24h,
   venueKey
-} from './modules/show-utils.mjs?v=7.0.0';
+} from './modules/show-utils.mjs?v=7.0.1';
 import {
   formatDateLabel,
   safeParseYMD,
@@ -21,12 +21,12 @@ import {
   toLocalYMD,
   venueDate,
   weekendYMDs
-} from './modules/date-utils.mjs?v=7.0.0';
+} from './modules/date-utils.mjs?v=7.0.1';
 import {
   fetchWithTimeout,
   getLineupUrl,
   registerServiceWorker
-} from './modules/browser-services.mjs?v=7.0.0';
+} from './modules/browser-services.mjs?v=7.0.1';
 
 document.addEventListener('DOMContentLoaded', () => {
   const mainEl = document.querySelector('main');

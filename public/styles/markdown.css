@@ -241,8 +241,14 @@ h1 span {
     display: none;
 }
 
+/* A real flex container, not display: contents — Safari positions a <select>'s
+   native popup relative to the wrong box when its parent has display: contents. */
 .header-controls .row {
-    display: contents;
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
 }
 
 .quick-chips {
@@ -1178,6 +1184,7 @@ a.comedian:hover {
         max-width: none;
     }
 
+    .header-controls .row,
     .quick-chips {
         flex-basis: 100%;
     }
