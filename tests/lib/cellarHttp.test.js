@@ -172,7 +172,7 @@ describe('cellarHttp', () => {
         test('a success after the cooldown resets the ladder', async () => {
             await block();
             jest.setSystemTime(START + 16 * MINUTE);
-            await cellarHttp.request(respond(200));
+            await cellarHttp.request(respond(200), { expect: 'json' });
             expect(cellarHttp.getCooldown()).toMatchObject({ active: false, level: 0 });
 
             // The success above took a pacing slot; move past it so the next call is not queued
@@ -180,6 +180,17 @@ describe('cellarHttp', () => {
             jest.setSystemTime(START + 17 * MINUTE);
             await block();
             expect(untilMs() - (START + 17 * MINUTE)).toBe(15 * MINUTE);
+        });
+
+        test('a 200 without expect does not reset the ladder', async () => {
+            await block();
+            jest.setSystemTime(START + 16 * MINUTE);
+            await cellarHttp.request(respond(200, '<!DOCTYPE html><html>challenge</html>'));
+            expect(cellarHttp.getCooldown()).toMatchObject({ active: false, level: 1 });
+
+            jest.setSystemTime(START + 17 * MINUTE);
+            await block();
+            expect(untilMs() - (START + 17 * MINUTE)).toBe(HOUR);
         });
 
         test('two in-flight requests that are both blocked move the ladder one rung', async () => {
@@ -223,6 +234,13 @@ describe('cellarHttp', () => {
             expect(cellarHttp.getCooldown()).toMatchObject({ active: true, level: 2 });
             await expect(cellarHttp.request(send)).rejects.toMatchObject({ isCellarBlocked: true });
             expect(send).not.toHaveBeenCalled();
+        });
+
+        test('a far-future cooldown is clamped to 24 hours on load', async () => {
+            loadGateway(JSON.stringify({ until: '2099-01-01T00:00:00.000Z', level: 1, reason: 'HTTP 429' }));
+
+            expect(cellarHttp.getCooldown().active).toBe(true);
+            expect(untilMs()).toBe(START + 24 * HOUR);
         });
 
         test('an expired cooldown keeps its rung until a request succeeds', async () => {
