@@ -74,9 +74,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
       
-      - name: Build static lineup JSON
+      - name: Copy lineup from the droplet
+        id: droplet
+        continue-on-error: true
+        run: node scripts/fetch-droplet-lineup.js
+
+      # Only scrape comedycellar.com from Actions when the droplet is down or stale
+      - name: Build static lineup JSON (fallback scrape)
+        if: steps.droplet.outcome != 'success'
         env:
-          DAYS_AHEAD: 365
+          DAYS_AHEAD: 60
         run: node scripts/build-lineup.js
       
       - name: Detect changes vs live

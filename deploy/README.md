@@ -34,7 +34,7 @@ ADMIN_ALLOWED_ORIGINS=https://ccscraper.littlebrain.one
 CORS_ALLOWED_ORIGINS=https://ccscraper.littlebrain.one,https://mvicari.github.io
 
 SESSION_MAX_AGE_MS=1200000
-SCRAPE_DAYS_AHEAD=30
+SCRAPE_DAYS_AHEAD=60
 CRON_DATA_REFRESH=*/10 * * * *
 CACHE_MAX_SIZE=250
 DB_CACHE_SIZE_KB=32768
