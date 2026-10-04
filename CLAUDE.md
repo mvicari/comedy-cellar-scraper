@@ -95,8 +95,8 @@ listener, as `admin.js` does). Everything the app loads is same-origin — no CD
 
 ## Deployment
 
-- **DigitalOcean Droplet** (primary, https://ccscraper.littlebrain.one): Docker Compose + Caddy, **deployed by hand** — see `deploy/README.md` (copy the repo to `/opt/comedy-cellar`, `docker compose build`, `up -d`). Nothing auto-deploys; pushing to `main` does not change production. 1 GB RAM, so be memory-conscious. Production env sets `SCRAPE_DAYS_AHEAD=30` and `CRON_DATA_REFRESH=*/10 * * * *`. Before deploying, back up the SQLite DB (`deploy/backup.sh`) and keep the previous image for rollback.
-- **GitHub Pages** (static fallback): `.github/workflows/deploy-optimized.yml` runs lint + tests + `npm audit` (high) on pushes and PRs, rebuilds `lineup.json` (365 days) every 2 hours, and deploys `public/` only when data changed. Its "DigitalOcean" job is only an uptime probe.
+- **DigitalOcean Droplet** (primary, https://ccscraper.littlebrain.one): Docker Compose + Caddy. Deploy with **`npm run deploy`** (ships `git archive HEAD` over SSH and runs `deploy/deploy.sh` there: backup, build, health gate, automatic rollback — see `deploy/README.md`). Pushes to `main` also deploy via the `deploy-droplet` Actions job when the `DROPLET_DEPLOY` repository variable is `true`. Only committed content is ever deployed. 1 GB RAM, so be memory-conscious. Production env sets `SCRAPE_DAYS_AHEAD=30` and `CRON_DATA_REFRESH=*/10 * * * *`. `deploy.sh` keeps the previous tree in `/opt/comedy-cellar.prev` and the previous image as `comedy-cellar-scraper:prev`.
+- **GitHub Pages** (static fallback): `.github/workflows/deploy-optimized.yml` runs lint + tests + `npm audit` (high) on pushes and PRs, rebuilds `lineup.json` (365 days) every 2 hours, and deploys `public/` only when data changed. Its `verify-digitalocean` job is only an uptime probe.
 
 To run locally without hammering comedycellar.com: `SCRAPE_DAYS_AHEAD=2` plus the three `CRON_DATA_REFRESH*` vars set to a yearly expression gives one three-date scrape at boot. The server rewrites the tracked `public/lineup.json`; `git checkout public/lineup.json` afterwards.
 

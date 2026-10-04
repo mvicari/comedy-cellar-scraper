@@ -45,14 +45,38 @@ For a pre-cutover test, set `APP_HOST` to the temporary HTTPS hostname and `APP_
 
 ## Deploy or update
 
-Copy the repository to `/opt/comedy-cellar`, then run:
+From a machine whose key is in `deploy`'s `authorized_keys`:
+
+```bash
+npm run deploy            # deploys the committed HEAD
+npm run deploy -- <ref>   # any commit, tag or branch
+```
+
+`scripts/deploy-droplet.sh` ships `git archive <ref>` over SSH to `~/releases/<sha>` and
+runs that release's `deploy/deploy.sh` with sudo, which:
+
+1. backs up SQLite (`deploy/backup.sh`) and copies `lineup-cache.json` aside,
+2. tags the running image `comedy-cellar-scraper:prev`,
+3. copies the current tree to `/opt/comedy-cellar.prev` and syncs the release into `/opt/comedy-cellar`,
+4. builds and starts the app, recreating Caddy only if the Caddyfile changed,
+5. waits for the container health check — on any failure it restores the previous tree and image and starts them again,
+6. records the SHA in `/opt/comedy-cellar/.release-sha` and probes `/health` through Caddy.
+
+Pushes to `main` run the same script from GitHub Actions (`deploy-droplet` job) once the
+repository variable `DROPLET_DEPLOY` is `true` and the secrets `DROPLET_SSH_KEY`,
+`DROPLET_HOST` and `DROPLET_KNOWN_HOSTS` exist. The Actions key is a separate key in
+`deploy`'s `authorized_keys`; remove that line to revoke it.
+
+Manual rollback, if ever needed:
 
 ```bash
 cd /opt/comedy-cellar
-sudo docker compose -f deploy/compose.yml build --pull app
-sudo docker compose -f deploy/compose.yml up -d --remove-orphans
-sudo docker compose -f deploy/compose.yml ps
+sudo rsync -a --delete --checksum /opt/comedy-cellar.prev/ /opt/comedy-cellar/
+sudo docker tag comedy-cellar-scraper:prev comedy-cellar-scraper:local
+sudo docker compose -f deploy/compose.yml up -d --no-build --remove-orphans
 ```
+
+The old by-hand sequence still works (`sudo docker compose -f deploy/compose.yml build --pull app && sudo docker compose -f deploy/compose.yml up -d --remove-orphans` inside `/opt/comedy-cellar`), it just has no backup, health gate or rollback.
 
 The application port is only exposed to the Compose network. Caddy is the sole public HTTP entry point and preserves the HTTPS proxy headers required by the secure admin cookie.
 

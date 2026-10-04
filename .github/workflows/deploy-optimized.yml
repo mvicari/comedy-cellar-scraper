@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: pages-deploy-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a push run: it may be mid-deploy on the Droplet.
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   # Step 1: Run tests first (fast fail)
@@ -140,11 +141,44 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-  # Step 3: Verify DigitalOcean deployment (monitoring only)
-  verify-digitalocean:
+  # Step 3: Deploy to the Droplet (push to main only).
+  # Inert until the repository variable DROPLET_DEPLOY is set to "true" and the
+  # secrets below exist; until then production is deployed with `npm run deploy`.
+  deploy-droplet:
     needs: test
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && vars.DROPLET_DEPLOY == 'true'
+    timeout-minutes: 25
+    concurrency:
+      group: droplet-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install deploy key
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.DROPLET_SSH_KEY }}" > ~/.ssh/droplet_key
+          chmod 600 ~/.ssh/droplet_key
+          printf '%s\n' "${{ secrets.DROPLET_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DROPLET_HOST }}
+          DEPLOY_SSH_KEY_FILE: /home/runner/.ssh/droplet_key
+        run: bash scripts/deploy-droplet.sh "${{ github.sha }}"
+
+  # Step 4: Verify the Droplet answers (an uptime probe; it does not prove which SHA runs)
+  verify-digitalocean:
+    needs: [test, deploy-droplet]
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'push' && !cancelled() &&
+      needs.test.result == 'success' && needs.deploy-droplet.result != 'failure'
     timeout-minutes: 10
     steps:
       - name: Wait for a healthy DigitalOcean deployment

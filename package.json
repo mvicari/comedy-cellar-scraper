@@ -28,6 +28,7 @@
     "db:check": "drizzle-kit check",
     "docker:build": "docker build -t comedy-cellar-scraper .",
     "docker:run": "docker run -p 3000:3000 comedy-cellar-scraper",
+    "deploy": "bash scripts/deploy-droplet.sh",
     "deploy:build": "docker build -t comedy-cellar-scraper .",
     "deploy:push": "docker push mvicari/comedy-cellar-scraper:deployed"
   },
