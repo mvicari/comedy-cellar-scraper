@@ -2,11 +2,11 @@
 const { createLogger } = require('../utils/logger-factory');
 
 const logger = createLogger('Scraper:Reservation');
+const cellarHttp = require('../lib/cellarHttp');
 
 async function markAlmostSoldOutFromReservation(shows) {
     const axios = require('axios');
     const cheerio = require('cheerio');
-    const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     for (const show of shows) {
         try {
@@ -14,16 +14,15 @@ async function markAlmostSoldOutFromReservation(shows) {
             if (!show.reservationUrl) continue;
             const url = show.reservationUrl;
             if (!/showid=\d+/.test(url)) continue;
-            const res = await axios.get(url, {
+            const res = await cellarHttp.request(() => axios.get(url, {
                 headers: {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36',
+                    'User-Agent': cellarHttp.USER_AGENT,
                     Referer: 'https://www.comedycellar.com/reservations-newyork/'
                 },
                 timeout: 8000,
                 validateStatus: (s) => s < 500
-            });
+            }));
             if (!res || res.status !== 200 || !res.data) {
-                await delay(150);
                 continue;
             }
             const $$ = cheerio.load(res.data);
@@ -33,8 +32,9 @@ async function markAlmostSoldOutFromReservation(shows) {
                 if (/almost\s*sold\s*out/i.test(text)) found = true;
             }
             if (found) show.almostSoldOut = true;
-            await delay(200);
         } catch (error) {
+            // Stop probing show pages the moment the Cellar blocks us
+            if (cellarHttp.isBlockedError(error)) throw error;
             logger.debug(`Reservation enrichment error: ${error.message}`);
         }
     }
