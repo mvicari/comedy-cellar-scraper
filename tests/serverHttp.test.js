@@ -58,6 +58,23 @@ afterAll((done) => {
     server.close(done);
 });
 
+describe('CORS', () => {
+    test('the page\'s own module scripts load on a host that is not in the allowlist', async () => {
+        const res = await request(server)
+            .get('/script.js?v=7.0.0')
+            .set('Host', 'alt.example.test')
+            .set('Origin', 'http://alt.example.test');
+        expect(res.status).toBe(200);
+    });
+
+    test('a foreign origin is still rejected', async () => {
+        const res = await request(server)
+            .get('/api/health')
+            .set('Origin', 'https://evil.example.test');
+        expect(res.status).toBe(403);
+    });
+});
+
 describe('static asset caching', () => {
     test('unversioned scripts and styles must revalidate, never immutable', async () => {
         for (const url of ['/AutoComplete.js', '/styles/markdown.css']) {

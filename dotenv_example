@@ -34,12 +34,20 @@ LOG_LEVEL=debug
 LOG_FILE=logs/app.log
 
 # Scraping Configuration
-SCRAPE_DAYS_AHEAD=30
+SCRAPE_DAYS_AHEAD=90
 SCRAPE_DELAY_MS=100
 SCRAPE_ENRICH_RES_ALMOST=false
 
 # Scheduled Jobs
+# Tiered refresh: the Cellar publishes lineups only ~2 days ahead, so the horizon is
+# split into windows and each is re-scraped at a cadence matched to how fast it changes.
+# Minute offsets are staggered so the tiers never fire on the same minute.
+# near tier, days 0-3 (lineups publish, seats sell)
 CRON_DATA_REFRESH=*/5 * * * *
+# mid tier, days 4-14
+CRON_DATA_REFRESH_MID=7,37 * * * *
+# far tier, days 15 to SCRAPE_DAYS_AHEAD (recurring specials only)
+CRON_DATA_REFRESH_FAR=23 4,16 * * *
 CRON_CACHE_CLEANUP=0 0 * * *
 
 # Rate Limiting

@@ -117,41 +117,56 @@ app.set('trust proxy', 1);
 const PORT = config.server?.port || 3000;
 
 // Middleware
+// Content Security Policy.
+// Everything this app loads is same-origin: there are no CDN scripts, stylesheets, or
+// fonts (verified — `public/` references none), so the allowlist stays at 'self'.
+// scriptSrc has no 'unsafe-inline': index.html carries no inline <script>, which means
+// injected markup cannot execute even if a scraped value slips through unescaped.
+// styleSrc keeps 'unsafe-inline' because the markup uses inline style attributes.
 app.use(helmet({
     contentSecurityPolicy: {
         directives: {
             defaultSrc: ["'self'"],
-            styleSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
-            scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            scriptSrc: ["'self'"],
             imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'ws:', 'wss:', 'https://cdn.jsdelivr.net'],
-            fontSrc: ["'self'", 'https://cdnjs.cloudflare.com', 'https://r2cdn.perplexity.ai']
+            connectSrc: ["'self'"],
+            fontSrc: ["'self'"],
+            objectSrc: ["'none'"],
+            baseUri: ["'self'"],
+            formAction: ["'self'"],
+            frameAncestors: ["'none'"],
+            upgradeInsecureRequests: []
         }
     }
 }));
 app.use(compression());
 
 // Configure CORS with restricted origins
-const corsOptions = {
-    origin: (origin, callback) => {
-        // Allow requests with no origin (like mobile apps, curl requests)
-        if (!origin) return callback(null, true);
-
-        if (config.cors.allowedOrigins.includes(origin)) {
-            callback(null, true);
-        } else {
-            logger.warn(`CORS request from unauthorized origin: ${origin}`);
-            const error = new Error('CORS policy: Origin not allowed');
-            error.status = 403;
-            callback(error);
-        }
-    },
+const corsBaseOptions = {
     credentials: config.cors.credentials,
     methods: config.cors.methods,
     allowedHeaders: config.cors.allowedHeaders
 };
 
-app.use(cors(corsOptions));
+app.use(cors((req, callback) => {
+    const origin = req.get('Origin');
+    // Allow requests with no origin (like mobile apps, curl requests)
+    if (!origin) return callback(null, { ...corsBaseOptions, origin: true });
+
+    // The page's own module scripts send an Origin header even though they are
+    // same-origin. Rejecting them breaks the whole site on any host that is not in the
+    // allowlist (alternate hostname, another local port), so same-origin always passes.
+    const sameOrigin = origin === `${req.protocol}://${req.get('host')}`;
+    if (sameOrigin || config.cors.allowedOrigins.includes(origin)) {
+        return callback(null, { ...corsBaseOptions, origin: true });
+    }
+
+    logger.warn(`CORS request from unauthorized origin: ${origin}`);
+    const error = new Error('CORS policy: Origin not allowed');
+    error.status = 403;
+    callback(error);
+}));
 // Analytics batches are admin-key authenticated and may be larger; everything else is tiny
 // (push subscriptions, login). Mounted first: once parsed, the global parser skips the body.
 app.use('/api/analytics', express.json({ limit: '256kb' }));
@@ -292,11 +307,6 @@ app.use('/api', adminAuthLimiter, adminRoutes.router); // Admin routes
 // Serve the main page
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
-// Temporary compatibility
-app.get(/^\/icon-\d+x\d+\.png$/, (req, res) => {
-    res.redirect(302, '/favicon.svg');
 });
 
 // Favicon redirect - browsers request .ico by default

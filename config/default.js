@@ -18,6 +18,33 @@ const adminAllowedOrigins = parseOrigins(
 );
 
 // Default configuration
+
+const scrapeDaysAhead = parseInteger('SCRAPE_DAYS_AHEAD', 30, { min: 1, max: 365 });
+
+/**
+ * Build the refresh tiers, clamped to the configured horizon.
+ *
+ * Without clamping, a short horizon produces inverted windows — with
+ * SCRAPE_DAYS_AHEAD=1 the far tier becomes "days 15-1", which scrapes nothing and
+ * logs nonsense. Tiers that fall entirely outside the horizon are dropped.
+ *
+ * @param {number} horizon - Last day to scrape, as an offset from today
+ * @returns {Object} Map of tier name to {startOffset, daysAhead}
+ */
+function buildTiers(horizon) {
+    const bounds = [
+        ['near', 0, 3],
+        ['mid', 4, 14],
+        ['far', 15, horizon]
+    ];
+
+    return bounds.reduce((tiers, [name, startOffset, end]) => {
+        if (startOffset > horizon) return tiers; // tier lies beyond the horizon
+        tiers[name] = { startOffset, daysAhead: Math.min(end, horizon) };
+        return tiers;
+    }, {});
+}
+
 module.exports = {
     server: {
         port: parseInteger('PORT', 3000, { min: 1, max: 65535 }),
@@ -58,7 +85,12 @@ module.exports = {
         allowedOrigins: adminAllowedOrigins
     },
     cron: {
-        dataRefresh: process.env.CRON_DATA_REFRESH || '*/5 * * * *', // Every 5 minutes
+        // Tiered refresh. The Cellar publishes regular lineups only ~2 days ahead, so
+        // re-scraping the full 90-day horizon every 5 minutes is ~95% wasted requests.
+        // Offsets are staggered so the three tiers don't fire on the same minute.
+        dataRefresh: process.env.CRON_DATA_REFRESH || '*/5 * * * *', // near tier: every 5 minutes
+        dataRefreshMid: process.env.CRON_DATA_REFRESH_MID || '7,37 * * * *', // mid tier: twice hourly
+        dataRefreshFar: process.env.CRON_DATA_REFRESH_FAR || '23 4,16 * * *', // far tier: twice daily
         healthCheck: '*/10 * * * *', // Every 10 minutes
         cacheCleanup: process.env.CRON_CACHE_CLEANUP || '0 0 * * *' // Every midnight
     },
@@ -72,13 +104,18 @@ module.exports = {
     scraping: {
         maxEmptyDays: 21, // Stop after 21 consecutive days with no shows
         concurrency: 5, // Max parallel date requests
-        daysAhead: parseInteger('SCRAPE_DAYS_AHEAD', 30, { min: 1, max: 365 }),
+        daysAhead: scrapeDaysAhead, // Full horizon
         delayMs: parseInteger('SCRAPE_DELAY_MS', 100, { min: 50 }), // Delay between requests
         maxDaysAhead: 365, // Look ahead 1 year
         // A user request only triggers a refresh when data is older than this (the cron
         // scheduler is the primary refresher; this is just a safety net if it stalls)
         staleRefreshSeconds: parseInteger('STALE_REFRESH_SECONDS', 1800, { min: 60 }),
-        enrichReservationAlmost: parseBoolean('SCRAPE_ENRICH_RES_ALMOST', false) // Optional extra request per show
+        enrichReservationAlmost: parseBoolean('SCRAPE_ENRICH_RES_ALMOST', false), // Optional extra request per show
+
+        // Refresh tiers, as day offsets from today (inclusive on both ends).
+        // Near covers the window where lineups and availability actually move; far is
+        // mostly recurring titled specials that the reservations API knows about early.
+        tiers: buildTiers(scrapeDaysAhead)
     },
 
     cache: {

@@ -24,7 +24,7 @@ class SchedulerService {
 
         logger.info('🚀 Starting scheduler service...');
 
-        // Data refresh job
+        // Tiered data refresh jobs
         this.scheduleDataRefresh();
 
         // Health check job
@@ -53,33 +53,49 @@ class SchedulerService {
     }
 
     /**
-     * Schedule automatic data refresh
+     * Schedule tiered data refresh.
+     *
+     * Rather than re-scraping the whole horizon on one cadence, each tier gets a cadence
+     * matched to how fast its data actually changes. Near-term shows move constantly
+     * (lineups get published, seats sell); shows two months out essentially never change
+     * until they get close.
      */
     scheduleDataRefresh() {
-        const job = cron.schedule(config.cron.dataRefresh, async () => {
-            try {
-                logger.info('🔄 Scheduled data refresh starting...');
-                await this._runRefresh();
-            } catch (error) {
-                logger.error('❌ Scheduled data refresh failed:', error.message);
-            }
-        }, {
-            scheduled: false
-        });
+        const tiers = config.scraping?.tiers || {};
 
-        this.jobs.set('dataRefresh', job);
-        job.start();
-        logger.info('📅 Data refresh job scheduled');
+        const schedule = (name, expression, window) => {
+            if (!expression || !window) return;
+
+            const job = cron.schedule(expression, async () => {
+                try {
+                    logger.info(`🔄 Scheduled ${name} refresh starting (days ${window.startOffset}-${window.daysAhead})...`);
+                    await this._runRefresh({ ...window, label: `${name} tier` });
+                } catch (error) {
+                    logger.error(`❌ Scheduled ${name} refresh failed:`, error.message);
+                }
+            }, {
+                scheduled: false
+            });
+
+            this.jobs.set(`dataRefresh:${name}`, job);
+            job.start();
+            logger.info(`📅 ${name} refresh scheduled (${expression}) for days ${window.startOffset}-${window.daysAhead}`);
+        };
+
+        schedule('near', config.cron.dataRefresh, tiers.near);
+        schedule('mid', config.cron.dataRefreshMid, tiers.mid);
+        schedule('far', config.cron.dataRefreshFar, tiers.far);
     }
 
     /**
      * Run the data refresh (in-process for reliability)
+     * @param {Object} [window] - Optional window options passed through to LineupService
      * @private
      */
-    async _runRefresh() {
+    async _runRefresh(window = {}) {
         // Run refresh in-process for better reliability in containerized environments
         if (this.lineupService && typeof this.lineupService.refreshLineup === 'function') {
-            await this.lineupService.refreshLineup();
+            await this.lineupService.refreshLineup(window);
             logger.info('✅ Data refresh completed successfully');
         } else {
             throw new Error('LineupService not available or missing refreshLineup method');

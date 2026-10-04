@@ -109,7 +109,20 @@ function compareShowTimes(timeA, timeB) {
     return sortTimeA.localeCompare(sortTimeB);
 }
 
+/**
+ * Add calendar days to a YYYY-MM-DD string. Pure date arithmetic (no clock, no
+ * timezone), so it cannot skip or repeat a day across a DST transition.
+ * @param {string} ymd
+ * @param {number} days
+ * @returns {string}
+ */
+function addDaysToYMD(ymd, days) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
 module.exports = {
+    addDaysToYMD,
     convertTo24Hour,
     isAfterMidnight,
     compareShowTimes,

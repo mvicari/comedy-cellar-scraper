@@ -2,7 +2,7 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 
 // Modularized helpers
-const { convertTo24Hour, compareShowTimes, normalizeShowTime } = require('./scraper/time');
+const { convertTo24Hour, compareShowTimes, normalizeShowTime, addDaysToYMD } = require('./scraper/time');
 const { extractShowsFromHtml } = require('./scraper/parsing');
 const { markAlmostSoldOutFromReservation } = require('./scraper/reservation');
 const { removeDuplicates } = require('./scraper/dedupe');
@@ -25,18 +25,6 @@ try {
             enrichReservationAlmost: false
         }
     };
-}
-
-/**
- * Add calendar days to a YYYY-MM-DD string. Pure date arithmetic (no clock, no
- * timezone), so it cannot skip or repeat a day across a DST transition.
- * @param {string} ymd
- * @param {number} days
- * @returns {string}
- */
-function addDaysToYMD(ymd, days) {
-    const [y, m, d] = ymd.split('-').map(Number);
-    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
 /**
@@ -88,13 +76,25 @@ class ComprehensiveComedyCellarScraper {
     }
 
     /**
-     * Scrape all upcoming shows from Comedy Cellar
-     * @param {number} daysAhead - Number of days ahead to scrape (defaults to config value or 90)
+     * Scrape upcoming shows from Comedy Cellar.
+     *
+     * Supports scraping a *window* of the horizon rather than the whole thing, which is
+     * what makes tiered refresh possible: the Cellar only publishes regular lineups ~2
+     * days ahead, so re-scraping day 90 every five minutes is pure waste.
+     *
+     * @param {number} daysAhead - Last day of the window, as an offset from today
+     * @param {Object} [options]
+     * @param {number} [options.startOffset=0] - First day of the window, as an offset from today
      * @returns {Promise<Object>} - Shows data with metadata
      */
-    async scrapeAllUpcomingShows(daysAhead = config.scraping.daysAhead || 90) {
+    async scrapeAllUpcomingShows(daysAhead = config.scraping.daysAhead || 90, options = {}) {
         try {
-            logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
+            const startOffset = Math.max(0, Number(options.startOffset) || 0);
+            if (startOffset > 0) {
+                logger.info(`Scraping Comedy Cellar shows for days ${startOffset}-${daysAhead}...`);
+            } else {
+                logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
+            }
 
             const allShows = [];
 
@@ -115,21 +115,34 @@ class ComprehensiveComedyCellarScraper {
             });
             const todayNY = dateFormatter.format(new Date());
 
-            // Generate date range starting from today (NY), include an extra day for late shows.
+            // Generate the date window (NY calendar days), include an extra day for late shows.
             // Step calendar dates rather than adding 24h to "now": near midnight before the
             // spring-forward transition, now+24h lands two NY calendar days later and skips one.
             const dates = [];
-            for (let i = 0; i < daysAhead + 1; i++) {
+            for (let i = startOffset; i < daysAhead + 1; i++) {
                 dates.push(addDaysToYMD(todayNY, i));
             }
             // Dates where every source failed (as opposed to legitimately having no shows),
             // so callers can keep their previous data for them instead of wiping it.
             const failedDates = new Set();
 
+            if (dates.length === 0) {
+                logger.warn(`Empty scrape window (startOffset=${startOffset}, daysAhead=${daysAhead})`);
+                return {
+                    shows: [],
+                    venues: {},
+                    lastUpdated: new Date().toISOString(),
+                    failedDates: [],
+                    window: { startOffset, daysAhead }
+                };
+            }
+
             // Adaptive Scraping Logic
             // Stop if we haven't found shows for this many days past the last known show date
-            const MAX_EMPTY_DAYS = 21;
-            let lastDateWithShows = new Date(); // Initialize to today
+            const MAX_EMPTY_DAYS = config.scraping?.maxEmptyDays || 21;
+            // Seed from the FIRST DATE IN THE WINDOW, not from today. Seeding from today
+            // would make any window starting more than MAX_EMPTY_DAYS out abort immediately.
+            let lastDateWithShows = new Date(dates[0]);
 
             // Helper to check if we should abort based on empty days
             const shouldAbort = (currentDateStr) => {
@@ -243,6 +256,7 @@ class ComprehensiveComedyCellarScraper {
                 totalShows: showsWithSource.length,
                 venues: VENUE_NAMES,
                 failedDates: Array.from(failedDates).sort(),
+                window: { startOffset, daysAhead },
                 dateRange: {
                     start: dates[0],
                     end: dates[dates.length - 1],

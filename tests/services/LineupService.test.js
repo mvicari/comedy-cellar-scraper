@@ -132,6 +132,8 @@ describe('LineupService', () => {
         // Far beyond any cron cadence: the safety-net refresh fires
         service.state.lastUpdated = new Date(Date.now() - 31 * 60 * 1000).toISOString();
         await service.getLineup();
+        // The background refresh is queued behind the refresh chain, so let it start
+        await new Promise(resolve => setImmediate(resolve));
         expect(mockScraperInstance.scrapeAllUpcomingShows).toHaveBeenCalledTimes(1);
     });
 

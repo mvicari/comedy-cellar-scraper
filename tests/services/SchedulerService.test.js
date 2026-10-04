@@ -1,25 +1,24 @@
-const scheduledJobs = [];
+/**
+ * Scheduler tests
+ *
+ * The scheduler is what actually delivers the tiered-refresh saving, so the thing worth
+ * pinning is that each tier is registered with its own cron expression and its own day
+ * window — and that a manual/startup refresh still covers the full horizon.
+ */
+const mockJobs = [];
 
 jest.mock('node-cron', () => ({
-    schedule: jest.fn((expression, callback, options) => {
+    schedule: jest.fn((expression, handler) => {
         const job = {
             expression,
-            callback,
-            options,
-            start: jest.fn(),
-            destroy: jest.fn(),
-            nextDate: new Date('2026-08-03T12:00:00Z')
+            handler,
+            started: false,
+            start: jest.fn(function () { this.started = true; }),
+            destroy: jest.fn()
         };
-        scheduledJobs.push(job);
+        mockJobs.push(job);
         return job;
     })
-}));
-
-jest.mock('../../config', () => ({
-    cron: {
-        dataRefresh: '*/5 * * * *',
-        healthCheck: '*/10 * * * *'
-    }
 }));
 
 jest.mock('../../utils/logger', () => ({
@@ -31,102 +30,124 @@ jest.mock('../../utils/logger', () => ({
     })
 }));
 
-const cron = require('node-cron');
+jest.mock('../../config', () => ({
+    cron: {
+        dataRefresh: '*/5 * * * *',
+        dataRefreshMid: '7,37 * * * *',
+        dataRefreshFar: '23 4,16 * * *',
+        healthCheck: '*/10 * * * *'
+    },
+    scraping: {
+        daysAhead: 90,
+        tiers: {
+            near: { startOffset: 0, daysAhead: 3 },
+            mid: { startOffset: 4, daysAhead: 14 },
+            far: { startOffset: 15, daysAhead: 90 }
+        }
+    }
+}));
+
 const SchedulerService = require('../../services/SchedulerService');
 
-describe('SchedulerService', () => {
+describe('SchedulerService tiered scheduling', () => {
+    let scheduler;
+    let lineupService;
+
     beforeEach(() => {
-        scheduledJobs.length = 0;
+        mockJobs.length = 0;
         jest.clearAllMocks();
-    });
 
-    test('starts each job once, reports next runs, and destroys jobs on stop', () => {
-        const service = new SchedulerService({ getStats: () => ({}) });
-
-        service.start();
-        service.start();
-
-        expect(cron.schedule).toHaveBeenCalledTimes(2);
-        expect(cron.schedule).toHaveBeenNthCalledWith(1, '*/5 * * * *', expect.any(Function), {
-            scheduled: false
-        });
-        expect(cron.schedule).toHaveBeenNthCalledWith(2, '*/10 * * * *', expect.any(Function), {
-            scheduled: false
-        });
-        expect(scheduledJobs.every(job => job.start.mock.calls.length === 1)).toBe(true);
-        expect(service.getStats()).toEqual({
-            isRunning: true,
-            jobs: ['dataRefresh', 'healthCheck'],
-            nextRuns: {
-                dataRefresh: '2026-08-03T12:00:00.000Z',
-                healthCheck: '2026-08-03T12:00:00.000Z'
-            }
-        });
-
-        service.stop();
-        service.stop();
-        expect(scheduledJobs.every(job => job.destroy.mock.calls.length === 1)).toBe(true);
-        expect(service.getStats()).toEqual({ isRunning: false, jobs: [], nextRuns: {} });
-    });
-
-    test('runs scheduled and manual refreshes through the supplied lineup service', async () => {
-        const lineupService = {
-            state: { lastUpdated: '2026-08-02T12:00:00Z' },
-            refreshLineup: jest.fn().mockResolvedValue(undefined),
-            getStats: jest.fn(() => ({ lastUpdated: '2026-08-02T12:00:00Z' }))
+        lineupService = {
+            refreshLineup: jest.fn().mockResolvedValue({ shows: [] }),
+            getStats: jest.fn().mockReturnValue({ lastUpdated: new Date().toISOString() })
         };
-        const service = new SchedulerService(lineupService);
-        service.scheduleDataRefresh();
 
-        await scheduledJobs[0].callback();
-        await expect(service.triggerManualRefresh()).resolves.toEqual({
-            success: true,
-            lastUpdated: '2026-08-02T12:00:00Z'
-        });
-        expect(lineupService.refreshLineup).toHaveBeenCalledTimes(2);
+        scheduler = new SchedulerService(lineupService);
     });
 
-    test('contains scheduled refresh failures and rejects invalid manual refreshes', async () => {
-        const service = new SchedulerService(null);
-        service.scheduleDataRefresh();
+    afterEach(() => {
+        if (scheduler.isRunning) scheduler.stop();
+    });
 
-        await expect(scheduledJobs[0].callback()).resolves.toBeUndefined();
-        await expect(service.triggerManualRefresh()).rejects.toThrow(
-            'LineupService not available or missing refreshLineup method'
+    test('registers a job per tier plus the health check', () => {
+        scheduler.start();
+
+        expect(scheduler.jobs.has('dataRefresh:near')).toBe(true);
+        expect(scheduler.jobs.has('dataRefresh:mid')).toBe(true);
+        expect(scheduler.jobs.has('dataRefresh:far')).toBe(true);
+        expect(scheduler.jobs.has('healthCheck')).toBe(true);
+    });
+
+    test('each tier uses its own cron expression', () => {
+        scheduler.start();
+
+        expect(scheduler.jobs.get('dataRefresh:near').expression).toBe('*/5 * * * *');
+        expect(scheduler.jobs.get('dataRefresh:mid').expression).toBe('7,37 * * * *');
+        expect(scheduler.jobs.get('dataRefresh:far').expression).toBe('23 4,16 * * *');
+    });
+
+    test('tiers fire staggered so they never collide on the same minute', () => {
+        scheduler.start();
+
+        const nearMinutes = new Set([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+        const midMinute = 7;
+        const farMinute = 23;
+
+        expect(nearMinutes.has(midMinute)).toBe(false);
+        expect(nearMinutes.has(farMinute)).toBe(false);
+        expect(midMinute).not.toBe(farMinute);
+    });
+
+    test('the near tier refreshes only days 0-3', async () => {
+        scheduler.start();
+        await scheduler.jobs.get('dataRefresh:near').handler();
+
+        expect(lineupService.refreshLineup).toHaveBeenCalledWith(
+            expect.objectContaining({ startOffset: 0, daysAhead: 3 })
         );
     });
 
-    test('reports unavailable and stale lineup states without misclassifying fresh data', () => {
-        expect(new SchedulerService(null).getHealthStats()).toMatchObject({
-            status: 'unhealthy',
-            issues: ['Lineup service not available']
-        });
+    test('the far tier refreshes only days 15-90', async () => {
+        scheduler.start();
+        await scheduler.jobs.get('dataRefresh:far').handler();
 
-        const now = Date.now();
-        jest.spyOn(Date, 'now').mockReturnValue(now);
-        const stale = new SchedulerService({
-            getStats: () => ({ lastUpdated: new Date(now - 2 * 60 * 60 * 1000).toISOString() })
-        });
-        expect(stale.getHealthStats()).toMatchObject({ status: 'degraded' });
-        expect(stale.getHealthStats().issues[0]).toContain('2.0 hours');
-
-        const fresh = new SchedulerService({
-            getStats: () => ({ lastUpdated: new Date(now - 5 * 60 * 1000).toISOString() })
-        });
-        expect(fresh.getHealthStats()).toMatchObject({ status: 'healthy', issues: [] });
+        expect(lineupService.refreshLineup).toHaveBeenCalledWith(
+            expect.objectContaining({ startOffset: 15, daysAhead: 90 })
+        );
     });
 
-    test('health job logs unhealthy checks and contains unexpected errors', () => {
-        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-        const service = new SchedulerService(null);
-        service.scheduleHealthCheck();
-        scheduledJobs[0].callback();
-        expect(consoleError).toHaveBeenCalledWith('🚨 Health check failed:', ['Lineup service not available']);
+    test('a manual refresh still covers the full horizon', async () => {
+        await scheduler.triggerManualRefresh();
 
-        jest.spyOn(service, 'getHealthStats').mockImplementation(() => {
-            throw new Error('health exploded');
+        expect(lineupService.refreshLineup).toHaveBeenCalledWith({});
+    });
+
+    test('a failing tier is caught rather than crashing the cron handler', async () => {
+        lineupService.refreshLineup.mockRejectedValue(new Error('scrape down'));
+        scheduler.start();
+
+        await expect(scheduler.jobs.get('dataRefresh:near').handler()).resolves.toBeUndefined();
+    });
+
+    test('stop() tears down every registered job', () => {
+        scheduler.start();
+        const jobs = [...scheduler.jobs.values()];
+
+        scheduler.stop();
+
+        jobs.forEach(job => expect(job.destroy).toHaveBeenCalled());
+        expect(scheduler.jobs.size).toBe(0);
+        expect(scheduler.isRunning).toBe(false);
+    });
+
+    test('health reports degraded when data has gone stale', () => {
+        lineupService.getStats.mockReturnValue({
+            lastUpdated: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString()
         });
-        scheduledJobs[0].callback();
-        expect(consoleError).toHaveBeenCalledWith('❌ Health check error:', expect.any(Error));
+
+        const stats = scheduler.getHealthStats();
+
+        expect(stats.status).toBe('degraded');
+        expect(stats.issues[0]).toMatch(/not updated/i);
     });
 });

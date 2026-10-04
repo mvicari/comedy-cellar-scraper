@@ -5,7 +5,7 @@ const config = require('../config/default');
 const fs = require('fs').promises;
 const path = require('path');
 const { VENUE_NAMES } = require('../constants/venues');
-const { compareShowTimes } = require('../scraper/time');
+const { compareShowTimes, addDaysToYMD } = require('../scraper/time');
 
 const CACHE_FILE = path.join(process.cwd(), 'data', 'lineup-cache.json');
 
@@ -52,14 +52,28 @@ class LineupService {
             }
         };
 
-        this.refreshPromise = null;
-        // When the last refresh *attempt* started (success or not). On-demand refreshes are
-        // throttled on this, so a scrape that keeps failing can't be re-triggered per request.
+        // Refresh coordination.
+        // `pendingRefreshes` dedupes identical in-flight windows; `refreshChain` serializes
+        // execution so two tiers never scrape concurrently (and no tier gets silently dropped).
+        this.pendingRefreshes = new Map();
+        this.refreshChain = Promise.resolve();
+        // When the last *request-triggered* refresh started (success or not). Only getLineup
+        // stamps this, so a scrape that keeps failing can't be re-triggered per request,
+        // while scheduled tiers never use up the safety-net cooldown.
         this.lastRefreshAttemptAt = null;
         this.stateLoaded = this.loadStateFromFile()
             .catch(err => logger.warn('Failed to load initial state:', err.message));
 
         this.ENABLE_API_ENRICH = process.env.API_ENRICH !== 'false';
+    }
+
+    /**
+     * Back-compat shim: older code and tests checked `refreshPromise` to detect an
+     * in-flight refresh. Report the full-window refresh if one is running.
+     * @returns {Promise|null}
+     */
+    get refreshPromise() {
+        return this.pendingRefreshes.get('full') || null;
     }
 
     /**
@@ -171,11 +185,15 @@ class LineupService {
         if (!this.state.data) {
             // Join an in-flight refresh, but don't start a new full scrape per request while
             // the site is failing (every request used to start one).
-            if (this.refreshPromise || attemptAge > cacheTimeSeconds) {
+            if (this.pendingRefreshes.has('full')) {
+                await this.refreshLineup();
+            } else if (attemptAge > cacheTimeSeconds) {
+                this.lastRefreshAttemptAt = now;
                 await this.refreshLineup();
             }
         } else if (cacheAge > staleRefreshSeconds && attemptAge > staleRefreshSeconds) {
             // Background refresh if stale but we have existing data
+            this.lastRefreshAttemptAt = now;
             this.refreshLineup().catch(err => logger.error('Background refresh failed:', err.message));
         }
 
@@ -222,19 +240,32 @@ class LineupService {
     }
 
     /**
-     * Refresh lineup data from scraper
-     * Prevents concurrent refreshes
+     * Refresh lineup data from the scraper.
+     *
+     * Identical in-flight windows are deduped; different windows are serialized so two
+     * tiers never scrape at the same time.
+     *
+     * @param {Object} [options]
+     * @param {number} [options.startOffset=0] - First day of the window (offset from today)
+     * @param {number} [options.daysAhead] - Last day of the window (offset from today)
+     * @param {string} [options.label] - Human-readable tier name for logs
      * @returns {Promise<Object|null>} Refreshed lineup data or null if failed
      */
-    async refreshLineup() {
-        if (this.refreshPromise) {
-            logger.info('Refresh already in progress, waiting for it to complete...');
-            return this.refreshPromise;
+    async refreshLineup(options = {}) {
+        const startOffset = Math.max(0, Number(options.startOffset) || 0);
+        const daysAhead = Number(options.daysAhead) || config.scraping?.daysAhead || 90;
+        const isPartial = startOffset > 0 || daysAhead < (config.scraping?.daysAhead || 90);
+        const key = isPartial ? `${startOffset}-${daysAhead}` : 'full';
+        const label = options.label || (isPartial ? `days ${startOffset}-${daysAhead}` : 'full horizon');
+
+        const existing = this.pendingRefreshes.get(key);
+        if (existing) {
+            logger.info(`Refresh already in progress for ${label}, reusing it...`);
+            return existing;
         }
 
-        this.lastRefreshAttemptAt = Date.now();
-        this.refreshPromise = (async () => {
-            logger.info('Refreshing lineup data...');
+        const run = async () => {
+            logger.info(`Refreshing lineup data (${label})...`);
             try {
                 // Push diffing needs the persisted baseline, not an empty pre-load state
                 await this.stateLoaded;
@@ -242,47 +273,129 @@ class LineupService {
                 // Clear stale pricing data
                 this.clearStalePricingData();
 
-                // Scrape web data (which internally prioritizes API data if ENABLE_API_ENRICH is true or default scraper behavior)
-                const webData = await this.scrapeLineupData();
+                // An empty result (nothing scraped, or every date failed) leaves state untouched
+                const scraped = await this.scrapeLineupData({ startOffset, daysAhead });
+                if (!scraped) return null;
 
-                // Use the comprehensive data directly, as it already prioritizes API and enriches with HTML details.
                 // Dates the scraper could not fetch at all keep their previous shows rather than
                 // being wiped (and then re-announced to push subscribers once they come back).
-                const finalData = this.preserveShowsForFailedDates(webData, this.state.data?.shows || []);
+                // This must happen before the window replaces its dates in state.
+                const previousShows = this.state.data?.shows || [];
+                const windowData = this.preserveShowsForFailedDates(scraped, previousShows);
 
                 // Track pricing data from the comprehensive result
-                if (finalData && finalData.shows) {
-                    finalData.shows.forEach(show => {
-                        if (show.cover) {
-                            this.trackPricingData(show, show.dataSource || 'unknown');
-                        }
-                    });
-                }
-
-                if (finalData) {
-                    const previousShows = this.state.data?.shows || [];
-                    this.state.data = finalData;
-                    this.state.lastUpdated = new Date().toISOString();
-                    await this.saveStateToFile();
-                    logger.info('Lineup refreshed successfully');
-
-                    // Notify push subscribers about favorites newly added to lineups
-                    if (this.pushService) {
-                        this.pushService.notifyLineupChanges(previousShows, finalData.shows)
-                            .catch(err => logger.warn('Push notification pass failed:', err.message));
+                windowData.shows.forEach(show => {
+                    if (show.cover) {
+                        this.trackPricingData(show, show.dataSource || 'unknown');
                     }
-                    return finalData;
-                }
-            } catch (error) {
-                logger.error('Error refreshing lineup:', error);
-                throw error;
-            } finally {
-                this.refreshPromise = null;
-            }
-            return null;
-        })();
+                });
 
-        return this.refreshPromise;
+                const finalData = isPartial
+                    ? this.mergeWindowIntoState(windowData, { startOffset, daysAhead })
+                    : windowData;
+
+                this.state.data = finalData;
+                this.state.lastUpdated = new Date().toISOString();
+                await this.saveStateToFile();
+                logger.info(`Lineup refreshed successfully (${label}): ${finalData.shows.length} shows total`);
+
+                // Notify push subscribers about favorites newly added to lineups
+                if (this.pushService) {
+                    this.pushService.notifyLineupChanges(previousShows, finalData.shows)
+                        .catch(err => logger.warn('Push notification pass failed:', err.message));
+                }
+                return finalData;
+            } catch (error) {
+                logger.error(`Error refreshing lineup (${label}):`, error);
+                throw error;
+            }
+        };
+
+        // Serialize behind any refresh already running, but surface this call's own result.
+        const promise = this.refreshChain.then(run, run);
+        this.pendingRefreshes.set(key, promise);
+
+        // Keep the chain alive regardless of outcome so one failure can't wedge the queue.
+        this.refreshChain = promise.catch(() => null);
+        promise.catch(() => null).finally(() => {
+            if (this.pendingRefreshes.get(key) === promise) {
+                this.pendingRefreshes.delete(key);
+            }
+        });
+
+        return promise;
+    }
+
+    /**
+     * Merge a freshly-scraped window into the existing full show list.
+     *
+     * Shows whose date falls inside the window are replaced wholesale by the new scrape
+     * (so cancellations and lineup changes propagate); shows outside the window are kept
+     * as-is. Past shows are dropped.
+     *
+     * @param {Object} windowData - Result from a windowed scrape
+     * @param {Object} bounds
+     * @param {number} bounds.startOffset
+     * @param {number} bounds.daysAhead
+     * @returns {Object} Merged lineup data
+     */
+    mergeWindowIntoState(windowData, bounds) {
+        const existing = this.state.data?.shows || [];
+        const { start, end } = this.windowDateBounds(bounds);
+        const todayNY = this.nyDateString(0);
+
+        const outsideWindow = existing.filter(show => {
+            const date = show.displayDate || show.date;
+            if (!date) return false;
+            if (date < todayNY) return false; // drop shows that have rolled into the past
+            return date < start || date > end;
+        });
+
+        const merged = [...outsideWindow, ...windowData.shows];
+        merged.sort((a, b) => {
+            const dateA = a.displayDate || a.date || '';
+            const dateB = b.displayDate || b.date || '';
+            if (dateA !== dateB) return dateA.localeCompare(dateB);
+            // Not a text compare: "10:00 pm" would sort before "7:00 pm"
+            return compareShowTimes(a.time, b.time);
+        });
+
+        return {
+            ...(this.state.data || {}),
+            ...windowData,
+            shows: merged,
+            totalShows: merged.length,
+            lastUpdated: new Date().toISOString()
+        };
+    }
+
+    /**
+     * Get the YYYY-MM-DD date in New York, offset by N days.
+     * @param {number} offsetDays
+     * @returns {string}
+     */
+    nyDateString(offsetDays = 0) {
+        const todayNY = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'America/New_York',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).format(new Date());
+        // Calendar-day stepping, the same helper the scraper builds its dates with, so
+        // window bounds and scraped dates agree across DST transitions.
+        return addDaysToYMD(todayNY, offsetDays);
+    }
+
+    /**
+     * Convert day offsets into inclusive YYYY-MM-DD bounds.
+     * @param {Object} bounds
+     * @returns {{start: string, end: string}}
+     */
+    windowDateBounds({ startOffset, daysAhead }) {
+        return {
+            start: this.nyDateString(startOffset),
+            end: this.nyDateString(daysAhead)
+        };
     }
 
     /**
@@ -311,15 +424,17 @@ class LineupService {
 
     /**
      * Scrape lineup data using comprehensive scraper
+     * @param {Object} [options]
+     * @param {number} [options.startOffset=0]
+     * @param {number} [options.daysAhead]
      * @returns {Promise<Object|null>} Scraped data or null if no data available
-     * @throws {Error} If scraping fails
      */
-    async scrapeLineupData() {
+    async scrapeLineupData(options = {}) {
         try {
-            const daysAhead = config.scraping?.daysAhead || 90;
-            logger.info(`Scraping Comedy Cellar shows for next ${daysAhead} days...`);
+            const daysAhead = Number(options.daysAhead) || config.scraping?.daysAhead || 90;
+            const startOffset = Math.max(0, Number(options.startOffset) || 0);
 
-            const data = await this.scraper.scrapeAllUpcomingShows(daysAhead);
+            const data = await this.scraper.scrapeAllUpcomingShows(daysAhead, { startOffset });
 
             if (data && data.shows && data.shows.length > 0) {
                 logger.info(`Found ${data.shows.length} shows across ${Object.keys(data.venues || {}).length} cities`);
