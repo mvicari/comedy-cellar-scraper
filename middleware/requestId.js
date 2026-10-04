@@ -13,7 +13,11 @@ const logger = require('../utils/logger');
 function requestIdMiddleware() {
     return (req, res, next) => {
         // Generate or use existing request ID
-        const requestId = req.headers['x-request-id'] || randomUUID();
+        // Only echo well-formed caller IDs; anything else (oversized, odd characters) gets a fresh one.
+        const supplied = req.headers['x-request-id'];
+        const requestId = typeof supplied === 'string' && /^[\w.-]{1,64}$/.test(supplied)
+            ? supplied
+            : randomUUID();
         req.id = requestId;
 
         // Set response header
@@ -21,14 +25,6 @@ function requestIdMiddleware() {
 
         // Run the rest of the request handling within correlation context
         logger.runWithCorrelationId(() => {
-            // Add request context to logger
-            logger.defaultMeta = {
-                ...logger.defaultMeta,
-                requestId,
-                method: req.method,
-                url: req.url
-            };
-
             // Log request start
             logger.debug('Request started', {
                 requestId,

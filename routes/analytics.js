@@ -3,6 +3,8 @@ const router = express.Router();
 const logger = require('../utils/logger').child('AnalyticsRoutes');
 const { createApiKeyAuth } = require('../middleware/apiKeyAuth');
 
+const MAX_EVENTS_PER_BATCH = 100;
+
 let analyticsStore = null;
 
 /**
@@ -28,7 +30,12 @@ router.post('/', async (req, res) => {
         if (!analyticsStore) {
             return res.status(503).json({ error: 'Analytics store not initialized' });
         }
-        const { sessionId, events } = req.body;
+        const { sessionId, events } = req.body || {};
+        if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 100 ||
+            !Array.isArray(events) || events.length > MAX_EVENTS_PER_BATCH ||
+            !events.every(e => e && typeof e === 'object' && !Array.isArray(e))) {
+            return res.status(400).json({ error: 'Invalid analytics payload' });
+        }
 
         await analyticsStore.store(sessionId, events);
 
@@ -48,12 +55,13 @@ router.get('/', async (req, res) => {
         }
         const { limit = 100, event, sessionId, startTime, endTime } = req.query;
 
+        const parsedLimit = parseInt(limit, 10);
         const options = {
-            limit: parseInt(limit),
+            limit: Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 1000) : 100,
             event,
             sessionId,
-            startTime: startTime ? parseInt(startTime) : undefined,
-            endTime: endTime ? parseInt(endTime) : undefined
+            startTime: startTime ? parseInt(startTime, 10) : undefined,
+            endTime: endTime ? parseInt(endTime, 10) : undefined
         };
 
         const results = await analyticsStore.query(options);

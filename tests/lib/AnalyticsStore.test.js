@@ -94,6 +94,28 @@ describe('AnalyticsStore', () => {
         await expect(store.flush()).resolves.toBeUndefined();
     });
 
+    test('entries stored during a flush are kept, and overlapping flushes do not duplicate', async () => {
+        await store.createNewFile();
+        store.memoryBuffer = [{ sessionId: 'a', events: [], timestamp: 1 }];
+
+        const first = store.flush();
+        const overlapping = store.flush();
+        store.memoryBuffer.push({ sessionId: 'late', events: [], timestamp: 2 });
+        await Promise.all([first, overlapping]);
+
+        expect(store.memoryBuffer.map(entry => entry.sessionId)).toEqual(['late']);
+        await store.flush();
+        const saved = JSON.parse(await fs.readFile(store.currentFile, 'utf8'));
+        expect(saved.map(entry => entry.sessionId)).toEqual(['a', 'late']);
+    });
+
+    test('a failed flush returns the entries to the buffer', async () => {
+        store.currentFile = path.join(analyticsDir, 'missing-dir', 'file.json');
+        store.memoryBuffer = [{ sessionId: 'keep', events: [], timestamp: 1 }];
+        await store.flush();
+        expect(store.memoryBuffer.map(entry => entry.sessionId)).toEqual(['keep']);
+    });
+
     test('recovers from a corrupted current file while flushing buffered data', async () => {
         store.currentFile = path.join(analyticsDir, 'analytics-corrupted.json');
         await fs.writeFile(store.currentFile, '{not json');

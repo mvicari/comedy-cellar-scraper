@@ -85,6 +85,26 @@ describe('core middleware', () => {
         expect(res.setHeader).toHaveBeenCalledWith('X-Request-ID', req.id);
     });
 
+    test('request ID middleware replaces malformed or oversized caller IDs', () => {
+        for (const bad of ['has spaces', 'a'.repeat(65), 'x\ty']) {
+            const req = { headers: { 'x-request-id': bad }, method: 'GET', url: '/', ip: '::1', get: jest.fn() };
+            requestIdMiddleware()(req, createResponse(), jest.fn());
+            expect(req.id).toEqual(expect.stringMatching(/^[0-9a-f-]{36}$/));
+        }
+    });
+
+    test('timeout middleware can skip long-running requests', () => {
+        jest.useFakeTimers();
+        const res = createResponse();
+        const next = jest.fn();
+        timeoutMiddleware(50, { skip: (req) => req.path === '/api/refresh' })(
+            { method: 'POST', url: '/api/refresh', path: '/api/refresh' }, res, next
+        );
+        expect(next).toHaveBeenCalledTimes(1);
+        jest.advanceTimersByTime(1000);
+        expect(res.status).not.toHaveBeenCalled();
+    });
+
     test('timeout middleware returns 504 only while a response is still open', () => {
         jest.useFakeTimers();
         const req = { method: 'GET', url: '/slow' };

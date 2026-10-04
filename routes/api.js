@@ -9,29 +9,14 @@ const logger = require('../utils/logger').child('ApiRoutes');
 const ValidationService = require('../services/ValidationService');
 const { createAdminAuth, requireCsrf } = require('../middleware/adminSession');
 
-// ETag cache to reduce CPU overhead on repeated requests
-const etagCache = new Map();
-const ETAG_TTL_MS = 60000;
-
-function generateETag(key, data) {
-    const cached = etagCache.get(key);
-    if (cached && Date.now() - cached.timestamp < ETAG_TTL_MS) {
-        return cached.etag;
-    }
-
-    const etag = `"${crypto.createHash('md5').update(JSON.stringify(data)).digest('hex')}"`;
-    etagCache.set(key, { etag, timestamp: Date.now() });
-
-    if (etagCache.size > 100) {
-        const now = Date.now();
-        for (const [k, v] of etagCache.entries()) {
-            if (now - v.timestamp > ETAG_TTL_MS) {
-                etagCache.delete(k);
-            }
-        }
-    }
-
-    return etag;
+/**
+ * Cheap validator derived from the data version (lastUpdated) plus the request shape.
+ * Hashing the serialized payload cost O(payload) per key, and a per-key cache made the
+ * ETag outlive the data it described for up to a minute after each refresh.
+ */
+function generateETag(key, lineupData, totalShows) {
+    const version = `${lineupData.lastUpdated || ''}|${totalShows}|${key}`;
+    return `W/"${crypto.createHash('sha1').update(version).digest('base64url')}"`;
 }
 
 // Store references to services
@@ -137,15 +122,13 @@ router.get('/lineup', async (req, res) => {
         const etagKey = isPaginated
             ? `${date || 'all'}-${location || 'all'}-${pagination.page}-${pagination.limit}`
             : `${date || 'all'}-${location || 'all'}-all`;
-        const etag = generateETag(etagKey, responseData);
-        const clientEtag = req.get('If-None-Match');
+        res.set('ETag', generateETag(etagKey, lineupData, totalShows));
+        res.set('Cache-Control', 'private, max-age=60');
 
-        if (clientEtag === etag) {
+        if (req.fresh) {
             return res.status(304).end();
         }
 
-        res.set('ETag', etag);
-        res.set('Cache-Control', 'private, max-age=60');
         res.json(responseData);
     } catch (error) {
         logger.error('Error fetching lineup:', error);
@@ -173,10 +156,7 @@ router.get('/locations', async (req, res) => {
         res.json(locations);
     } catch (error) {
         logger.error('Error fetching locations:', error);
-        res.status(500).json({
-            error: 'Failed to fetch locations',
-            message: error.message
-        });
+        res.status(500).json({ error: 'Failed to fetch locations' });
     }
 });
 
@@ -197,10 +177,7 @@ router.get('/stats', async (req, res) => {
         res.json(stats);
     } catch (error) {
         logger.error('Error fetching stats:', error);
-        res.status(500).json({
-            error: 'Failed to fetch statistics',
-            message: error.message
-        });
+        res.status(500).json({ error: 'Failed to fetch statistics' });
     }
 });
 
@@ -220,6 +197,7 @@ router.post('/refresh', authenticateAdmin, requireCsrf, async (req, res) => {
         logger.info('Manual data refresh triggered via API');
         await lineupService.refreshLineup();
 
+        if (res.headersSent) return;
         res.json({
             success: true,
             message: 'Data refresh completed',
@@ -227,10 +205,8 @@ router.post('/refresh', authenticateAdmin, requireCsrf, async (req, res) => {
         });
     } catch (error) {
         logger.error('Error during manual refresh:', error);
-        res.status(500).json({
-            error: 'Failed to refresh data',
-            message: error.message
-        });
+        if (res.headersSent) return;
+        res.status(500).json({ error: 'Failed to refresh data' });
     }
 });
 
@@ -243,7 +219,6 @@ router.get('/health', (req, res) => {
         status: 'healthy',
         timestamp: new Date().toISOString(),
         uptime: process.uptime(),
-        memory: process.memoryUsage(),
         lineupService: lineupService ? 'available' : 'unavailable'
     };
 

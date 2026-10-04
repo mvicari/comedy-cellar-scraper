@@ -92,6 +92,16 @@ const adminAuthLimiter = rateLimit({
     message: { error: 'Too many authentication attempts, please try again later' }
 });
 
+// Unauthenticated writes to disk (push subscriptions): much tighter than reads.
+const pushWriteLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => req.method !== 'POST',
+    message: { error: 'Too many requests, please try again later' }
+});
+
 const adminLoginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
@@ -142,8 +152,12 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use(express.json({ limit: '10mb' }));
-app.use(adminSession.middleware);
+// Analytics batches are admin-key authenticated and may be larger; everything else is tiny
+// (push subscriptions, login). Mounted first: once parsed, the global parser skips the body.
+app.use('/api/analytics', express.json({ limit: '256kb' }));
+app.use(express.json({ limit: '16kb' }));
+// Sessions only matter for the admin UI and API; skip the store lookup for static assets.
+app.use(['/admin', '/api'], adminSession.middleware);
 
 // Normalize Permissions-Policy
 app.use((req, res, next) => {
@@ -171,7 +185,8 @@ if (process.env.NODE_ENV === 'production') {
 
 // Apply middleware
 app.use(requestIdMiddleware());
-app.use(timeoutMiddleware());
+// A manual refresh is a full scrape and legitimately outlasts the generic request timeout.
+app.use(timeoutMiddleware(60000, { skip: (req) => req.path === '/api/refresh' }));
 
 const adminSessionRouter = createAdminSessionRouter({
     config: config.session,
@@ -201,43 +216,51 @@ app.get('/admin', requireAdminPageSession, (req, res) => {
 app.get('/admin.html', (req, res) => res.redirect(303, '/admin'));
 app.get('/admin-login.html', (req, res) => res.redirect(303, '/admin/login'));
 
-// Static files with caching headers
-app.use(express.static('public', {
-    setHeaders: (res, filePath) => {
-        const basename = path.basename(filePath);
-        const ext = path.extname(filePath).toLowerCase();
+// Static files with caching headers.
+// `immutable` is only safe for URLs that change when the content does, i.e. those carrying a
+// ?v= cache-buster. Unversioned code must revalidate or users stay on stale JS/CSS after a deploy.
+const VERSIONED_ASSET_EXTENSIONS = ['.css', '.js', '.mjs', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp',
+    '.woff', '.woff2', '.ttf', '.eot'];
+const CODE_EXTENSIONS = ['.css', '.js', '.mjs'];
 
-        if (basename === 'sw.js') {
-            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-            res.setHeader('Pragma', 'no-cache');
-            res.setHeader('Expires', '0');
-            return;
-        }
+function setStaticHeaders(res, filePath) {
+    const basename = path.basename(filePath);
+    const ext = path.extname(filePath).toLowerCase();
 
-        if (basename === 'index.html' || basename.startsWith('admin') || ext === '.html') {
-            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
-            return;
-        }
-
-        if (['.css', '.js', '.mjs', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.woff', '.woff2', '.ttf', '.eot'].includes(ext)) {
-            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-            return;
-        }
-
-        if (ext === '.json') {
-            res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
-            return;
-        }
-
-        res.setHeader('Cache-Control', 'public, max-age=3600');
+    if (basename === 'sw.js') {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+        return;
     }
-}));
 
-// Request logging middleware
-app.use((req, res, next) => {
-    logger.debug(`${req.method} ${req.url} - IP: ${req.ip} - User-Agent: ${req.get('User-Agent')}`);
-    next();
-});
+    if (basename === 'index.html' || basename.startsWith('admin') || ext === '.html') {
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+        return;
+    }
+
+    if (VERSIONED_ASSET_EXTENSIONS.includes(ext)) {
+        const version = res.req && res.req.query && res.req.query.v;
+        if (typeof version === 'string' && version) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (CODE_EXTENSIONS.includes(ext)) {
+            // Cheap 304s via ETag/Last-Modified from express.static
+            res.setHeader('Cache-Control', 'no-cache');
+        } else {
+            res.setHeader('Cache-Control', 'public, max-age=86400');
+        }
+        return;
+    }
+
+    if (ext === '.json') {
+        res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+        return;
+    }
+
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+}
+
+app.use(express.static('public', { setHeaders: setStaticHeaders }));
 
 // Monitoring middleware for request tracking
 app.use(monitoringService.middleware());
@@ -253,14 +276,18 @@ app.get('/health', (req, res) => {
 });
 
 // Mount API Routes
+// Apply the general limiter exactly once. Repeating it on every `app.use('/api', ...)` line
+// charged a request once per mount it passed through (2-4x), cutting the real limit to 25-50%.
+app.use('/api', apiLimiter);
 app.use(['/api/metrics', '/api/performance'], adminAuthLimiter);
-app.use('/api', apiLimiter, monitoringRoutes.router); // Monitoring routes (health, metrics, performance)
+app.use('/api', monitoringRoutes.router); // Monitoring routes (health, metrics, performance)
 app.use('/api/refresh', adminAuthLimiter); // Tight failure limit before route-level admin authentication
-app.use('/api', apiLimiter, apiRoutes.router); // General API routes (lineup, locations, stats, refresh)
-app.use('/api/analytics', adminAuthLimiter, apiLimiter, analyticsRoutes.router); // Analytics routes
-app.use('/api', apiLimiter, pushRoutes.router); // Web Push subscription routes
+app.use('/api', apiRoutes.router); // General API routes (lineup, locations, stats, refresh)
+app.use('/api/analytics', adminAuthLimiter, analyticsRoutes.router); // Analytics routes
+app.use('/api/push', pushWriteLimiter);
+app.use('/api', pushRoutes.router); // Web Push subscription routes
 // Admin router applies auth middleware to everything that reaches it — keep it last
-app.use('/api', adminAuthLimiter, apiLimiter, adminRoutes.router); // Admin routes
+app.use('/api', adminAuthLimiter, adminRoutes.router); // Admin routes
 
 // Serve the main page
 app.get('/', (req, res) => {
@@ -275,6 +302,24 @@ app.get(/^\/icon-\d+x\d+\.png$/, (req, res) => {
 // Favicon redirect - browsers request .ico by default
 app.get('/favicon.ico', (req, res) => {
     res.redirect(302, '/favicon.svg');
+});
+
+// Final error handler: never leak stack traces or internal messages to clients.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+    const status = err.status || err.statusCode || 500;
+    if (res.headersSent) return res.end();
+
+    if (status >= 500) {
+        logger.error(`Unhandled error on ${req.method} ${req.originalUrl}:`, err);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+    const messages = {
+        400: 'Bad request',
+        403: 'Forbidden',
+        413: 'Payload too large'
+    };
+    return res.status(status).json({ error: messages[status] || 'Request failed' });
 });
 
 // Graceful shutdown handler

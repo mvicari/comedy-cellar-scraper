@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const logger = require('../utils/logger').child('MonitoringRoutes');
 const { createAdminAuth } = require('../middleware/adminSession');
+const { apiKeysMatch } = require('../middleware/apiKeyAuth');
 
 let monitoringService = null;
 const authenticateAdmin = createAdminAuth({
@@ -12,6 +13,12 @@ const preventCaching = (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
 };
+
+// Detailed health (DB stats, heap sizes) is admin-only; anonymous probes get status only.
+function isAdminRequest(req) {
+    return req.session?.adminAuthenticated === true ||
+        apiKeysMatch(req.get('X-Admin-API-Key'), process.env.ADMIN_API_KEY);
+}
 
 function initializeMonitoringRoutes(service) {
     monitoringService = service;
@@ -26,12 +33,19 @@ router.get('/health', async (req, res) => {
         const statusCode = health.status === 'healthy'
             ? 200
             : health.status === 'degraded' ? 207 : 503;
-        res.status(statusCode).json(health);
+        if (isAdminRequest(req)) {
+            res.set('Cache-Control', 'no-store');
+            return res.status(statusCode).json(health);
+        }
+        res.status(statusCode).json({
+            status: health.status,
+            timestamp: health.timestamp,
+            uptime: health.uptime
+        });
     } catch (error) {
         logger.error('Error in health check:', error);
         res.status(503).json({
             status: 'unhealthy',
-            error: error.message,
             timestamp: new Date().toISOString()
         });
     }

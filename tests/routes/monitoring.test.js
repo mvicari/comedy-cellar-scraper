@@ -47,11 +47,29 @@ describe('monitoring routes', () => {
         expect(response.body).toEqual({ status });
     });
 
+    test('anonymous health hides DB stats and heap details; admins get the full report', async () => {
+        const full = {
+            status: 'healthy',
+            timestamp: 't',
+            uptime: 5,
+            checks: { database: { stats: { shows: 1 } }, memory: { heapUsed: 10 } }
+        };
+        const service = { getHealthCheck: jest.fn().mockResolvedValue(full) };
+        const app = loadRoutes(service);
+
+        const anonymous = await request(app).get('/health');
+        expect(anonymous.body).toEqual({ status: 'healthy', timestamp: 't', uptime: 5 });
+
+        const admin = await authenticatedGet(app, '/health');
+        expect(admin.body).toEqual(full);
+    });
+
     test('returns a safe health error when the check rejects', async () => {
         const service = { getHealthCheck: jest.fn().mockRejectedValue(new Error('database unavailable')) };
         const response = await request(loadRoutes(service)).get('/health');
         expect(response.status).toBe(503);
-        expect(response.body).toMatchObject({ status: 'unhealthy', error: 'database unavailable' });
+        expect(response.body).toMatchObject({ status: 'unhealthy' });
+        expect(JSON.stringify(response.body)).not.toContain('database unavailable');
         expect(response.body.timestamp).toEqual(expect.any(String));
     });
 

@@ -280,5 +280,46 @@ describe('API Integration Tests', () => {
                 .set('If-None-Match', etag)
                 .expect(304);
         });
+
+        test('ETag changes as soon as the data version changes', async () => {
+            mockLineupService.getLineup.mockResolvedValue({
+                shows: [{ id: '1', date: '2024-01-15' }], lastUpdated: '2024-01-15T10:00:00.000Z'
+            });
+            const first = await request(app).get('/api/lineup').expect(200);
+
+            mockLineupService.getLineup.mockResolvedValue({
+                shows: [{ id: '1', date: '2024-01-15' }], lastUpdated: '2024-01-15T10:05:00.000Z'
+            });
+            const second = await request(app)
+                .get('/api/lineup')
+                .set('If-None-Match', first.headers.etag)
+                .expect(200);
+            expect(second.headers.etag).not.toBe(first.headers.etag);
+        });
+    });
+
+    describe('error and health responses', () => {
+        test('health does not expose process memory', async () => {
+            const response = await request(app).get('/api/health').expect(200);
+            expect(response.body).not.toHaveProperty('memory');
+        });
+
+        test('stats/locations failures do not leak internal messages', async () => {
+            mockLineupService.getStats.mockImplementation(() => { throw new Error('secret path /etc/x'); });
+            mockLineupService.getLocations.mockImplementation(() => { throw new Error('secret path /etc/y'); });
+            for (const url of ['/api/stats', '/api/locations']) {
+                const response = await request(app).get(url).expect(500);
+                expect(JSON.stringify(response.body)).not.toContain('secret');
+            }
+        });
+
+        test('refresh failures return a generic message', async () => {
+            mockLineupService.refreshLineup.mockRejectedValue(new Error('scrape exploded'));
+            const response = await request(app)
+                .post('/api/refresh')
+                .set('X-Admin-API-Key', 'refresh-admin-secret')
+                .expect(500);
+            expect(response.body).toEqual({ error: 'Failed to refresh data' });
+        });
     });
 });

@@ -55,6 +55,40 @@ describe('push routes', () => {
         expect(service.subscribe).toHaveBeenCalledWith(subscription, ['Alice']);
     });
 
+    test('rejects private/IP-literal endpoints, oversized fields and extra-large favorites lists', async () => {
+        const service = { enabled: true, subscribe: jest.fn().mockResolvedValue(undefined) };
+        const app = loadRoutes(service);
+        const bad = [
+            { subscription: { endpoint: 'https://127.0.0.1/x' } },
+            { subscription: { endpoint: 'https://localhost/x' } },
+            { subscription: { endpoint: 'https://[::1]/x' } },
+            { subscription: { endpoint: 'https://intranet/x' } },
+            { subscription: { endpoint: 'https://push.example/' + 'a'.repeat(3000) } },
+            { subscription: { endpoint: 'https://push.example/x', keys: { auth: 'a'.repeat(300) } } },
+            { subscription: { endpoint: 'https://push.example/x' }, favorites: 'nope' },
+            { subscription: { endpoint: 'https://push.example/x' }, favorites: new Array(501).fill('a') }
+        ];
+        for (const body of bad) {
+            const response = await request(app).post('/push/subscribe').send(body);
+            expect(response.status).toBe(400);
+        }
+        expect(service.subscribe).not.toHaveBeenCalled();
+    });
+
+    test('stores only the known subscription fields', async () => {
+        const service = { enabled: true, subscribe: jest.fn().mockResolvedValue(undefined) };
+        const subscription = {
+            endpoint: 'https://push.example/sub/1',
+            keys: { p256dh: 'p', auth: 'a', junk: 'x'.repeat(1000) },
+            junk: { big: true }
+        };
+        await request(loadRoutes(service)).post('/push/subscribe').send({ subscription });
+        expect(service.subscribe).toHaveBeenCalledWith(
+            { endpoint: 'https://push.example/sub/1', keys: { p256dh: 'p', auth: 'a' } },
+            undefined
+        );
+    });
+
     test('returns a stable failure when subscription persistence fails', async () => {
         const service = { enabled: true, subscribe: jest.fn().mockRejectedValue(new Error('disk full')) };
         const response = await request(loadRoutes(service)).post('/push/subscribe').send({
