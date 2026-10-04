@@ -35,7 +35,7 @@ LOG_FILE=logs/app.log
 
 # Scraping Configuration
 SCRAPE_DAYS_AHEAD=90
-SCRAPE_DELAY_MS=100
+SCRAPE_MIN_GAP_MS=1000
 SCRAPE_ENRICH_RES_ALMOST=false
 
 # Scheduled Jobs
@@ -45,7 +45,7 @@ SCRAPE_ENRICH_RES_ALMOST=false
 # near tier, days 0-3 (lineups publish, seats sell)
 CRON_DATA_REFRESH=*/5 * * * *
 # mid tier, days 4-14
-CRON_DATA_REFRESH_MID=7,37 * * * *
+CRON_DATA_REFRESH_MID=7 */2 * * *
 # far tier, days 15 to SCRAPE_DAYS_AHEAD (recurring specials only)
 CRON_DATA_REFRESH_FAR=23 4,16 * * *
 CRON_CACHE_CLEANUP=0 0 * * *

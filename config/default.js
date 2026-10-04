@@ -53,7 +53,7 @@ module.exports = {
     api: {
         baseUrl: process.env.API_BASE_URL || 'https://www.comedycellar.com',
         timeout: parseInteger('API_TIMEOUT', 10000, { min: 1 }),
-        retryAttempts: parseInteger('API_RETRY_ATTEMPTS', 3, { min: 0 }),
+        retryAttempts: parseInteger('API_RETRY_ATTEMPTS', 1, { min: 0 }),
         retryDelay: 2000
     },
     analytics: {
@@ -89,7 +89,7 @@ module.exports = {
         // re-scraping the full 90-day horizon every 5 minutes is ~95% wasted requests.
         // Offsets are staggered so the three tiers don't fire on the same minute.
         dataRefresh: process.env.CRON_DATA_REFRESH || '*/5 * * * *', // near tier: every 5 minutes
-        dataRefreshMid: process.env.CRON_DATA_REFRESH_MID || '7,37 * * * *', // mid tier: twice hourly
+        dataRefreshMid: process.env.CRON_DATA_REFRESH_MID || '7 */2 * * *', // mid tier: every 2 hours
         dataRefreshFar: process.env.CRON_DATA_REFRESH_FAR || '23 4,16 * * *', // far tier: twice daily
         healthCheck: '*/10 * * * *', // Every 10 minutes
         cacheCleanup: process.env.CRON_CACHE_CLEANUP || '0 0 * * *' // Every midnight
@@ -105,7 +105,8 @@ module.exports = {
         maxEmptyDays: 21, // Stop after 21 consecutive days with no shows
         concurrency: 5, // Max parallel date requests
         daysAhead: scrapeDaysAhead, // Full horizon
-        delayMs: parseInteger('SCRAPE_DELAY_MS', 100, { min: 50 }), // Delay between requests
+        // Minimum gap between any two requests to comedycellar.com (enforced in lib/cellarHttp)
+        minGapMs: parseInteger('SCRAPE_MIN_GAP_MS', 1000, { min: 250 }),
         maxDaysAhead: 365, // Look ahead 1 year
         // A user request only triggers a refresh when data is older than this (the cron
         // scheduler is the primary refresher; this is just a safety net if it stalls)
