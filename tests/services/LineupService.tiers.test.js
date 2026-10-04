@@ -19,6 +19,9 @@ jest.mock('fs', () => ({
 
 jest.mock('../../comprehensive-scraper');
 jest.mock('../../lib/ComedyCellarAPIClient');
+jest.mock('../../lib/cellarHttp', () => ({
+    getCooldown: jest.fn(() => ({ active: false, until: null, level: 0, reason: null }))
+}));
 jest.mock('../../utils/logger', () => ({
     child: () => ({
         info: jest.fn(),
@@ -273,5 +276,32 @@ describe('LineupService tiered refresh', () => {
             await service.refreshLineup({ startOffset: 0, daysAhead: 3 });
             expect(service.pendingRefreshes.size).toBe(0);
         });
+    });
+});
+
+describe('cooldown', () => {
+    const cellarHttp = require('../../lib/cellarHttp');
+    const cooldown = { active: true, until: '2099-01-01T00:00:00.000Z', level: 1, reason: 'HTTP 429' };
+
+    test('a refresh during a cooldown does not scrape and leaves state untouched', async () => {
+        const service = new LineupService({});
+        await service.stateLoaded;
+        const before = { shows: [{ date: '2099-01-01', time: '8:00 pm', location: 'MacDougal Street' }] };
+        service.state.data = before;
+        service.scraper.scrapeAllUpcomingShows = jest.fn();
+        cellarHttp.getCooldown.mockReturnValueOnce(cooldown);
+
+        await expect(service.refreshLineup({ startOffset: 0, daysAhead: 3 })).resolves.toBeNull();
+
+        expect(service.scraper.scrapeAllUpcomingShows).not.toHaveBeenCalled();
+        expect(service.state.data).toBe(before);
+        expect(service.pendingRefreshes.size).toBe(0);
+    });
+
+    test('getStats reports the cooldown', () => {
+        const service = new LineupService({});
+        cellarHttp.getCooldown.mockReturnValueOnce(cooldown);
+
+        expect(service.getStats().outbound).toEqual({ cooldown });
     });
 });

@@ -1,5 +1,6 @@
 const ComprehensiveComedyCellarScraper = require('../comprehensive-scraper');
 const ComedyCellarAPIClient = require('../lib/ComedyCellarAPIClient');
+const cellarHttp = require('../lib/cellarHttp');
 const logger = require('../utils/logger').child('LineupService');
 const config = require('../config/default');
 const fs = require('fs').promises;
@@ -257,6 +258,14 @@ class LineupService {
         const isPartial = startOffset > 0 || daysAhead < (config.scraping?.daysAhead || 90);
         const key = isPartial ? `${startOffset}-${daysAhead}` : 'full';
         const label = options.label || (isPartial ? `days ${startOffset}-${daysAhead}` : 'full horizon');
+
+        // While the Cellar is blocking us every request would fail fast anyway. Skipping here
+        // keeps it to one log line per tick and leaves state exactly as it was.
+        const cooldown = cellarHttp.getCooldown();
+        if (cooldown.active) {
+            logger.warn(`Skipping refresh (${label}): comedycellar.com cooldown until ${cooldown.until}`);
+            return null;
+        }
 
         const existing = this.pendingRefreshes.get(key);
         if (existing) {
@@ -566,6 +575,7 @@ class LineupService {
      * @returns {number} returns.totalShows - Total number of shows
      * @returns {string} returns.lastUpdated - Last update timestamp
      * @returns {Object} returns.pricingStats - Pricing statistics
+     * @returns {Object} returns.outbound - Cooldown state for requests to comedycellar.com
      */
     getStats() {
         return {
@@ -574,6 +584,9 @@ class LineupService {
             pricingStats: {
                 totalTrackedPrices: this.state.pricingData.sources.size,
                 inconsistenciesCount: this.state.pricingData.inconsistencies.length
+            },
+            outbound: {
+                cooldown: cellarHttp.getCooldown()
             }
         };
     }
