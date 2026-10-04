@@ -141,8 +141,11 @@ class AutoComplete {
             e.stopPropagation();
         });
 
-        // Keep dropdown aligned on scroll/resize/viewport changes
-        this._reposition = () => this.positionDropdown();
+        // Keep dropdown aligned on scroll/resize/viewport changes. Skip while
+        // hidden: positioning reads layout, and this runs on every scroll event.
+        this._reposition = () => {
+            if (this.isVisible) this.positionDropdown();
+        };
         window.addEventListener('scroll', this._reposition, true);
         window.addEventListener('resize', this._reposition, true);
         if (window.visualViewport) {
@@ -273,8 +276,8 @@ class AutoComplete {
         this.shows.forEach(show => {
             if (show.comedians) {
                 show.comedians.forEach(comedian => {
-                    const name = comedian.name || comedian;
-                    if (name.toLowerCase().includes(queryLower)) {
+                    const name = typeof comedian === 'string' ? comedian : (comedian && comedian.name) || '';
+                    if (name && name.toLowerCase().includes(queryLower)) {
                         // Use comedian name as key to deduplicate
                         if (!suggestions.has(name)) {
                             suggestions.set(name, {
@@ -506,7 +509,7 @@ class AutoComplete {
             if (showCount === 1) {
                 const show = suggestion.shows[0];
                 const venueLabel = this.displayVenueForShow(show);
-                return `${venueLabel} • ${show.date || ''}`;
+                return `${venueLabel} • ${show.displayDate || show.date || ''}`;
             } else {
                 // Multiple shows - show count and first venue
                 const firstShow = suggestion.shows[0];

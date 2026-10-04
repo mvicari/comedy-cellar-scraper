@@ -1,8 +1,8 @@
 /**
  * Service Worker for Comedy Cellar PWA
  */
-const STATIC_CACHE = 'comedy-cellar-static-v23';
-const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v23';
+const STATIC_CACHE = 'comedy-cellar-static-v24';
+const DYNAMIC_CACHE = 'comedy-cellar-dynamic-v24';
 const API_TIMEOUT_MS = 8000;
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const CACHE_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -11,27 +11,24 @@ let lastCacheCleanupAt = 0;
 let cacheCleanupPromise = null;
 
 // This will force the service worker to update when changed
-const BUILD_VERSION = '2.0.6';
+const BUILD_VERSION = '7.0.0';
 
 // Files to cache on install
 const STATIC_FILES = [
     '/',
     '/index.html',
     '/lineup.json',
-    // Versioned entry assets and their imports support a complete first offline load.
-    '/style.css?v=6.0.6',
-    '/styles/base.css?v=5.2.0',
-    '/styles/components.css?v=5.2.0',
-    '/styles/responsive-theme.css?v=5.2.0',
-    '/styles/enhancements.css?v=5.3.0',
-    '/styles/rectilinear.css?v=6.0.6',
-    '/AutoComplete.js',
-    '/script.js?v=6.0.0',
-    '/modules/date-utils.mjs',
-    '/modules/show-utils.mjs',
-    '/modules/browser-services.mjs',
+    // Versioned entry assets and their imports support a complete first offline
+    // load. Keep these ?v= values identical to index.html and script.js imports.
+    '/styles/markdown.css?v=7.0.0',
+    '/AutoComplete.js?v=7.0.0',
+    '/script.js?v=7.0.0',
+    '/modules/date-utils.mjs?v=7.0.0',
+    '/modules/show-utils.mjs?v=7.0.0',
+    '/modules/browser-services.mjs?v=7.0.0',
+    '/celebrity-pseudonyms.json',
     '/favicon.svg',
-    '/manifest.json?v=2.0.0'
+    '/manifest.json?v=7.0.0'
 ];
 
 // Install event
@@ -339,7 +336,7 @@ async function handleStaticRequest(request) {
     }
 
     // Network-first for CSS to avoid stale styles after deploy
-    if (url.pathname === '/style.css' || url.pathname.startsWith('/styles/')) {
+    if (url.pathname.startsWith('/styles/')) {
         try {
             const networkResponse = await fetch(request, { cache: 'no-cache' });
             if (networkResponse && networkResponse.ok) {
@@ -354,11 +351,14 @@ async function handleStaticRequest(request) {
         }
     }
 
-    // Network-first for main app scripts to avoid stale JS after deploy
+    // Network-first for main app scripts to avoid stale JS after deploy, and
+    // for JSON data (lineup.json fallback, pseudonyms, manifest), which would
+    // otherwise be served from the install-time precache indefinitely
     if (
         url.pathname === '/script.js' ||
         url.pathname === '/AutoComplete.js' ||
-        url.pathname.startsWith('/modules/')
+        url.pathname.startsWith('/modules/') ||
+        url.pathname.endsWith('.json')
     ) {
         try {
             const networkResponse = await fetch(request, { cache: 'no-cache' });

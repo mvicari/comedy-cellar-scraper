@@ -69,3 +69,26 @@ export function weekendYMDs(now = new Date()) {
 
     return dates;
 }
+
+/**
+ * The venue's calendar day as a local Date (at noon, clear of DST edges), so
+ * "tonight", "tomorrow" and "this weekend" follow New York rather than the
+ * viewer's own timezone. Pass the result to todayYMD/tomorrowYMD/weekendYMDs.
+ * @param {Date} now - Instant to convert
+ * @param {string} timeZone - IANA zone of the venue
+ * @returns {Date} Local Date whose Y/M/D equal the venue's
+ */
+export function venueDate(now = new Date(), timeZone = 'America/New_York') {
+    try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).formatToParts(now);
+        const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+        return new Date(Number(values.year), Number(values.month) - 1, Number(values.day), 12);
+    } catch (_) {
+        return new Date(now);
+    }
+}

@@ -88,25 +88,43 @@ describe('lineup service worker caching', () => {
         expect(cache.size).toBe(1);
     });
 
-    test('pre-caches every modular entry asset required for an offline startup', () => {
-        expect(worker.STATIC_FILES).toEqual(expect.arrayContaining([
-            '/style.css?v=6.0.6',
-            '/styles/base.css?v=5.2.0',
-            '/styles/components.css?v=5.2.0',
-            '/styles/responsive-theme.css?v=5.2.0',
-            '/styles/enhancements.css?v=5.3.0',
-            '/styles/rectilinear.css?v=6.0.6',
-            '/script.js?v=6.0.0',
-            '/manifest.json?v=2.0.0',
-            '/modules/date-utils.mjs',
-            '/modules/show-utils.mjs',
-            '/modules/browser-services.mjs'
+    test('pre-caches exactly the versioned entry assets index.html loads', () => {
+        const fs = require('fs');
+        const indexSource = fs.readFileSync(path.resolve(__dirname, '../../public/index.html'), 'utf8');
+        const scriptSource = fs.readFileSync(path.resolve(__dirname, '../../public/script.js'), 'utf8');
+        const linked = [
+            ...[...indexSource.matchAll(/(?:href|src)="([^"]+\?v=[^"]+)"/g)].map(match => `/${match[1]}`),
+            ...[...scriptSource.matchAll(/from '\.\/(modules\/[^']+)'/g)].map(match => `/${match[1]}`)
+        ];
+
+        expect(linked).toEqual(expect.arrayContaining([
+            '/styles/markdown.css?v=7.0.0',
+            '/AutoComplete.js?v=7.0.0',
+            '/script.js?v=7.0.0',
+            '/manifest.json?v=7.0.0',
+            '/modules/date-utils.mjs?v=7.0.0',
+            '/modules/show-utils.mjs?v=7.0.0',
+            '/modules/browser-services.mjs?v=7.0.0'
         ]));
+        // Every versioned asset the page requests is precached under the same URL
+        expect(worker.STATIC_FILES).toEqual(expect.arrayContaining(linked));
+        // ...and every precached file exists on disk
+        worker.STATIC_FILES
+            .map(url => url.split('?')[0])
+            .filter(file => file !== '/')
+            .forEach(file => {
+                expect(fs.existsSync(path.resolve(__dirname, '../../public', `.${file}`))).toBe(true);
+            });
+    });
+
+    test('retires the old multi-file theme from the precache', () => {
+        expect(worker.STATIC_FILES.filter(url => /style\.css|base\.css|rectilinear/.test(url))).toEqual([]);
     });
 
     test.each([
-        'https://example.test/styles/components.css?v=5.2.0',
-        'https://example.test/modules/show-utils.mjs'
+        'https://example.test/styles/markdown.css?v=7.0.0',
+        'https://example.test/modules/show-utils.mjs?v=7.0.0',
+        'https://example.test/lineup.json'
     ])('uses the cached modular asset when its network refresh fails: %s', async (url) => {
         const request = new Request(url);
         const cache = await caches.open(worker.STATIC_CACHE);

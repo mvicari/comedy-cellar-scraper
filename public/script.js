@@ -3,7 +3,6 @@ import {
   detectSeriesName,
   detectShowTitle,
   filterShowsByDataSource,
-  fixUrlClient,
   formatLastUpdated,
   friendlyVenueLabel,
   hasLineupInfo,
@@ -13,23 +12,23 @@ import {
   stripTimePrefix,
   to24h,
   venueKey
-} from './modules/show-utils.mjs';
+} from './modules/show-utils.mjs?v=7.0.0';
 import {
   formatDateLabel,
   safeParseYMD,
   todayYMD,
   tomorrowYMD,
   toLocalYMD,
+  venueDate,
   weekendYMDs
-} from './modules/date-utils.mjs';
+} from './modules/date-utils.mjs?v=7.0.0';
 import {
   fetchWithTimeout,
   getLineupUrl,
   registerServiceWorker
-} from './modules/browser-services.mjs';
+} from './modules/browser-services.mjs?v=7.0.0';
 
 document.addEventListener('DOMContentLoaded', () => {
-  const headerEl = document.querySelector('header');
   const mainEl = document.querySelector('main');
   const dateFilterBtn = document.getElementById('filter-date-btn');
   const locationSelect = document.getElementById('filter-location');
@@ -46,7 +45,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const errorEl = document.getElementById('error');
   const filterToggle = document.getElementById('filter-toggle');
   const headerControls = document.querySelector('.header-controls');
-  let pendingScrollToShowId = null;
   // Simple skeleton loader shown before first render
   const showSkeleton = () => {
     if (!listEl) return;
@@ -118,7 +116,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Popover for managing the favorites list
   let favManagerEl = null;
+  let favManagerOutsideClick = null;
   const closeFavManager = () => {
+    if (favManagerOutsideClick) {
+      document.removeEventListener('click', favManagerOutsideClick);
+      favManagerOutsideClick = null;
+    }
     if (favManagerEl) {
       favManagerEl.remove();
       favManagerEl = null;
@@ -149,11 +152,9 @@ document.addEventListener('DOMContentLoaded', () => {
       rm.setAttribute('aria-label', `Remove ${displayFavName(name)} from favorites`);
       rm.textContent = '✕';
       rm.addEventListener('click', () => {
-        favoriteComedians.delete(name);
-        saveFavorites();
         li.remove();
-        if (!favoriteComedians.size) closeFavManager();
-        render();
+        if (favoriteComedians.size <= 1) closeFavManager();
+        setFavorite(name, false);
       });
       li.append(span, rm);
       list.appendChild(li);
@@ -182,15 +183,16 @@ document.addEventListener('DOMContentLoaded', () => {
       favManagerEl.style.width = `${width}px`;
     } catch { /* default CSS position */ }
 
-    // Close on outside click
+    // Close on outside click. A remove button detaches its own row before this
+    // runs, so a disconnected target is not an outside click.
     setTimeout(() => {
-      const onDoc = (e) => {
-        if (favManagerEl && !favManagerEl.contains(e.target)) {
+      if (!favManagerEl) return;
+      favManagerOutsideClick = (e) => {
+        if (favManagerEl && e.target.isConnected && !favManagerEl.contains(e.target)) {
           closeFavManager();
-          document.removeEventListener('click', onDoc);
         }
       };
-      document.addEventListener('click', onDoc);
+      document.addEventListener('click', favManagerOutsideClick);
     }, 0);
   };
 
@@ -397,8 +399,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const start = todayYMD();
-    const endD = new Date();
+    const start = todayYMD(venueDate());
+    const endD = venueDate();
     endD.setDate(endD.getDate() + 6);
     const end = toLocalYMD(endD);
     const names = new Set();
@@ -457,8 +459,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const applyTheme = (isDark) => {
     document.body.classList.toggle('dark-mode', isDark);
-    const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.content = isDark ? '#20373D' : '#D9E3E7';
+    // index.html ships one theme-color per prefers-color-scheme; the in-app
+    // toggle can disagree with the OS, so point both at the active page colour.
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
+      meta.content = isDark ? '#161513' : '#fbfaf6';
+    });
     if (themeToggle) {
       const sun = themeToggle.querySelector('.sun-icon');
       const moon = themeToggle.querySelector('.moon-icon');
@@ -526,20 +531,46 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const toggleFavorite = (comedianName) => {
-    const normalized = comedianName.toLowerCase().trim();
-    if (favoriteComedians.has(normalized)) {
-      favoriteComedians.delete(normalized);
-    } else {
-      favoriteComedians.add(normalized);
-    }
-    saveFavorites();
-    render();
-  };
-
   const isFavorite = (comedianName) => {
     return favoriteComedians.has(comedianName.toLowerCase().trim());
   };
+
+  // Reflect one comedian's favorite state on every rendered star and name
+  // highlight in place. Names are matched case-insensitively, like the
+  // favorites set, so the same comedian is updated across all shows.
+  function syncFavoriteMarkup(root, comedianName, isFav) {
+    const normalized = String(comedianName || '').toLowerCase().trim();
+    root.querySelectorAll('.fav-star').forEach(star => {
+      const name = String(star.dataset.comedian || '');
+      if (name.toLowerCase().trim() !== normalized) return;
+      const label = isFav ? `Remove ${name} from favorites` : `Add ${name} to favorites`;
+      star.classList.toggle('favorited', isFav);
+      star.setAttribute('aria-label', label);
+      star.title = label;
+      const wrapper = star.closest('.comedian-wrapper');
+      if (wrapper) wrapper.classList.toggle('favorited', isFav);
+    });
+  }
+
+  // Single entry point for every favorite toggle (row star, bio tooltip,
+  // favorites manager). Outside the favorites filter the visible rows don't
+  // change, so update them in place instead of repainting every rendered page
+  // (a repaint also dropped keyboard focus from the star that was pressed).
+  const setFavorite = (comedianName, isFav) => {
+    const normalized = String(comedianName || '').toLowerCase().trim();
+    if (!normalized) return;
+    if (isFav) favoriteComedians.add(normalized);
+    else favoriteComedians.delete(normalized);
+    saveFavorites();
+    if (showFavoritesOnly) {
+      render();
+      return;
+    }
+    syncFavoriteMarkup(listEl, normalized, isFav);
+    updateFavBanner();
+  };
+
+  const toggleFavorite = (comedianName) => setFavorite(comedianName, !isFavorite(comedianName));
 
   // Update the last updated display
   const updateLastUpdatedDisplay = () => {
@@ -586,50 +617,11 @@ document.addEventListener('DOMContentLoaded', () => {
     limit: 20,
     totalPages: 1,
     hasMore: true,
-    isLoading: false,
     lastRenderedPage: 0,
     structuralDirty: false, // set when items shift (e.g. TBA expand) to force a full repaint
     currentFilter: { date: '', location: '' }
   };
-  let visibleShows = []; // Shows currently rendered
   const SHOWS_PER_PAGE = 20;
-
-  // Automagic layout: Observe header and footer for any size change
-  const footerEl = document.querySelector('footer');
-
-  const updateLayoutSpacing = () => {
-    // Use requestAnimationFrame to ensure we measure AFTER layout reflow
-    requestAnimationFrame(() => {
-      try {
-        if (headerEl) {
-          const hHeight = headerEl.offsetHeight; // offsetHeight is more stable than getBoundingClientRect for simple height
-          document.documentElement.style.setProperty('--header-height-dynamic', `${hHeight}px`);
-          document.documentElement.style.scrollPaddingTop = `${hHeight + 24}px`;
-        }
-        if (footerEl) {
-          const fHeight = footerEl.offsetHeight;
-          document.documentElement.style.setProperty('--footer-height-dynamic', `${fHeight}px`);
-          if (mainEl) mainEl.style.paddingBottom = `${fHeight + 24}px`;
-        }
-      } catch (error) {
-        console.error('Failed to update layout spacing:', error);
-      }
-    });
-  };
-
-  if (headerEl || footerEl) {
-    updateLayoutSpacing();
-    const ro = new ResizeObserver(() => {
-      updateLayoutSpacing();
-      // Double check after a small delay to handle slow reflows/wrapping
-      setTimeout(updateLayoutSpacing, 100);
-    });
-    if (headerEl) ro.observe(headerEl);
-    if (footerEl) ro.observe(footerEl);
-
-    window.addEventListener('resize', updateLayoutSpacing);
-    window.addEventListener('load', updateLayoutSpacing);
-  }
 
   const updateDateButtonLabel = () => {
     if (!dateFilterBtn) return;
@@ -642,16 +634,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const updateChipStates = () => {
     if (chipTonight) {
-      chipTonight.classList.toggle('active', !weekendDates && selectedDate === todayYMD());
-      chipTonight.disabled = !availableDates.includes(todayYMD());
+      chipTonight.classList.toggle('active', !weekendDates && selectedDate === todayYMD(venueDate()));
+      chipTonight.disabled = !availableDates.includes(todayYMD(venueDate()));
     }
     if (chipTomorrow) {
-      chipTomorrow.classList.toggle('active', !weekendDates && selectedDate === tomorrowYMD());
-      chipTomorrow.disabled = !availableDates.includes(tomorrowYMD());
+      chipTomorrow.classList.toggle('active', !weekendDates && selectedDate === tomorrowYMD(venueDate()));
+      chipTomorrow.disabled = !availableDates.includes(tomorrowYMD(venueDate()));
     }
     if (chipWeekend) {
       chipWeekend.classList.toggle('active', !!weekendDates);
-      const wknd = weekendYMDs();
+      const wknd = weekendYMDs(venueDate());
       chipWeekend.disabled = !availableDates.some(d => wknd.has(d));
     }
   };
@@ -704,9 +696,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const applyParamsFromUrl = () => {
     try {
       const p = new URLSearchParams(location.search);
-      const d = p.get('date') || '';
+      // manifest.json shortcuts open /?filter=tonight and /?filter=weekend
+      const shortcut = p.get('filter');
+      let d = p.get('date') || '';
+      if (!d && shortcut === 'tonight') d = todayYMD(venueDate());
+      else if (!d && shortcut === 'tomorrow') d = tomorrowYMD(venueDate());
+      else if (!d && shortcut === 'weekend') d = 'weekend';
       if (d === 'weekend') {
-        weekendDates = weekendYMDs();
+        weekendDates = weekendYMDs(venueDate());
         selectedDate = '';
       } else if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
         selectedDate = d;
@@ -715,7 +712,9 @@ document.addEventListener('DOMContentLoaded', () => {
         selectedDate = '';
         weekendDates = null;
       }
-      const loc = p.get('loc');
+      let loc = p.get('loc');
+      // Links from the static (GitHub Pages) build keyed MacDougal by its label
+      if (loc === 'comedycellarmacdougalst') loc = 'macdougal';
       if (locationSelect) {
         locationSelect.value = loc || 'all';
         if (locationSelect.selectedIndex === -1) locationSelect.value = 'all';
@@ -742,8 +741,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!ds || !t24) return;
       const [y, mo, d] = ds.split('-').map(Number);
       const [hh, mm] = t24.split(':').map(Number);
-      // Show times are NY wall-clock; emit them with TZID so calendars place them correctly
+      // Show times are NY wall-clock; emit them with TZID so calendars place them correctly.
+      // After-midnight shows are listed under the previous evening (see
+      // showChronologyKey), so they actually start on the next calendar day.
       const start = new Date(y, mo - 1, d, hh, mm);
+      if (t24 < '06:00') start.setDate(start.getDate() + 1);
       const end = new Date(start.getTime() + 90 * 60000); // default 90-minute show
       const fmt = (dt) =>
         `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, '0')}${String(dt.getDate()).padStart(2, '0')}` +
@@ -870,11 +872,17 @@ document.addEventListener('DOMContentLoaded', () => {
       !(isLateNightCarryover && activeDate === previousDateYMD)) return null;
 
     const nowKey = `${newYorkNow.date}T${newYorkNow.time}`;
-    const candidates = shows
-      .map((show, index) => ({ show, index, key: showChronologyKey(show) }))
-      .filter(candidate => candidate.key && candidate.key >= nowKey)
-      .sort((a, b) => a.key.localeCompare(b.key) || a.index - b.index);
-    return candidates.length ? candidates[0].show : null;
+    // Single pass for the earliest upcoming show (first one wins ties)
+    let next = null;
+    let nextKey = '';
+    for (const show of shows) {
+      const key = showChronologyKey(show);
+      if (key && key >= nowKey && (!next || key < nextKey)) {
+        next = show;
+        nextKey = key;
+      }
+    }
+    return next;
   }
 
   function classifyVenuePresentation(show, displayVenue) {
@@ -956,9 +964,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (filtersChanged) {
       paginationState.page = 1;
       paginationState.currentFilterKey = currentFilterKey;
-      visibleShows = [];
       cachedSortedShows = null; // Clear cache when filters change
       cachedFilterKey = null;
+    } else if (!paginationState.structuralDirty &&
+      paginationState.page === paginationState.lastRenderedPage &&
+      listEl.querySelector('.show-card, .tba-group, .empty')) {
+      // Nothing changed since the last paint (e.g. an autocomplete pick renders
+      // immediately and again via the debounced input listener) — skip the repaint
+      syncUrl();
+      return;
     }
 
     // Use cached results if available (for pagination "Load More")
@@ -1115,7 +1129,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (existingLoadMore) existingLoadMore.remove();
     } else {
       listEl.innerHTML = '';
-      visibleShows = [];
       render._lastDate = null; // Reset date divider tracking
     }
 
@@ -1239,14 +1252,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const seriesName = detectSeriesName(show);
       const rawNote = stripTimePrefix(show.showDescription || show.note || '');
       const noteClass = /important\s*note/i.test(rawNote) ? 'show-note important' : 'show-note';
-      // Build per-comedian spans with bio tooltips
-      // Sort by name length for optimal packing (shorter names together)
-      const sortedComedians = (show.comedians || []).slice().sort((a, b) => {
-        const nameA = typeof a === 'string' ? a : (a.name || '');
-        const nameB = typeof b === 'string' ? b : (b.name || '');
-        return nameA.length - nameB.length;
-      });
-      const comedianFragments = sortedComedians.map(c => {
+      // Build per-comedian spans with bio tooltips, in the Cellar's billing order
+      const comedianFragments = (show.comedians || []).map(c => {
         if (!c) return null;
 
         const name = typeof c === 'string' ? c : (c.name || 'Unknown');
@@ -1276,8 +1283,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const favStar = document.createElement('button');
         favStar.className = `fav-star${favClass}`;
         favStar.dataset.comedian = name;
-        favStar.setAttribute('aria-label', isFav ? 'Remove from favorites' : 'Add to favorites');
-        favStar.title = isFav ? 'Remove from favorites' : 'Add to favorites';
+        favStar.type = 'button';
+        const favLabel = isFav ? `Remove ${name} from favorites` : `Add ${name} to favorites`;
+        favStar.setAttribute('aria-label', favLabel);
+        favStar.title = favLabel;
         favStar.textContent = '★';
         wrapper.appendChild(favStar);
 
@@ -1327,7 +1336,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const timeDiv = document.createElement(ds && to24h(show.time || '') ? 'time' : 'div');
       timeDiv.className = 't';
       timeDiv.textContent = show.time || '';
-      if (timeDiv.tagName === 'TIME') timeDiv.dateTime = `${ds}T${to24h(show.time || '')}`;
+      if (timeDiv.tagName === 'TIME') timeDiv.dateTime = showChronologyKey(show) || `${ds}T${to24h(show.time || '')}`;
       timeDivContainer.appendChild(timeDiv);
 
       if (show === nextUpShow) {
@@ -1478,12 +1487,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (paginationState.hasMore && totalItems > SHOWS_PER_PAGE) {
       const loadMoreContainer = document.createElement('li');
       loadMoreContainer.className = 'load-more-container';
-      loadMoreContainer.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 2rem 0;';
 
       const loadMoreBtn = document.createElement('button');
       loadMoreBtn.className = 'btn load-more-btn';
+      loadMoreBtn.type = 'button';
       loadMoreBtn.textContent = `Load More Shows (${totalItems - endIdx} remaining)`;
-      loadMoreBtn.style.cssText = 'min-width: 200px; padding: 0.75rem 1.5rem; font-size: 1rem;';
 
       loadMoreBtn.addEventListener('click', () => {
         paginationState.page++;
@@ -1492,32 +1500,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       loadMoreContainer.appendChild(loadMoreBtn);
       listEl.appendChild(loadMoreContainer);
-    }
-
-    // Update visible shows tracking
-    visibleShows = renderItems.slice(0, endIdx).filter(it => it.type === 'show').map(it => it.show);
-
-    // If an autocomplete target is pending, scroll and highlight
-    if (pendingScrollToShowId) {
-      const targetId = pendingScrollToShowId;
-      pendingScrollToShowId = null;
-      requestAnimationFrame(() => {
-        const el = document.getElementById(targetId);
-        const mainElScroll = document.querySelector('main');
-        if (el && mainElScroll) {
-          try {
-            // Main is now the scroll container - calculate relative to main
-            const mainRect = mainElScroll.getBoundingClientRect();
-            const rect = el.getBoundingClientRect();
-            const relativeY = rect.top - mainRect.top + mainElScroll.scrollTop - 8;
-            mainElScroll.scrollTo({ top: Math.max(0, relativeY), behavior: 'smooth' });
-          } catch (error) {
-            console.error('Failed to scroll to show:', error);
-          }
-          el.classList.add('flash-highlight');
-          setTimeout(() => el.classList.remove('flash-highlight'), 1600);
-        }
-      });
     }
 
     // Setup observation for infinite scroll load more button
@@ -1534,15 +1516,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // Create intersection observer for auto-loading more shows
     infiniteScrollObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
-        if (entry.isIntersecting && paginationState.hasMore && !paginationState.isLoading) {
+        if (entry.isIntersecting && entry.target.isConnected && paginationState.hasMore) {
           // Auto-load more when load button scrolls into view
           paginationState.page++;
           render();
         }
       });
     }, {
-      root: document.querySelector('main'), // Use main as scroll container
-      rootMargin: '200px', // Start loading 200px before reaching bottom
+      // The document is the scroll container. Rooting this on <main> (which never
+      // scrolls) made every button "visible" at once and cascaded through all pages.
+      root: null,
+      rootMargin: '0px 0px 400px 0px', // Start loading shortly before the bottom
       threshold: 0
     });
   };
@@ -1550,6 +1534,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Watch for load more button after render
   const watchLoadMore = () => {
     if (!infiniteScrollObserver) return;
+    // Only the current button matters; drop buttons removed by earlier renders
+    infiniteScrollObserver.disconnect();
     const loadMoreBtn = listEl.querySelector('.load-more-btn');
     if (loadMoreBtn) {
       infiniteScrollObserver.observe(loadMoreBtn);
@@ -1589,23 +1575,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  const populateLocations = async (shows) => {
-    try {
-      // Prefer backend-provided locations if available
-      const res = await fetch('/api/locations');
-      if (res.ok) {
-        const locs = await res.json(); // expected shape: { macdougal: 'Comedy Cellar (MacDougal St)', ... }
-        const entries = Object.entries(locs)
-          .map(([k, v]) => [venueKey(k), v])
-          .sort((a, b) => a[1].localeCompare(b[1]));
-        const options = ['<option value="all">All locations</option>']
-          .concat(entries.map(([k, v]) => `<option value="${k}">${v}</option>`));
-        locationSelect.innerHTML = options.join('');
-        return;
-      }
-    } catch (_) { /* fall back to deriving from shows */ }
-
-    // Extract unique locations from shows (using location field only to avoid duplicates)
+  // Location options come from the shows themselves. (/api/locations only
+  // returns the same three constant venues, and awaiting it put a second
+  // round trip in front of the first render — and a 404 on GitHub Pages.)
+  const populateLocations = (shows) => {
     const locationMap = new Map();
     shows.forEach(show => {
       if (show.location && show.location.trim()) {
@@ -1621,18 +1594,21 @@ document.addEventListener('DOMContentLoaded', () => {
           baseLocation = 'Village Underground';
         }
 
-        const locationKey = venueKey(baseLocation);
+        // Key by venue code (macdougal, villageunderground, fatblackpussycat) so
+        // ?loc= links match the keys /api/locations used to provide
+        const locationKey = venueKey(show.venue) || venueKey(baseLocation);
         if (locationKey && !locationMap.has(locationKey)) {
           locationMap.set(locationKey, baseLocation);
         }
       }
     });
 
-    const options = ['<option value="all">All locations</option>']
-      .concat([...locationMap.entries()]
-        .sort((a, b) => a[1].localeCompare(b[1]))
-        .map(([key, label]) => `<option value="${key}">${label}</option>`));
-    locationSelect.innerHTML = options.join('');
+    const current = locationSelect.value;
+    const options = [new Option('All locations', 'all')].concat([...locationMap.entries()]
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([key, label]) => new Option(label, key)));
+    locationSelect.replaceChildren(...options);
+    locationSelect.value = locationMap.has(current) ? current : 'all';
   };
 
   const populateDates = (shows) => {
@@ -1653,7 +1629,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize autocomplete if available
   try {
     if (typeof AutoComplete !== 'undefined' && searchInput) {
-      autoComplete = new AutoComplete(searchInput, (suggestion) => {
+      autoComplete = new AutoComplete(searchInput, (_suggestion) => {
         // When a comedian is selected, clear filters to show all their shows
         try {
           // Clear date and location filters to show all shows for this comedian
@@ -1705,16 +1681,6 @@ document.addEventListener('DOMContentLoaded', () => {
     );
   };
 
-  // Get the real name for a pseudonym
-  const getRealName = (pseudonymName) => {
-    if (!pseudonymName || !celebrityPseudonyms.pseudonyms) return null;
-    const normalized = String(pseudonymName).trim().toLowerCase();
-    const match = celebrityPseudonyms.pseudonyms.find(p =>
-      normalized.includes(p.name.toLowerCase())
-    );
-    return match ? match.realName : null;
-  };
-
   // Get full pseudonym details
   const getPseudonymDetails = (pseudonymName) => {
     if (!pseudonymName || !celebrityPseudonyms.pseudonyms) return null;
@@ -1724,13 +1690,24 @@ document.addEventListener('DOMContentLoaded', () => {
     ) || null;
   };
 
+  // Pseudonyms are an optional enhancement fetched once, in parallel with the
+  // lineup. If they land after the first render, repaint so they show up.
+  let pseudonymsLoaded = false;
+  const pseudonymsReady = loadPseudonyms().then(() => {
+    pseudonymsLoaded = true;
+    // Only when rows were already painted without them (not during load's head start)
+    if (listEl.querySelector('.show-card') && (celebrityPseudonyms.patterns || []).length) {
+      paginationState.structuralDirty = true;
+      render();
+    }
+  });
+
   const load = async () => {
+    const isFirstLoad = !allShows.length;
     try {
       errorEl.hidden = true;
-      showSkeleton();
-
-      // Load pseudonyms in parallel with lineup data
-      loadPseudonyms(); // Fire and forget
+      // Keep the current list on refresh; the skeleton is for the first paint only
+      if (isFirstLoad) showSkeleton();
 
       // Fetch shows; prefer live API if configured, but fall back to static JSON
       let data;
@@ -1756,12 +1733,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
       allShows = data.shows || [];
+      // New data invalidates the memoised filter/sort result, even though the
+      // filter key is unchanged (a pull-to-refresh used to re-render stale shows)
+      cachedSortedShows = null;
+      cachedFilterKey = null;
+      paginationState.structuralDirty = true;
       lastUpdatedTimestamp = data.lastUpdated;
       updateLastUpdatedDisplay();
-      await populateLocations(allShows);
+      populateLocations(allShows);
       // Apply any shared-link filters once controls have their options
-      applyParamsFromUrl();
+      // (on a refresh the URL already mirrors the live filter state)
+      if (isFirstLoad) applyParamsFromUrl();
       populateDates(allShows);
+      if (!pseudonymsLoaded) {
+        // Give the (small, usually cached) pseudonym file a brief head start
+        await Promise.race([pseudonymsReady, new Promise(resolve => setTimeout(resolve, 300))]);
+      }
       render();
       hideSkeleton();
       // Provide shows to autocomplete
@@ -1780,19 +1767,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // Quick date chips: clicking an active chip toggles back to all dates
   if (chipTonight) {
     chipTonight.addEventListener('click', () => {
-      const t = todayYMD();
+      const t = todayYMD(venueDate());
       setDateFilter(selectedDate === t && !weekendDates ? '' : t);
     });
   }
   if (chipTomorrow) {
     chipTomorrow.addEventListener('click', () => {
-      const t = tomorrowYMD();
+      const t = tomorrowYMD(venueDate());
       setDateFilter(selectedDate === t && !weekendDates ? '' : t);
     });
   }
   if (chipWeekend) {
     chipWeekend.addEventListener('click', () => {
-      setDateFilter('', weekendDates ? null : weekendYMDs());
+      setDateFilter('', weekendDates ? null : weekendYMDs(venueDate()));
     });
   }
 
@@ -1840,8 +1827,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const calendarPrevMonth = document.getElementById('calendar-prev-month');
     const calendarNextMonth = document.getElementById('calendar-next-month');
 
-    let currentCalendarMonth = new Date().getMonth();
-    let currentCalendarYear = new Date().getFullYear();
+    let currentCalendarMonth = venueDate().getMonth();
+    let currentCalendarYear = venueDate().getFullYear();
     let availableShowDates = new Set();
     let minShowMonth = null; // { month, year }
     let maxShowMonth = null; // { month, year }
@@ -1859,7 +1846,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const lastDay = new Date(year, month + 1, 0);
       const daysInMonth = lastDay.getDate();
       const startDayOfWeek = firstDay.getDay(); // 0 = Sunday
-      const today = new Date();
+      const today = venueDate();
       today.setHours(0, 0, 0, 0);
 
       calendarMonthYear.textContent = firstDay.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
@@ -2159,17 +2146,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   load();
 
-  // Update the "Last updated" timestamp every 30 seconds
-  setInterval(updateLastUpdatedDisplay, 30000);
-
-  // Recompute after fonts load (to handle late font metric changes)
-  try {
-    if (document.fonts && document.fonts.ready) {
-      // The ResizeObserver will catch this automatically if dimensions change
-    }
-  } catch (error) {
-    console.error('Failed to check font readiness:', error);
-  }
+  // Update the "Last updated" timestamp every 30 seconds while the tab is
+  // visible, and immediately when it becomes visible again
+  setInterval(() => {
+    if (!document.hidden) updateLastUpdatedDisplay();
+  }, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateLastUpdatedDisplay();
+  });
 
   // Arc/Chromium BFCache handling: on pageshow from cache, re-render UI
   window.addEventListener('pageshow', (e) => {
@@ -2179,8 +2163,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Simple tooltip for comedian bios (hover/tap)
-  // Pre-create tooltip structure once for better performance
+  // Comedian bio tooltip.
+  // - Mouse: hovering a name with a bio shows it.
+  // - Touch/pen: tapping any name toggles it, with a Favorite button (the row
+  //   star is a small target), so names without a bio can be favorited too.
+  // - Keyboard: focusing a name with a bio shows it.
+  // Taps are handled on `click`, which browsers do not fire for scroll gestures.
+  // (A non-passive document touchstart handler used to open tooltips — and
+  // block scrolling on linked names — whenever a swipe started on a name.)
   const tooltip = document.createElement('div');
   tooltip.className = 'tooltip hidden';
 
@@ -2199,30 +2189,27 @@ document.addEventListener('DOMContentLoaded', () => {
   tooltipWebsiteBtn.textContent = 'Visit Website';
 
   const tooltipFavBtn = document.createElement('button');
+  tooltipFavBtn.type = 'button';
   tooltipFavBtn.className = 'tooltip-fav-btn';
 
   document.body.appendChild(tooltip);
 
   let tooltipVisible = false;
   let currentComedian = null;
-  let isTouch = false;
-  // Cache touch detection result (doesn't change during session)
-  let _isTouchCached = null;
-
-  // Detect if this is a touch device (cached)
-  const isTouchDevice = () => {
-    if (_isTouchCached === null) {
-      _isTouchCached = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    }
-    return _isTouchCached;
-  };
+  let tipOpenedBy = null; // 'hover' | 'click' | 'tap' | 'focus'
+  // pointerType of the latest pointerdown; fallback for browsers whose click
+  // events are not PointerEvents
+  let lastPointerType = 'mouse';
+  document.addEventListener('pointerdown', (e) => {
+    lastPointerType = e.pointerType || 'mouse';
+  }, { passive: true });
 
   const showTip = (text, x, y, websiteUrl = null, comedianName = null) => {
     // Update text content (faster than rebuilding DOM)
     tooltipTextDiv.textContent = text;
 
-    // Handle buttons row
-    const hasFavorite = comedianName && isTouchDevice();
+    // The Favorite button is offered when the tooltip was opened by a tap
+    const hasFavorite = !!comedianName;
     const hasWebsite = !!websiteUrl;
 
     // Remove button row if present (we'll re-add if needed)
@@ -2257,83 +2244,25 @@ document.addEventListener('DOMContentLoaded', () => {
     tooltip.classList.add('hidden');
     tooltipVisible = false;
     currentComedian = null;
+    tipOpenedBy = null;
   };
 
-  // Handle clicks/taps on tooltip buttons (both click and touchend for mobile)
-  const handleTooltipButtonInteraction = (e) => {
+  // Handle clicks/taps on tooltip buttons
+  tooltip.addEventListener('click', (e) => {
     const favBtn = e.target.closest('.tooltip-fav-btn');
-    const websiteBtn = e.target.closest('.tooltip-btn');
-
-    if (favBtn) {
-      e.preventDefault();
-      e.stopPropagation();
-      const comedianName = favBtn.dataset.comedian;
-      if (comedianName) {
-        // Toggle favorite directly without calling render() to keep tooltip open
-        const normalized = comedianName.toLowerCase().trim();
-        if (favoriteComedians.has(normalized)) {
-          favoriteComedians.delete(normalized);
-        } else {
-          favoriteComedians.add(normalized);
-        }
-        saveFavorites();
-
-        const isFav = favoriteComedians.has(normalized);
-        favBtn.textContent = isFav ? '★ Favorited' : '☆ Favorite';
-        favBtn.classList.toggle('favorited', isFav);
-        // Also update the main list star if visible
-        document.querySelectorAll(`.fav-star[data-comedian="${comedianName}"]`).forEach(star => {
-          star.classList.toggle('favorited', isFav);
-        });
-      }
-    } else if (websiteBtn && websiteBtn.href) {
-      // On touch devices, programmatically open the link since native click may be blocked
-      e.preventDefault();
-      e.stopPropagation();
-      window.open(websiteBtn.href, '_blank', 'noopener,noreferrer');
-      hideTip();
+    if (!favBtn) return; // "Visit Website" is a plain target=_blank link
+    e.preventDefault();
+    e.stopPropagation();
+    const comedianName = favBtn.dataset.comedian;
+    if (comedianName) {
+      // Updates stars and name highlights in place (the tooltip stays open
+      // unless the favorites filter is on and the list has to re-filter)
+      toggleFavorite(comedianName);
+      const isFav = isFavorite(comedianName);
+      favBtn.textContent = isFav ? '★ Favorited' : '☆ Favorite';
+      favBtn.classList.toggle('favorited', isFav);
     }
-  };
-
-  tooltip.addEventListener('click', handleTooltipButtonInteraction);
-  tooltip.addEventListener('touchend', handleTooltipButtonInteraction);
-
-  // Handle touch events to prevent mouse events from interfering
-  // Handle touch events
-  document.addEventListener('touchstart', (e) => {
-    isTouch = true;
-
-    // Check if tapping inside the tooltip
-    if (tooltipVisible && tooltip.contains(e.target)) {
-      // Allow the event to proceed (e.g. clicking the link inside)
-      return;
-    }
-
-    // Check if tapping inside the calendar popup - don't interfere
-    const calendarPopup = document.getElementById('calendar-popup');
-    if (calendarPopup && calendarPopup.contains(e.target)) {
-      return;
-    }
-
-    const el = e.target.closest('.comedian');
-    if (el && el.dataset.bio) {
-      // If it's a link, prevent navigation on first tap
-      if (el.tagName === 'A') {
-        e.preventDefault();
-      }
-
-      if (currentComedian === el && tooltipVisible) {
-        hideTip();
-      } else {
-        currentComedian = el;
-        const rect = el.getBoundingClientRect();
-        // Pass website URL to showTip if available
-        showTip(el.dataset.bio, rect.left + rect.width / 2, rect.top, el.dataset.website, el.textContent.trim());
-      }
-    } else if (tooltipVisible) {
-      hideTip();
-    }
-  }, { passive: false }); // passive: false needed for preventDefault
+  });
 
   // Performance: Cache dimensions and use rAF
   let tooltipWidth = 0;
@@ -2379,12 +2308,28 @@ document.addEventListener('DOMContentLoaded', () => {
     tooltip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   };
 
+  // Show the tooltip for a comedian element and position it once measured
+  const openTipFor = (el, x, y, openedBy) => {
+    currentComedian = el;
+    tipOpenedBy = openedBy;
+    lastShowTime = Date.now();
+    const name = el.textContent.trim();
+    const withFavorite = openedBy === 'tap';
+    showTip(el.dataset.bio || name, x, y, el.dataset.website, withFavorite ? name : null);
+    requestAnimationFrame(() => {
+      tooltipWidth = tooltip.offsetWidth;
+      tooltipHeight = tooltip.offsetHeight;
+      updateTooltipPosition(x, y);
+    });
+  };
+
   // Hide debounce timer (needs to be declared early so all handlers can access it)
   let hideTimer = null;
   const HIDE_DELAY_MS = 150; // Grace period before hiding
 
-  // 1. Show tooltip on mouseover (Delegated)
-  document.addEventListener('mouseover', (e) => {
+  // 1. Show tooltip on mouse hover (Delegated)
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
     const el = e.target.closest('.comedian');
     if (el && el.dataset.bio) {
       // Cancel any pending hide timer
@@ -2395,25 +2340,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // If switching elements
       if (currentComedian !== el) {
-        currentComedian = el;
-        lastShowTime = Date.now();
-
-        // Show execution
-        showTip(el.dataset.bio, e.clientX, e.clientY, el.dataset.website, el.textContent.trim());
-
-        // Measure once when showing
-        requestAnimationFrame(() => {
-          tooltipWidth = tooltip.offsetWidth;
-          tooltipHeight = tooltip.offsetHeight;
-          updateTooltipPosition(e.clientX, e.clientY);
-        });
+        openTipFor(el, e.clientX, e.clientY, 'hover');
       }
     }
   });
 
-  // 2. Hide tooltip via global tracking (with debounce)
-  document.addEventListener('mousemove', (e) => {
-    if (!tooltipVisible) return;
+  // 2. Follow the mouse and hide via global tracking (with debounce)
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !tooltipVisible || tipOpenedBy === 'tap') return;
 
     // Use rAF for visual updates (decouples 1000hz mouse polling from 60hz render)
     if (rafId) cancelAnimationFrame(rafId);
@@ -2422,9 +2356,7 @@ document.addEventListener('DOMContentLoaded', () => {
       rafId = null;
     });
 
-    // Check if we should hide (with debounce) - only skip if tooltip is visible
-    // If tooltip is NOT visible, we want to allow the self-healing checks below to run immediately
-    if (tooltipVisible && Date.now() - lastShowTime < SHOW_GUARD_MS) return;
+    if (Date.now() - lastShowTime < SHOW_GUARD_MS) return;
 
     // Fast path: check if target is the tooltip element itself
     const target = e.target;
@@ -2441,21 +2373,11 @@ document.addEventListener('DOMContentLoaded', () => {
         hideTimer = null;
       }
 
-      // Self-healing: If mouse is over a comedian but tooltip is hidden or stale, show it
-      // This fixes race conditions where mouseover might be missed during rapid movement
+      // Self-healing: If mouse is over a different comedian, switch to it
+      // (pointerover can be missed during rapid movement)
       const el = target.closest('.comedian');
-      if (el && el.dataset.bio) {
-        if (!tooltipVisible || currentComedian !== el) {
-          currentComedian = el;
-          lastShowTime = Date.now();
-          showTip(el.dataset.bio, e.clientX, e.clientY, el.dataset.website, el.textContent.trim());
-
-          requestAnimationFrame(() => {
-            tooltipWidth = tooltip.offsetWidth;
-            tooltipHeight = tooltip.offsetHeight;
-            updateTooltipPosition(e.clientX, e.clientY);
-          });
-        }
+      if (el && el.dataset.bio && currentComedian !== el) {
+        openTipFor(el, e.clientX, e.clientY, 'hover');
       }
     } else if (!hideTimer) {
       // Mouse moved to empty space - start hide timer if not already started
@@ -2466,54 +2388,51 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, { passive: true });
 
-  // Fallback click handler for non-touch devices or if touch events aren't working
+  // Clicks and taps on names
   document.addEventListener('click', (e) => {
-    if (isTouch) return; // Skip on touch devices since we handle touchstart
     const el = e.target.closest('.comedian');
+    // click is a PointerEvent in current browsers ('' = keyboard activation)
+    const pointerType = typeof e.pointerType === 'string' ? e.pointerType : lastPointerType;
+    if (el && (pointerType === 'touch' || pointerType === 'pen')) {
+      // First tap shows the tooltip; linked names offer "Visit Website" there
+      if (el.tagName === 'A') e.preventDefault();
+      if (currentComedian === el && tooltipVisible) {
+        hideTip();
+      } else {
+        const rect = el.getBoundingClientRect();
+        openTipFor(el, rect.left + rect.width / 2, rect.bottom, 'tap');
+      }
+      return;
+    }
     if (el && el.dataset.bio) {
       if (currentComedian === el && tooltipVisible) {
         hideTip();
       } else {
-        currentComedian = el;
-        lastShowTime = Date.now();
-
-        showTip(el.dataset.bio, e.clientX || el.getBoundingClientRect().x, e.clientY || el.getBoundingClientRect().y, el.dataset.website, el.textContent.trim());
-
-        requestAnimationFrame(() => {
-          tooltipWidth = tooltip.offsetWidth;
-          tooltipHeight = tooltip.offsetHeight;
-          updateTooltipPosition(e.clientX, e.clientY);
-        });
+        const rect = el.getBoundingClientRect();
+        openTipFor(el, e.clientX || rect.x, e.clientY || rect.y, 'click');
       }
     } else if (tooltipVisible && !e.target.closest('.tooltip')) {
       hideTip();
     }
   });
 
-  // Reset touch flag after a delay to allow for mixed input
-  document.addEventListener('touchend', () => {
-    setTimeout(() => { isTouch = false; }, 500);
-  });
-
-  // Keyboard access: show the bio tooltip on focus, hide on blur/Escape
+  // Keyboard access: show the bio tooltip on focus, hide on blur/Escape.
+  // Pointer focus is left to the hover/tap handlers above (on touch, a tap
+  // focuses a name and then clicks it, which would otherwise open and
+  // immediately close the tooltip).
   document.addEventListener('focusin', (e) => {
     const el = e.target.closest ? e.target.closest('.comedian') : null;
-    if (el && el.dataset.bio) {
-      currentComedian = el;
-      lastShowTime = Date.now();
-      const rect = el.getBoundingClientRect();
-      const x = rect.left + rect.width / 2;
-      const y = rect.bottom;
-      showTip(el.dataset.bio, x, y, el.dataset.website, el.textContent.trim());
-      requestAnimationFrame(() => {
-        tooltipWidth = tooltip.offsetWidth;
-        tooltipHeight = tooltip.offsetHeight;
-        updateTooltipPosition(x, y);
-      });
-    }
+    if (!el || !el.dataset.bio) return;
+    let keyboardFocus = true;
+    try { keyboardFocus = el.matches(':focus-visible'); } catch (_) { /* older browsers */ }
+    if (!keyboardFocus) return;
+    const rect = el.getBoundingClientRect();
+    openTipFor(el, rect.left + rect.width / 2, rect.bottom, 'focus');
   });
 
   document.addEventListener('focusout', (e) => {
+    if (tipOpenedBy !== 'focus') return;
+    if (e.relatedTarget && tooltip.contains(e.relatedTarget)) return;
     if (e.target.closest && e.target.closest('.comedian')) {
       hideTip();
     }

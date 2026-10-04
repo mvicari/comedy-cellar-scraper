@@ -29,6 +29,12 @@ function executeModuleFixtures() {
             tomorrow: dates.tomorrowYMD(new Date(2026, 7, 2, 23, 30)),
             weekend: [...dates.weekendYMDs(thursday)],
             unchangedInput: dates.toLocalYMD(thursday),
+            // 10:30 PM Aug 7 in New York is already Aug 8 in London and UTC
+            venueToday: dates.todayYMD(dates.venueDate(new Date('2026-08-08T02:30:00Z'))),
+            venueTomorrow: dates.tomorrowYMD(dates.venueDate(new Date('2026-08-08T02:30:00Z'))),
+            venueWeekend: [...dates.weekendYMDs(dates.venueDate(new Date('2026-08-08T02:30:00Z')))],
+            // 1 AM Aug 8 in Tokyo is still Aug 7 midday in New York
+            venueFromTokyoMorning: dates.todayYMD(dates.venueDate(new Date('2026-08-07T16:00:00Z'))),
             confirmedShows: shows.filterShowsByDataSource([confirmed, titled, pending], 'confirmed'),
             availableShows: shows.filterShowsByDataSource([confirmed, titled, pending], 'available'),
             showId: shows.makeShowId(confirmed),
@@ -64,6 +70,13 @@ describe('frontend native modules', () => {
 
     beforeAll(() => {
         results = executeModuleFixtures();
+    });
+
+    test('derives tonight, tomorrow, and the weekend from the New York calendar day', () => {
+        expect(results.venueToday).toBe('2026-08-07');
+        expect(results.venueTomorrow).toBe('2026-08-08');
+        expect(results.venueWeekend).toEqual(['2026-08-07', '2026-08-08', '2026-08-09']);
+        expect(results.venueFromTokyoMorning).toBe('2026-08-07');
     });
 
     test('parses and formats local calendar dates without accepting rollover dates', () => {

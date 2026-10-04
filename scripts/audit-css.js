@@ -1,5 +1,5 @@
 /**
- * Dead-CSS audit for public/style.css.
+ * Dead-CSS audit for public/styles/markdown.css.
  *
  * A rule is reported dead only when EVERY selector in its selector list
  * references at least one class/id token that appears nowhere in the frontend
@@ -8,12 +8,12 @@
  *
  * Usage:
  *   node scripts/audit-css.js           # report dead rules
- *   node scripts/audit-css.js --write   # write cleaned CSS to public/style.css
+ *   node scripts/audit-css.js --write   # write cleaned CSS to public/styles/markdown.css
  */
 const fs = require('fs');
 const path = require('path');
 
-const cssPath = path.join(__dirname, '..', 'public', 'style.css');
+const cssPath = path.join(__dirname, '..', 'public', 'styles', 'markdown.css');
 const css = fs.readFileSync(cssPath, 'utf8');
 
 // Scan a comment-masked copy (same length, so offsets map 1:1 to the original).

@@ -6,7 +6,6 @@ const cheerio = require('cheerio');
 const publicPath = (...parts) => path.resolve(__dirname, '../../public', ...parts);
 const scriptSource = fs.readFileSync(publicPath('script.js'), 'utf8');
 const indexSource = fs.readFileSync(publicPath('index.html'), 'utf8');
-const rectilinearSource = fs.readFileSync(publicPath('styles', 'rectilinear.css'), 'utf8');
 
 function extractFunction(source, name) {
     const functionSignature = `function ${name}`;
@@ -116,7 +115,7 @@ function loadRedesignHelpers() {
     return context.result;
 }
 
-describe('rectilinear lineup redesign', () => {
+describe('lineup markup and render helpers', () => {
     let helpers;
 
     beforeAll(() => {
@@ -159,89 +158,6 @@ describe('rectilinear lineup redesign', () => {
             'Price',
             'Action'
         ]);
-    });
-
-    test('defines the Nordic coastal palette and continuous timetable treatment', () => {
-        expect(rectilinearSource).toMatch(/--coastal-oyster:\s*#F3F1EA/);
-        expect(rectilinearSource).toMatch(/--coastal-fog:\s*#D9E3E7/);
-        expect(rectilinearSource).toMatch(/--coastal-petrol:\s*#264951/);
-        expect(rectilinearSource).toMatch(/--coastal-cornflower:\s*#526F91/);
-        expect(rectilinearSource).toMatch(/grid-template-columns:\s*210px[^;]+100px 220px/);
-        expect(rectilinearSource).toMatch(/border-radius:\s*0 !important/);
-    });
-
-    test('keeps wide-screen times contained and filter selections compact and distinct', () => {
-        const compactFields =
-            /\.filter-field\s*\{[^}]*min-height:\s*74px;[^}]*padding:\s*8px 14px 10px;/s;
-        const controlsStart = rectilinearSource.indexOf('body.minimal .date-filter-wrapper,');
-        const controlsEnd = rectilinearSource.indexOf('body.minimal .date-filter-wrapper {', controlsStart);
-        const controlsSource = rectilinearSource.slice(controlsStart, controlsEnd);
-
-        expect(rectilinearSource).toMatch(compactFields);
-        expect(controlsStart).toBeGreaterThan(-1);
-        expect(controlsSource).toMatch(/flex:\s*0 0 40px !important/);
-        expect(controlsSource).toMatch(/height:\s*40px !important/);
-        expect(controlsSource).toMatch(/background-color:\s*color-mix\([^;]+\) !important/);
-        expect(controlsSource).toMatch(/border:\s*1px solid var\(--border\) !important/);
-        expect(rectilinearSource).toMatch(/\.show,[\s\S]*grid-template-columns:\s*210px[^;]+100px 220px !important/);
-        // eslint-disable-next-line max-len
-        expect(rectilinearSource).toMatch(/@media \(min-width:\s*1201px\)[\s\S]*body\.minimal\s*\{[^}]*overflow:\s*visible !important;/s);
-        // eslint-disable-next-line max-len
-        expect(rectilinearSource).toMatch(/\.schedule-columns\s*\{[^}]*position:\s*sticky;[^}]*top:\s*var\(--header-height-dynamic, 240px\);/s);
-        expect(rectilinearSource).toMatch(/\.schedule-columns\s*\{[^}]*z-index:\s*30;/s);
-    });
-
-    test('keeps the tablet title and show time inside their layout columns', () => {
-        const tabletStart = rectilinearSource.indexOf('@media (max-width: 900px)');
-        const mobileStart = rectilinearSource.indexOf('@media (max-width: 600px)');
-        const tabletSource = rectilinearSource.slice(tabletStart, mobileStart);
-
-        expect(tabletStart).toBeGreaterThan(-1);
-        expect(mobileStart).toBeGreaterThan(tabletStart);
-        expect(tabletSource).toMatch(/\.title-stack\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/s);
-        expect(tabletSource).toMatch(/h1\s*\{[^}]*max-width:\s*100%;[^}]*overflow:\s*hidden;/s);
-        expect(tabletSource).toMatch(/grid-template-columns:\s*126px minmax\(0, 1fr\) !important/);
-        expect(tabletSource).toMatch(/\.show-time \.t,[^}]*font-size:\s*1\.28rem !important/s);
-    });
-
-    test('uses the full control strip and a collision-free intermediate card layout', () => {
-        const intermediateStart = rectilinearSource.indexOf('@media (min-width: 900px) and (max-width: 1200px)');
-        const tabletStart = rectilinearSource.indexOf('@media (max-width: 900px)');
-        const intermediateSource = rectilinearSource.slice(intermediateStart, tabletStart);
-        const equalChipColumns =
-            /\.quick-chips\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/s;
-
-        expect(rectilinearSource).toMatch(equalChipColumns);
-        expect(rectilinearSource).toMatch(/\.show-main > :not\(\.show-venue-row\)\s*\{[^}]*width:\s*auto !important/s);
-        expect(intermediateStart).toBeGreaterThan(-1);
-        expect(tabletStart).toBeGreaterThan(intermediateStart);
-        expect(intermediateSource).toMatch(/\.schedule-columns\s*\{[^}]*display:\s*none/s);
-        expect(intermediateSource).toMatch(/grid-template-columns:\s*132px minmax\(0, 1fr\) !important/);
-        expect(intermediateSource).toMatch(/grid-template-areas:[^;]*"time main"[^;]*"ctas ctas" !important/s);
-    });
-
-    test('aligns price, reservation, and calendar controls as a responsive action rail', () => {
-        const desktopActionRail =
-            /\.show-ctas\s*\{[^}]*grid-template-columns:\s*96px minmax\(0, 1fr\) 96px !important/s;
-        const reserveArrowCell =
-            /\.primary-ctas \.btn::after\s*\{[^}]*width:\s*46px;[^}]*border-left:/s;
-        const singleUtilityFillsRail =
-            /\.secondary-ctas > :only-child\s*\{[^}]*grid-row:\s*1 \/ -1;/s;
-        const pairedUtilityStart =
-            rectilinearSource.indexOf('@media (min-width: 601px) and (max-width: 1200px)');
-        const mobileActionStart = rectilinearSource.indexOf('@media (max-width: 600px)');
-        const pairedUtilitySource = rectilinearSource.slice(pairedUtilityStart, mobileActionStart);
-        const mobileActionSource = rectilinearSource.slice(mobileActionStart);
-
-        expect(rectilinearSource).toMatch(desktopActionRail);
-        expect(rectilinearSource).toMatch(/\.primary-ctas\s*\{[^}]*display:\s*contents !important/s);
-        expect(rectilinearSource).toMatch(reserveArrowCell);
-        expect(rectilinearSource).toMatch(singleUtilityFillsRail);
-        expect(pairedUtilityStart).toBeGreaterThan(-1);
-        expect(pairedUtilitySource).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
-        expect(pairedUtilitySource).toMatch(/min-height:\s*44px/);
-        expect(mobileActionSource).toMatch(/grid-template-columns:\s*74px minmax\(0, 1fr\) !important/);
-        expect(mobileActionSource).toMatch(/\.secondary-ctas\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*3;/s);
     });
 
     test.each([
@@ -295,5 +211,157 @@ describe('rectilinear lineup redesign', () => {
         expect(scriptSource).toMatch(/className\s*=\s*['"][^'"]*\bdate-group-heading\b[^'"]*['"]/);
         expect(scriptSource).toMatch(/dateTime\s*=\s*itemDate/);
         expect(scriptSource).toMatch(/Reserve at \$\{displayVenue\} for \$\{show\.time/);
+    });
+
+    test('next up picks the earliest upcoming show and the first of equal times', () => {
+        const now = new Date('2026-08-02T16:00:00.000Z'); // Aug 2, noon in New York
+        const a = { id: 'a', displayDate: '2026-08-02', time: '9:30 PM' };
+        const b = { id: 'b', displayDate: '2026-08-02', time: '7:00 PM' };
+        const c = { id: 'c', displayDate: '2026-08-02', time: '7:00 PM' };
+        const late = { id: 'late', displayDate: '2026-08-02', time: '12:30 AM' };
+
+        expect(helpers.findNextUpShow([a, late, b, c], '', null, now)).toBe(b);
+        expect(helpers.findNextUpShow([late], '', null, now)).toBe(late);
+        expect(helpers.findNextUpShow([], '', null, now)).toBeNull();
+    });
+
+    test('keeps the billing order of comedians instead of sorting by name length', () => {
+        expect(scriptSource).not.toMatch(/nameA\.length\s*-\s*nameB\.length/);
+        expect(scriptSource).toMatch(/const comedianFragments = \(show\.comedians \|\| \[\]\)\.map\(/);
+    });
+
+    test('observes the load-more button against the viewport, not the non-scrolling <main>', () => {
+        const observerSource = extractFunction(scriptSource, 'setupInfiniteScroll');
+        expect(observerSource).toMatch(/root:\s*null/);
+        expect(observerSource).not.toMatch(/querySelector\('main'\)/);
+    });
+
+    test('no longer compensates for the old sticky header and fixed footer', () => {
+        expect(scriptSource).not.toMatch(/--header-height-dynamic/);
+        expect(scriptSource).not.toMatch(/scrollPaddingTop/);
+        expect(scriptSource).not.toMatch(/paddingBottom/);
+        expect(scriptSource).not.toMatch(/new ResizeObserver/);
+    });
+
+    test('index.html has no inline scripts and loads every script versioned and non-blocking', () => {
+        const $ = cheerio.load(indexSource);
+        const scripts = $('script').toArray();
+
+        expect(scripts.length).toBeGreaterThan(0);
+        scripts.forEach(element => {
+            const src = $(element).attr('src');
+            expect(src).toMatch(/\?v=\d+\.\d+\.\d+$/);
+            expect($(element).attr('type') === 'module' || $(element).attr('defer') !== undefined).toBe(true);
+        });
+        expect($('[onclick]')).toHaveLength(0);
+        expect($('link[rel="stylesheet"]').map((_, element) => $(element).attr('href')).get())
+            .toEqual(['styles/markdown.css?v=7.0.0']);
+    });
+
+    describe('syncFavoriteMarkup', () => {
+        const makeClassList = (initial = []) => {
+            const set = new Set(initial);
+            return {
+                contains: name => set.has(name),
+                toggle: (name, force) => (force ? set.add(name) : set.delete(name))
+            };
+        };
+        const makeStar = (name) => {
+            const wrapper = { classList: makeClassList(['comedian-wrapper']) };
+            const attributes = {};
+            return {
+                wrapper,
+                dataset: { comedian: name },
+                classList: makeClassList(['fav-star']),
+                title: '',
+                attributes,
+                setAttribute: (key, value) => { attributes[key] = value; },
+                closest: selector => (selector === '.comedian-wrapper' ? wrapper : null)
+            };
+        };
+        let syncFavoriteMarkup;
+
+        beforeAll(() => {
+            const context = {};
+            vm.runInNewContext(
+                `${extractFunction(scriptSource, 'syncFavoriteMarkup')}; result = syncFavoriteMarkup;`,
+                context
+            );
+            syncFavoriteMarkup = context.result;
+        });
+
+        test('highlights the name as well as the star, for every row of that comedian', () => {
+            const first = makeStar('Dave Attell');
+            const second = makeStar('dave attell');
+            const other = makeStar('Robert Kelly');
+            const root = { querySelectorAll: () => [first, second, other] };
+
+            syncFavoriteMarkup(root, 'DAVE ATTELL', true);
+
+            [first, second].forEach(star => {
+                expect(star.classList.contains('favorited')).toBe(true);
+                expect(star.wrapper.classList.contains('favorited')).toBe(true);
+            });
+            expect(first.attributes['aria-label']).toBe('Remove Dave Attell from favorites');
+            expect(first.title).toBe('Remove Dave Attell from favorites');
+            expect(other.classList.contains('favorited')).toBe(false);
+            expect(other.wrapper.classList.contains('favorited')).toBe(false);
+
+            syncFavoriteMarkup(root, 'dave attell', false);
+
+            expect(first.classList.contains('favorited')).toBe(false);
+            expect(first.wrapper.classList.contains('favorited')).toBe(false);
+            expect(first.attributes['aria-label']).toBe('Add Dave Attell to favorites');
+        });
+
+        test('matches names containing quotes without building a selector from them', () => {
+            const star = makeStar('"Big Jay" Oakerson');
+            syncFavoriteMarkup({ querySelectorAll: () => [star] }, '"big jay" oakerson', true);
+            expect(star.wrapper.classList.contains('favorited')).toBe(true);
+        });
+    });
+
+    describe('calendar export', () => {
+        const buildIcs = (show) => {
+            let captured = '';
+            const context = {
+                Blob: class {
+                    constructor(parts) { captured = parts.join(''); }
+                },
+                URL: { createObjectURL: () => 'blob:test', revokeObjectURL: () => {} },
+                document: {
+                    createElement: () => ({ click: () => {}, remove: () => {} }),
+                    body: { appendChild: () => {} }
+                },
+                setTimeout: () => {},
+                console,
+                to24h: value => {
+                    const match = String(value || '').match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+                    if (!match) return '';
+                    let hour = Number(match[1]);
+                    if (match[3].toLowerCase() === 'pm' && hour < 12) hour += 12;
+                    if (match[3].toLowerCase() === 'am' && hour === 12) hour = 0;
+                    return `${String(hour).padStart(2, '0')}:${match[2] || '00'}`;
+                },
+                makeShowId: () => 'id',
+                icsEscape: value => String(value || '')
+            };
+            vm.runInNewContext(
+                `${extractFunction(scriptSource, 'downloadShowICS')}; downloadShowICS(show, 'Comedy Cellar', '');`,
+                { ...context, show }
+            );
+            return captured;
+        };
+
+        test('places an evening show on its listed date', () => {
+            const ics = buildIcs({ displayDate: '2026-08-07', time: '9:30 pm' });
+            expect(ics).toMatch(/DTSTART;TZID=America\/New_York:20260807T213000/);
+        });
+
+        test('moves an after-midnight show listed under Friday night to Saturday', () => {
+            const ics = buildIcs({ displayDate: '2026-08-07', time: '12:30 am' });
+            expect(ics).toMatch(/DTSTART;TZID=America\/New_York:20260808T003000/);
+            expect(ics).toMatch(/DTEND;TZID=America\/New_York:20260808T020000/);
+        });
     });
 });
