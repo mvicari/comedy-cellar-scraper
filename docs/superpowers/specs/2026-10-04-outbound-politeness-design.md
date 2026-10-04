@@ -103,7 +103,10 @@ honest identifying UA is a deliberate later experiment, not part of this change.
 - **Pages build** stops scraping in normal operation. The workflow fetches
   `https://ccscraper.littlebrain.one/lineup.json`; if it is valid JSON with a non-empty
   `shows` array and `lastUpdated` under 6 hours old, it is deployed as is. Otherwise the
-  workflow falls back to `node scripts/build-lineup.js` with `DAYS_AHEAD=60`.
+  workflow falls back to `node scripts/build-lineup.js` with `DAYS_AHEAD=60`. While the
+  droplet's `/api/stats` reports an active cooldown (`outbound.cooldown.active`) its lineup
+  is accepted regardless of age, so Actions does not scrape during a cooldown. A fallback
+  scrape that gets blocked writes nothing and fails the step.
   The Pages copy's horizon drops from 365 days to 60.
 
 Expected droplet total: ~3,400 → ~2,400 requests/day, paced at ≤1 req/s, and near zero
