@@ -26,6 +26,10 @@ jest.mock('../../utils/logger', () => ({
     })
 }));
 
+jest.mock('../../lib/cellarHttp', () => ({
+    getCooldown: jest.fn(() => ({ active: false, until: null, level: 0, reason: null }))
+}));
+
 // Create test app
 const createTestApp = (preRouterMiddleware) => {
     const app = express();
@@ -189,6 +193,22 @@ describe('API Integration Tests', () => {
                 .post('/api/refresh')
                 .expect(401);
 
+            expect(mockLineupService.refreshLineup).not.toHaveBeenCalled();
+        });
+
+        test('answers 503 with the cooldown end while the Cellar is blocking us', async () => {
+            const cellarHttp = require('../../lib/cellarHttp');
+            cellarHttp.getCooldown.mockReturnValueOnce({
+                active: true, until: '2099-01-01T00:00:00.000Z', level: 1, reason: 'HTTP 429'
+            });
+
+            const response = await request(app)
+                .post('/api/refresh')
+                .set('X-Admin-API-Key', 'refresh-admin-secret')
+                .expect(503);
+
+            expect(response.body).toHaveProperty('until', '2099-01-01T00:00:00.000Z');
+            expect(Number(response.headers['retry-after'])).toBeGreaterThan(0);
             expect(mockLineupService.refreshLineup).not.toHaveBeenCalled();
         });
 

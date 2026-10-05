@@ -1,3 +1,9 @@
+jest.mock('../lib/cellarHttp', () => ({
+    USER_AGENT: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36',
+    request: jest.fn(send => send()),
+    isBlockedError: error => Boolean(error && error.isCellarBlocked)
+}));
+const cellarHttp = require('../lib/cellarHttp');
 const ComedyCellarAPIClient = require('../lib/ComedyCellarAPIClient');
 
 describe('ComedyCellarAPIClient', () => {
@@ -34,28 +40,6 @@ describe('ComedyCellarAPIClient', () => {
             client.updateSessionHealth(false);
             client.updateSessionHealth(false);
             expect(client.sessionHealth.isValid).toBe(false);
-        });
-    });
-
-    describe('Rate Limiting', () => {
-        test('should update rate limit delay on success', () => {
-            const initialDelay = client.rateLimiter.adaptiveDelay;
-            client.updateRateLimitDelay(true);
-            expect(client.rateLimiter.adaptiveDelay).toBeLessThanOrEqual(initialDelay * 1.3);
-        });
-
-        test('should update rate limit delay on failure', () => {
-            const initialDelay = client.rateLimiter.adaptiveDelay;
-            client.updateRateLimitDelay(false);
-            expect(client.rateLimiter.adaptiveDelay).toBeGreaterThanOrEqual(initialDelay);
-        });
-
-        test('should not exceed max delay', () => {
-            // Simulate multiple failures
-            for (let i = 0; i < 10; i++) {
-                client.updateRateLimitDelay(false);
-            }
-            expect(client.rateLimiter.adaptiveDelay).toBeLessThanOrEqual(client.rateLimiter.maxDelay * 1.3);
         });
     });
 
@@ -199,32 +183,11 @@ describe('ComedyCellarAPIClient concurrency and fallback bookkeeping', () => {
         jest.restoreAllMocks();
     });
 
-    test('rate limiter spaces concurrent callers instead of releasing them together', async () => {
-        jest.useFakeTimers();
-        jest.setSystemTime(100000);
-        client.rateLimiter.adaptiveDelay = 1000;
-        client.rateLimiter.lastRequestTime = 0;
-
-        const done = [];
-        const calls = [0, 1, 2].map(i => client.enforceRateLimit().then(() => done.push(i)));
-
-        // Slots are reserved synchronously: now, now+1s, now+2s
-        expect(client.rateLimiter.lastRequestTime).toBe(102000);
-        await jest.advanceTimersByTimeAsync(0);
-        expect(done).toEqual([0]);
-        await jest.advanceTimersByTimeAsync(1000);
-        expect(done).toEqual([0, 1]);
-        await jest.advanceTimersByTimeAsync(1000);
-        await Promise.all(calls);
-        expect(done).toEqual([0, 1, 2]);
-    });
-
     test('concurrent requests share one session bootstrap and send only name=value cookies', async () => {
         jest.spyOn(global, 'setTimeout').mockImplementation(callback => {
             callback();
             return 0;
         });
-        client.enforceRateLimit = jest.fn().mockResolvedValue();
 
         const get = jest.fn(async () => ({
             headers: { 'set-cookie': ['sid=abc; Path=/; HttpOnly', 'cf=xyz; Path=/; Secure'] }
@@ -251,6 +214,34 @@ describe('ComedyCellarAPIClient concurrency and fallback bookkeeping', () => {
         expect(get).toHaveBeenCalledTimes(1);
         expect(sessions).toHaveLength(3);
         sessions.forEach(session => expect(session.defaults.headers.Cookie).toBe('sid=abc; cf=xyz'));
+    });
+
+    test('a block propagates instead of reading as "fall back to HTML"', async () => {
+        const blocked = Object.assign(new Error('blocked'), { isCellarBlocked: true });
+        cellarHttp.request.mockRejectedValueOnce(blocked);
+
+        await expect(client.getShowsForDate('2099-01-01')).rejects.toBe(blocked);
+        expect(client.apiStats.failedRequests).toBe(0);
+        expect(client.fallbackOptimizer.lastFallbackTime).toBeNull();
+    });
+
+    test('every API call goes through the gateway and JSON calls say so', async () => {
+        jest.spyOn(axios, 'create').mockImplementation(() => ({
+            defaults: { headers: {} },
+            get: jest.fn(async () => ({ headers: {} })),
+            post: jest.fn(async (url, body) => (url === '/header'
+                ? { status: 200, data: { data: { header: 'token' } } }
+                : { status: 200, data: { message: 'Ok', data: { showInfo: { date: body.date, shows: [] } } } }))
+        }));
+        cellarHttp.request.mockClear();
+
+        await client.getShowsForDate('2099-01-01');
+
+        expect(cellarHttp.request.mock.calls.map(call => call[1])).toEqual([
+            undefined,
+            { expect: 'json' },
+            { expect: 'json' }
+        ]);
     });
 
     test('a 0% date is skipped, but re-probed once the retry window has passed', () => {

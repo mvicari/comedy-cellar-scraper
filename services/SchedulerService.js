@@ -95,8 +95,13 @@ class SchedulerService {
     async _runRefresh(window = {}) {
         // Run refresh in-process for better reliability in containerized environments
         if (this.lineupService && typeof this.lineupService.refreshLineup === 'function') {
-            await this.lineupService.refreshLineup(window);
-            logger.info('✅ Data refresh completed successfully');
+            const result = await this.lineupService.refreshLineup(window);
+            if (result) {
+                logger.info('✅ Data refresh completed successfully');
+            } else {
+                // LineupService has already logged why (cooldown, or a scrape with no shows)
+                logger.info('Data refresh produced no update');
+            }
         } else {
             throw new Error('LineupService not available or missing refreshLineup method');
         }

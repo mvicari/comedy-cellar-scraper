@@ -18,8 +18,7 @@ jest.mock('../config/default', () => ({
     scraping: {
         daysAhead: 90,
         maxEmptyDays: 21,
-        concurrency: 5,
-        delayMs: 0
+        concurrency: 5
     },
     api: { baseUrl: 'https://example.test', timeout: 1000, retryAttempts: 1 }
 }));

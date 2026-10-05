@@ -1,7 +1,13 @@
 const axios = require('axios');
+const cellarHttp = require('../lib/cellarHttp');
 const cheerio = require('cheerio');
 
 jest.mock('axios');
+jest.mock('../lib/cellarHttp', () => ({
+    USER_AGENT: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36',
+    request: jest.fn(send => send()),
+    isBlockedError: error => Boolean(error && error.isCellarBlocked)
+}));
 jest.mock('../utils/logger-factory', () => ({
     createLogger: () => ({ debug: jest.fn(), warn: jest.fn() })
 }));
@@ -190,6 +196,19 @@ describe('scraper metadata helpers', () => {
 
             await expect(markAlmostSoldOutFromReservation(shows)).resolves.toBe(shows);
             expect(shows.every(show => !show.almostSoldOut)).toBe(true);
+        });
+
+        test('a block stops the enrichment loop and propagates', async () => {
+            const blocked = Object.assign(new Error('blocked'), { isCellarBlocked: true });
+            cellarHttp.request.mockRejectedValueOnce(blocked);
+            const shows = [
+                { reservationUrl: 'https://www.comedycellar.com/reservations-newyork/?showid=1' },
+                { reservationUrl: 'https://www.comedycellar.com/reservations-newyork/?showid=2' }
+            ];
+            cellarHttp.request.mockClear();
+
+            await expect(markAlmostSoldOutFromReservation(shows)).rejects.toBe(blocked);
+            expect(cellarHttp.request).toHaveBeenCalledTimes(1);
         });
     });
 });

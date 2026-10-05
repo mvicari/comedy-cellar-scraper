@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const router = express.Router();
 const logger = require('../utils/logger').child('ApiRoutes');
 const ValidationService = require('../services/ValidationService');
+const cellarHttp = require('../lib/cellarHttp');
 const { createAdminAuth, requireCsrf } = require('../middleware/adminSession');
 
 /**
@@ -191,6 +192,16 @@ router.post('/refresh', authenticateAdmin, requireCsrf, async (req, res) => {
             logger.error('Lineup service not available for refresh endpoint');
             return res.status(503).json({
                 error: 'Lineup service not available'
+            });
+        }
+
+        const cooldown = cellarHttp.getCooldown();
+        if (cooldown.active) {
+            const retryAfterSeconds = Math.max(1, Math.ceil((Date.parse(cooldown.until) - Date.now()) / 1000));
+            res.set('Retry-After', String(retryAfterSeconds));
+            return res.status(503).json({
+                error: 'Refresh paused: comedycellar.com is rate-limiting us',
+                until: cooldown.until
             });
         }
 

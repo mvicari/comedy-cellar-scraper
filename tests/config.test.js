@@ -15,7 +15,8 @@ function loadConfig(overrides = {}) {
         'CACHE_TIME_SECONDS',
         'CACHE_MAX_SIZE',
         'SCRAPE_DAYS_AHEAD',
-        'SCRAPE_DELAY_MS',
+        'SCRAPE_MIN_GAP_MS',
+        'CRON_DATA_REFRESH_MID',
         'SCRAPE_ENRICH_RES_ALMOST',
         'SESSION_SECRETS',
         'SESSION_MAX_AGE_MS',
@@ -104,7 +105,7 @@ describe('environment configuration', () => {
             CACHE_TIME_SECONDS: '45',
             CACHE_MAX_SIZE: '250',
             SCRAPE_DAYS_AHEAD: '60',
-            SCRAPE_DELAY_MS: '75',
+            SCRAPE_MIN_GAP_MS: '750',
             SCRAPE_ENRICH_RES_ALMOST: 'true',
             RATE_LIMIT_WINDOW_MS: '60000',
             RATE_LIMIT_MAX_REQUESTS: '20'
@@ -121,10 +122,19 @@ describe('environment configuration', () => {
         });
         expect(config.scraping).toMatchObject({
             daysAhead: 60,
-            delayMs: 75,
+            minGapMs: 750,
             enrichReservationAlmost: true
         });
         expect(config.rateLimit).toEqual({ windowMs: 60000, maxRequests: 20 });
+    });
+
+    test('outbound politeness defaults', () => {
+        const config = loadConfig({});
+
+        expect(config.scraping.minGapMs).toBe(1000);
+        expect(config.scraping).not.toHaveProperty('delayMs');
+        expect(config.api.retryAttempts).toBe(1);
+        expect(config.cron.dataRefreshMid).toBe('7 */2 * * *');
     });
 
     test.each([
@@ -133,7 +143,7 @@ describe('environment configuration', () => {
         ['CACHE_TIME_SECONDS', '0'],
         ['CACHE_MAX_SIZE', '-1'],
         ['SCRAPE_DAYS_AHEAD', '366'],
-        ['SCRAPE_DELAY_MS', '49'],
+        ['SCRAPE_MIN_GAP_MS', '249'],
         ['RATE_LIMIT_MAX_REQUESTS', '0'],
         ['ANALYTICS_ENABLED', 'yes']
     ])('rejects invalid %s values instead of silently using defaults', (name, value) => {

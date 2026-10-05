@@ -12,6 +12,9 @@ jest.mock('fs', () => ({
 
 jest.mock('../../comprehensive-scraper');
 jest.mock('../../lib/ComedyCellarAPIClient');
+jest.mock('../../lib/cellarHttp', () => ({
+    getCooldown: jest.fn(() => ({ active: false, until: null, level: 0, reason: null }))
+}));
 jest.mock('../../utils/logger', () => ({
     child: () => ({
         info: jest.fn(),

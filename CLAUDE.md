@@ -30,7 +30,7 @@ Tests live in `tests/` (`*.test.js` / `*.spec.js`). There is no frontend build s
 A Comedy Cellar lineup viewer: Express backend scrapes comedycellar.com and serves a vanilla-JS PWA frontend.
 
 **Data flow (the part worth internalizing):**
-1. `comprehensive-scraper.js` fetches each date via the Cellar's reservations API (`lib/ComedyCellarAPIClient.js`), falling back to and enriching with HTML scraping (`scraper/parsing.js` via Cheerio). Bounded concurrency with adaptive delay/backoff; stops after 21 consecutive empty days (`config.scraping.maxEmptyDays`), counted **from the first date in the window**. Horizon: `config.scraping.daysAhead` (`SCRAPE_DAYS_AHEAD`), default 30. Dates are generated as New York calendar days (`addDaysToYMD` in `scraper/time.js`), never by adding 24h. The result carries `failedDates` for dates where every source failed.
+1. `comprehensive-scraper.js` fetches each date via the Cellar's reservations API (`lib/ComedyCellarAPIClient.js`), falling back to and enriching with HTML scraping (`scraper/parsing.js` via Cheerio). Bounded concurrency; every request goes through `lib/cellarHttp.js`, which spaces them (`SCRAPE_MIN_GAP_MS`, default 1 s) and, on a 429/403/HTML challenge page, opens a cooldown (Retry-After, else 15 min → 1 h → 6 h) persisted to `data/cellar-cooldown.json`. A blocked scrape aborts; stops after 21 consecutive empty days (`config.scraping.maxEmptyDays`), counted **from the first date in the window**. Horizon: `config.scraping.daysAhead` (`SCRAPE_DAYS_AHEAD`), default 30. Dates are generated as New York calendar days (`addDaysToYMD` in `scraper/time.js`), never by adding 24h. The result carries `failedDates` for dates where every source failed or that a block left unfetched.
    `scrapeAllUpcomingShows(daysAhead, { startOffset })` scrapes a *window* of the horizon — this is what tiered refresh is built on.
 2. `services/LineupService.js` is the facade: holds all shows **in memory**, persists state to `data/lineup-cache.json`, and mirrors a simplified `public/lineup.json` for static-hosting fallback on every save.
 3. `services/SchedulerService.js` runs a **tiered** re-scrape on cron, plus a full-horizon scrape on server startup.
@@ -45,7 +45,7 @@ of which ~95% could not have changed — the Cellar publishes lineups only ~2 da
 | Tier | Days | Cron (env override) | Why |
 |------|------|---------------------|-----|
 | near | 0-3 | `*/5 * * * *` (`CRON_DATA_REFRESH`) | lineups publish, seats sell |
-| mid | 4-14 | `7,37 * * * *` (`CRON_DATA_REFRESH_MID`) | lineups start appearing |
+| mid | 4-14 | `7 */2 * * *` (`CRON_DATA_REFRESH_MID`) | lineups start appearing |
 | far | 15-horizon | `23 4,16 * * *` (`CRON_DATA_REFRESH_FAR`) | recurring specials only |
 
 Minute offsets are staggered so the tiers never fire together. Mechanics:
@@ -61,6 +61,9 @@ Minute offsets are staggered so the tiers never fire together. Mechanics:
   `lastRefreshAttemptAt`; scheduled tiers never use up that cooldown.
 - Identical in-flight windows are deduped (`pendingRefreshes`); different windows are
   serialized through `refreshChain` so two scrapes never overlap and no tier is dropped.
+- While a cooldown is active `refreshLineup()` returns without scraping and
+  `POST /api/refresh` answers 503; `/api/stats` shows it under `outbound.cooldown`.
+  **Never call axios against comedycellar.com directly** — wrap it in `cellarHttp.request()`.
 - **If you add a tier, check the empty-day abort.** It measures from the first date in
   the window; seeding it from *today* silently truncates far windows (`tests/scraper.window.test.js`).
 
@@ -95,15 +98,15 @@ listener, as `admin.js` does). Everything the app loads is same-origin — no CD
 
 ## Deployment
 
-- **DigitalOcean Droplet** (primary, https://ccscraper.littlebrain.one): Docker Compose + Caddy. Deploy with **`npm run deploy`** (ships `git archive HEAD` over SSH and runs `deploy/deploy.sh` there: backup, build, health gate, automatic rollback — see `deploy/README.md`). Pushes to `main` also deploy via the `deploy-droplet` Actions job when the `DROPLET_DEPLOY` repository variable is `true`. Only committed content is ever deployed. 1 GB RAM, so be memory-conscious. Production env sets `SCRAPE_DAYS_AHEAD=30` and `CRON_DATA_REFRESH=*/10 * * * *`. `deploy.sh` keeps the previous tree in `/opt/comedy-cellar.prev` and the previous image as `comedy-cellar-scraper:prev`.
+- **DigitalOcean Droplet** (primary, https://ccscraper.littlebrain.one): Docker Compose + Caddy. Deploy with **`npm run deploy`** (ships `git archive HEAD` over SSH and runs `deploy/deploy.sh` there: backup, build, health gate, automatic rollback — see `deploy/README.md`). Pushes to `main` also deploy via the `deploy-droplet` Actions job when the `DROPLET_DEPLOY` repository variable is `true`. Only committed content is ever deployed. 1 GB RAM, so be memory-conscious. Production env sets `SCRAPE_DAYS_AHEAD=60` and `CRON_DATA_REFRESH=*/10 * * * *`. `deploy.sh` keeps the previous tree in `/opt/comedy-cellar.prev` and the previous image as `comedy-cellar-scraper:prev`.
   Two droplet gotchas: fail2ban bans an IP for ~10 minutes after a few failed or bare SSH connections (a `nc -z` port probe counts), so never probe port 22 and keep to one SSH session at a time; and `systemd-resolved` routes lookups through Tailscale and has failed once — if a build cannot resolve Docker Hub, `sudo systemctl restart systemd-resolved`.
-- **GitHub Pages** (static fallback): `.github/workflows/deploy-optimized.yml` runs lint + tests + `npm audit` (high) on pushes and PRs, rebuilds `lineup.json` (365 days) every 2 hours, and deploys `public/` only when data changed. Its `verify-digitalocean` job is only an uptime probe.
+- **GitHub Pages** (static fallback): `.github/workflows/deploy-optimized.yml` runs lint + tests + `npm audit` (high) on pushes and PRs, every 2 hours copies the droplet's `lineup.json` (falling back to its own 60-day scrape only when the droplet is unreachable or over 6 hours stale; a stale copy is still accepted while the droplet reports a cooldown, and a blocked fallback scrape writes nothing and fails the step), and deploys `public/` only when data changed. Its `verify-digitalocean` job is only an uptime probe.
 
 To run locally without hammering comedycellar.com: `SCRAPE_DAYS_AHEAD=2` plus the three `CRON_DATA_REFRESH*` vars set to a yearly expression gives one three-date scrape at boot. The server rewrites the tracked `public/lineup.json`; `git checkout public/lineup.json` afterwards.
 
 ## Configuration
 
-`.env` (see `dotenv_example`) overrides `config/default.js`. Key vars: `PORT`, `NODE_ENV`, `CRON_DATA_REFRESH` / `CRON_DATA_REFRESH_MID` / `CRON_DATA_REFRESH_FAR` (refresh tiers), `SCRAPE_DAYS_AHEAD` (horizon, default 30), `STALE_REFRESH_SECONDS`, `LOG_LEVEL`, `RATE_LIMIT_*`, `CORS_ALLOWED_ORIGINS` (comma-separated; unset = localhost in dev, deny-all in production), `ADMIN_API_KEY` (**required** for `/admin`, admin endpoints, and `POST /api/refresh` — all fail closed if unset), `SESSION_SECRETS` / `ADMIN_ALLOWED_ORIGINS` (admin sessions), `SCRAPE_ENRICH_RES_ALMOST` (extra per-show request for "almost sold out", off by default), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (Web Push; generate with `npx web-push generate-vapid-keys`).
+`.env` (see `dotenv_example`) overrides `config/default.js`. Key vars: `PORT`, `NODE_ENV`, `CRON_DATA_REFRESH` / `CRON_DATA_REFRESH_MID` / `CRON_DATA_REFRESH_FAR` (refresh tiers), `SCRAPE_DAYS_AHEAD` (horizon, default 30), `SCRAPE_MIN_GAP_MS` (minimum gap between Cellar requests, default 1000), `STALE_REFRESH_SECONDS`, `LOG_LEVEL`, `RATE_LIMIT_*`, `CORS_ALLOWED_ORIGINS` (comma-separated; unset = localhost in dev, deny-all in production), `ADMIN_API_KEY` (**required** for `/admin`, admin endpoints, and `POST /api/refresh` — all fail closed if unset), `SESSION_SECRETS` / `ADMIN_ALLOWED_ORIGINS` (admin sessions), `SCRAPE_ENRICH_RES_ALMOST` (extra per-show request for "almost sold out", off by default), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (Web Push; generate with `npx web-push generate-vapid-keys`).
 
 Node version is pinned in four places that must agree: `.nvmrc`, `package.json` engines, the `Dockerfile`, and `NODE_VERSION` in the workflow. Currently **22**.
 

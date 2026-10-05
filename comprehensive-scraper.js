@@ -7,6 +7,7 @@ const { extractShowsFromHtml } = require('./scraper/parsing');
 const { markAlmostSoldOutFromReservation } = require('./scraper/reservation');
 const { removeDuplicates } = require('./scraper/dedupe');
 const ComedyCellarAPIClient = require('./lib/ComedyCellarAPIClient');
+const cellarHttp = require('./lib/cellarHttp');
 const { VENUE_NAMES, getVenueCode } = require('./constants/venues');
 
 // Load logger using factory to avoid duplication
@@ -21,7 +22,6 @@ try {
     config = {
         scraping: {
             daysAhead: 30,
-            delayMs: 100,
             enrichReservationAlmost: false
         }
     };
@@ -152,17 +152,14 @@ class ComprehensiveComedyCellarScraper {
                 return diffDays > MAX_EMPTY_DAYS;
             };
 
-            // Optimized bounded concurrency runner with adaptive rate limiting
-            // Cap at 10 to avoid overwhelming the server
+            // Bounded concurrency. Pacing and block detection live in lib/cellarHttp, so the
+            // workers only bound how many dates are in flight at once.
             const limit = Math.max(1, Math.min(Number(config.scraping.concurrency || 5), 10));
-            const baseDelayMs = Math.max(50, Number(config.scraping.delayMs || 100)); // Minimum 50ms delay
             let idx = 0;
-            let consecutiveErrors = 0;
-            const maxConsecutiveErrors = 5;
-            let adaptiveDelay = baseDelayMs;
+            let blocked = false;
 
             const runWorker = async () => {
-                while (idx < dates.length) {
+                while (idx < dates.length && !blocked) {
                     // Check if we should stop before picking a new date
                     if (idx < dates.length && shouldAbort(dates[idx])) {
                         logger.debug(`Stopping scraper: No shows found for ${MAX_EMPTY_DAYS} days after last confirmed show.`);
@@ -189,39 +186,24 @@ class ComprehensiveComedyCellarScraper {
                             if (showDate > lastDateWithShows) {
                                 lastDateWithShows = showDate;
                             }
-
-                            // Success: reduce adaptive delay slightly (but not below base)
-                            consecutiveErrors = 0;
-                            adaptiveDelay = Math.max(baseDelayMs, adaptiveDelay * 0.9);
                         }
                     } catch (error) {
-                        logger.warn(`Error collecting shows for ${date}: ${error.message}`);
                         failedDates.add(date);
-                        consecutiveErrors++;
-
-                        // Exponential backoff on error
-                        if (consecutiveErrors >= maxConsecutiveErrors) {
-                            const backoffMultiplier = Math.pow(2, consecutiveErrors - maxConsecutiveErrors);
-                            const backoffMs = Math.min(5000, adaptiveDelay * backoffMultiplier);
-                            logger.warn(`Too many consecutive errors (${consecutiveErrors}), backing off for ${backoffMs}ms`);
-                            await new Promise((resolve) => setTimeout(resolve, backoffMs));
+                        if (cellarHttp.isBlockedError(error)) {
+                            if (!blocked) logger.warn(`Blocked by comedycellar.com on ${date}; abandoning this scrape`);
+                            blocked = true;
+                            break;
                         }
-
-                        // Increase adaptive delay
-                        adaptiveDelay = Math.min(2000, adaptiveDelay * 1.2);
-                    } finally {
-                        // Apply adaptive delay with jitter to prevent thundering herd
-                        const jitter = Math.random() * 0.3 * adaptiveDelay; // 0-30% jitter
-                        const actualDelay = Math.floor(adaptiveDelay + jitter);
-                        if (actualDelay > 0) {
-                            await new Promise((resolve) => setTimeout(resolve, actualDelay));
-                        }
+                        logger.warn(`Error collecting shows for ${date}: ${error.message}`);
                     }
                 }
             };
 
             const workers = Array.from({ length: limit }, () => runWorker());
             await Promise.all(workers);
+
+            // Dates never reached count as failed, so callers keep their previous lineups
+            if (blocked) dates.slice(idx).forEach((date) => failedDates.add(date));
 
             // Remove duplicates and filter out past shows using NY timezone
             const uniqueShows = removeDuplicates(allShows);
@@ -287,6 +269,7 @@ class ComprehensiveComedyCellarScraper {
             }));
             return await this.attachHtmlDetails(mapped, date);
         } catch (error) {
+            if (cellarHttp.isBlockedError(error)) throw error;
             logger.warn(`API fetch failed for ${date}: ${error.message}`);
             return null;
         }
@@ -429,6 +412,7 @@ class ComprehensiveComedyCellarScraper {
 
             return apiShows.concat(extras);
         } catch (error) {
+            if (cellarHttp.isBlockedError(error)) throw error;
             logger.warn(`Failed to merge HTML details for ${date}: ${error.message}`);
             return apiShows;
         }
@@ -439,18 +423,18 @@ class ComprehensiveComedyCellarScraper {
      */
     async scrapeVenueDate(venueCode, date, options = {}) {
         try {
-            const response = await axios.post(
+            const response = await cellarHttp.request(() => axios.post(
                 this.apiUrl,
                 `action=cc_get_shows&json=${JSON.stringify({ date, venue: venueCode, type: 'lineup' })}`,
                 {
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36',
+                        'User-Agent': cellarHttp.USER_AGENT,
                         Referer: 'https://www.comedycellar.com/new-york-line-up/'
                     },
                     timeout: 10000
                 }
-            );
+            ), { expect: 'json' });
 
             if (response.data && response.data.show && response.data.show.html) {
                 const $ = cheerio.load(response.data.show.html);
@@ -470,6 +454,7 @@ class ComprehensiveComedyCellarScraper {
             }
             return [];
         } catch (error) {
+            if (cellarHttp.isBlockedError(error)) throw error;
             logger.warn(`Error scraping venue ${venueCode} on ${date}: ${error.message}`);
             if (options.throwOnError) throw error;
             return [];

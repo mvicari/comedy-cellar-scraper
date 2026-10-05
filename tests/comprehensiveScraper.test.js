@@ -1,5 +1,6 @@
 const axios = require('axios');
 const { markAlmostSoldOutFromReservation } = require('../scraper/reservation');
+const cellarHttp = require('../lib/cellarHttp');
 
 const mockGetShowsForDate = jest.fn();
 
@@ -9,6 +10,11 @@ jest.mock('../lib/ComedyCellarAPIClient', () => jest.fn().mockImplementation(() 
 })));
 jest.mock('../scraper/reservation', () => ({
     markAlmostSoldOutFromReservation: jest.fn(async () => undefined)
+}));
+jest.mock('../lib/cellarHttp', () => ({
+    USER_AGENT: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36',
+    request: jest.fn(send => send()),
+    isBlockedError: error => Boolean(error && error.isCellarBlocked)
 }));
 jest.mock('../utils/logger-factory', () => ({
     createLogger: () => ({
@@ -22,7 +28,6 @@ jest.mock('../config/default', () => ({
     scraping: {
         daysAhead: 2,
         concurrency: 1,
-        delayMs: 50,
         enrichReservationAlmost: true
     }
 }));
@@ -60,6 +65,13 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
         test('returns null when the API client rejects', async () => {
             mockGetShowsForDate.mockRejectedValue(new Error('network unavailable'));
             await expect(scraper.fetchShowsFromApi('2026-08-03')).resolves.toBeNull();
+        });
+
+        test('rethrows a block from the API client', async () => {
+            const blocked = Object.assign(new Error('blocked'), { isCellarBlocked: true });
+            mockGetShowsForDate.mockRejectedValue(blocked);
+
+            await expect(scraper.fetchShowsFromApi('2026-08-03')).rejects.toBe(blocked);
         });
     });
 
@@ -187,6 +199,13 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
             scraper.scrapeVenueDate.mockRejectedValue(new Error('parse failure'));
             await expect(scraper.attachHtmlDetails(apiShows, '2026-08-03')).resolves.toBe(apiShows);
         });
+
+        test('rethrows a block rather than returning half-merged API data', async () => {
+            const blocked = Object.assign(new Error('blocked'), { isCellarBlocked: true });
+            scraper.scrapeVenueDate = jest.fn().mockRejectedValue(blocked);
+
+            await expect(scraper.attachHtmlDetails([{ id: 1 }], '2026-08-03')).rejects.toBe(blocked);
+        });
     });
 
     describe('scrapeVenueDate', () => {
@@ -241,6 +260,22 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
             axios.post.mockRejectedValue(new Error('timeout'));
             await expect(scraper.scrapeVenueDate('newyork', '2026-08-03')).resolves.toEqual([]);
         });
+
+        test('rethrows a block even when not asked to throw', async () => {
+            const blocked = Object.assign(new Error('blocked'), { isCellarBlocked: true });
+            cellarHttp.request.mockRejectedValueOnce(blocked);
+
+            await expect(scraper.scrapeVenueDate('newyork', '2026-08-03')).rejects.toBe(blocked);
+        });
+
+        test('sends the lineup request through the gateway as JSON', async () => {
+            axios.post.mockResolvedValue({ data: {} });
+            cellarHttp.request.mockClear();
+
+            await scraper.scrapeVenueDate('newyork', '2026-08-03');
+
+            expect(cellarHttp.request).toHaveBeenCalledWith(expect.any(Function), { expect: 'json' });
+        });
     });
 
     describe('isUpcomingShow', () => {
@@ -275,6 +310,19 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
     });
 
     describe('scrapeAllUpcomingShows', () => {
+        test('a block stops the scrape, skips the HTML fallback and fails every remaining date', async () => {
+            const blocked = Object.assign(new Error('blocked'), { isCellarBlocked: true });
+            scraper.fetchShowsFromApi = jest.fn().mockRejectedValue(blocked);
+            scraper.scrapeVenueDate = jest.fn(async () => []);
+
+            const result = await scraper.scrapeAllUpcomingShows(2);
+
+            expect(scraper.fetchShowsFromApi).toHaveBeenCalledTimes(1);
+            expect(scraper.scrapeVenueDate).not.toHaveBeenCalled();
+            expect(result.shows).toEqual([]);
+            expect(result.failedDates).toHaveLength(3);
+        });
+
         test('falls back to HTML, removes duplicates, filters past shows, and returns metadata', async () => {
             const immediateTimeout = jest.spyOn(global, 'setTimeout').mockImplementation(callback => {
                 callback();
