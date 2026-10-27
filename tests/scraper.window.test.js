@@ -24,16 +24,21 @@ jest.mock('../config/default', () => ({
 }));
 
 const ComprehensiveComedyCellarScraper = require('../comprehensive-scraper');
+const { addDaysToYMD } = require('../scraper/time');
 
+// Mirror the scraper's own date math: take today's New York calendar date, then
+// step calendar days. Adding days to the UTC instant instead lands on the
+// previous New York day across the autumn DST fall-back when the suite runs in
+// the first hour after midnight New York time, which made the far-window tests
+// below flaky for roughly an hour a day in late October.
 const nyDate = (offset) => {
-    const d = new Date();
-    d.setUTCDate(d.getUTCDate() + offset);
-    return new Intl.DateTimeFormat('en-CA', {
+    const todayNY = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'America/New_York',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit'
-    }).format(d);
+    }).format(new Date());
+    return addDaysToYMD(todayNY, offset);
 };
 
 describe('scrapeAllUpcomingShows windowing', () => {
