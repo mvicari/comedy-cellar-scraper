@@ -41,12 +41,34 @@ jobs:
         run: npm ci
       
       - name: Run quality gates
-        run: npm run ci
+        run: npm run ci:checks
 
       - name: Validate production container build
         run: docker build --tag comedy-cellar-scraper:ci .
 
-  # Step 2: Build and deploy to GitHub Pages
+  # Step 1b: Audit production dependencies. A separate job so that a new advisory
+  # against an unchanged commit turns the run red without blocking the scheduled
+  # Pages data refresh below; droplet deploys still require it.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Audit production dependencies
+        run: npm run audit:prod
+
+  # Step 2: Build and deploy to GitHub Pages (needs test only, not audit)
   deploy-pages:
     needs: test
     if: github.event_name != 'pull_request'
@@ -152,7 +174,7 @@ jobs:
   # Inert until the repository variable DROPLET_DEPLOY is set to "true" and the
   # secrets below exist; until then production is deployed with `npm run deploy`.
   deploy-droplet:
-    needs: test
+    needs: [test, audit]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && vars.DROPLET_DEPLOY == 'true'
     timeout-minutes: 25
@@ -181,11 +203,12 @@ jobs:
 
   # Step 4: Verify the Droplet answers (an uptime probe; it does not prove which SHA runs)
   verify-digitalocean:
-    needs: [test, deploy-droplet]
+    needs: [test, audit, deploy-droplet]
     runs-on: ubuntu-latest
     if: >-
       github.event_name == 'push' && !cancelled() &&
-      needs.test.result == 'success' && needs.deploy-droplet.result != 'failure'
+      needs.test.result == 'success' && needs.audit.result == 'success' &&
+      needs.deploy-droplet.result != 'failure'
     timeout-minutes: 10
     steps:
       - name: Wait for a healthy DigitalOcean deployment
