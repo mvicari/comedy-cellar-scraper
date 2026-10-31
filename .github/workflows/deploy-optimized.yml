@@ -168,7 +168,7 @@ jobs:
       - name: Deploy to GitHub Pages
         if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # Step 3: Deploy to the Droplet (push to main only).
   # Inert until the repository variable DROPLET_DEPLOY is set to "true" and the
