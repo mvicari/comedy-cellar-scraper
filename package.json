@@ -63,7 +63,7 @@
     "nodemon": "^3.0.1",
     "rimraf": "^5.0.10",
     "supertest": "^7.3.0",
-    "test-exclude": "^7.0.1"
+    "test-exclude": "^8.0.0"
   },
   "keywords": [
     "comedy",
