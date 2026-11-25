@@ -75,10 +75,11 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
     permissions:
+      actions: read # lets the wait step list this run's artifacts
       contents: read
       pages: write
       id-token: write
@@ -165,9 +166,44 @@ jobs:
         with:
           path: /tmp/comedy-cellar-pages
       
+      # GitHub's artifact listing can lag the upload by seconds (rarely ~1 min), and
+      # deploy-pages looks the artifact up once, ~0.3 s after it is finalized, failing
+      # with "No artifacts named github-pages" (actions/deploy-pages#451). Wait until
+      # this run lists it; give up quietly after 2 min and let the deploy try anyway.
+      - name: Wait until the Pages artifact is listed
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          for i in $(seq 0 24); do
+            if n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=github-pages" \
+                     --jq '.total_count' 2>/dev/null) &&
+               [[ "$n" =~ ^[0-9]+$ ]] && (( n >= 1 )); then
+              echo "github-pages artifact listed after $(( i * 5 )) s"
+              exit 0
+            fi
+            if (( i < 24 )); then sleep 5; fi
+          done
+          echo "::warning::github-pages artifact not listed after 120 s; trying the deploy anyway"
+
       - name: Deploy to GitHub Pages
         if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      # The REST listing and deploy-pages' own lookup are not proven to agree, so a miss
+      # is retried once in this job. Re-running the job cannot recover a miss: the re-run
+      # uploads a second github-pages artifact and the lookup then finds two.
+      - name: Wait before retrying the Pages deploy
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy to GitHub Pages (retry)
+        if: steps.deployment.outcome == 'failure'
+        id: deployment_retry
         uses: actions/deploy-pages@v5
 
   # Step 3: Deploy to the Droplet (push to main only).
