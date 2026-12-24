@@ -34,7 +34,7 @@
     "deploy:push": "docker push mvicari/comedy-cellar-scraper:deployed"
   },
   "dependencies": {
-    "axios": "^1.19.0",
+    "axios": "^1.22.0",
     "better-sqlite3": "^13.0.3",
     "cheerio": "^1.2.0",
     "compression": "^1.8.2",
