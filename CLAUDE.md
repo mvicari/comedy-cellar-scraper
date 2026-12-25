@@ -56,6 +56,9 @@ Minute offsets are staggered so the tiers never fire together. Mechanics:
 - Before the window is merged, `preserveShowsForFailedDates()` carries the previous shows
   over for any `failedDates`, so a transient failure never deletes a day's lineup. A scrape
   that returns no shows at all leaves state untouched.
+- The API never lists comedians; lineups come only from the HTML page. When the API answers but
+  that page fails, the date lands in `missingDetailDates` and `preserveMissingDetails()` keeps the
+  previous lineups while taking availability and cancellations from the API.
 - `getLineup()` only starts a scrape itself as a safety net (data older than
   `STALE_REFRESH_SECONDS`, default 1800). Only those request-triggered refreshes stamp
   `lastRefreshAttemptAt`; scheduled tiers never use up that cooldown.

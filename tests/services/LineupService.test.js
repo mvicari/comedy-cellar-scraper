@@ -106,6 +106,41 @@ describe('LineupService', () => {
         expect(service.state.data.shows).toHaveLength(2);
     });
 
+    test('keeps lineups, but not stale availability, when only the lineup page failed', async () => {
+        const date = '2099-01-02';
+        const lineup = [{ name: 'Kept', bio: 'Bio', website: 'https://kept.example' }];
+        service.state.data = {
+            shows: [
+                { id: 1, date, time: '7:00 pm', location: 'A', available: 50, comedians: lineup },
+                { id: 2, date, time: '8:00 pm', location: 'A', comedians: [{ name: 'Cancelled' }] },
+                { date, time: '10:00 pm', location: 'A', comedians: [{ name: 'Page only' }] },
+                { id: 4, date: '2099-01-03', time: '8:00 pm', location: 'A', comedians: [{ name: 'Dropped' }] }
+            ]
+        };
+        mockScraperInstance.scrapeAllUpcomingShows.mockResolvedValue({
+            shows: [
+                { id: 1, date, time: '7:00 pm', location: 'A', available: 3, comedians: [] },
+                { id: 3, date, time: '9:00 pm', location: 'A', comedians: [] },
+                // This date's page loaded and no longer lists anyone, so its lineup must clear
+                { id: 4, date: '2099-01-03', time: '8:00 pm', location: 'A', comedians: [] }
+            ],
+            failedDates: [],
+            missingDetailDates: [date],
+            venues: {}
+        });
+
+        const result = await service.refreshLineup();
+
+        expect(result.shows.map(s => [s.time, s.comedians.map(c => c.name)])).toEqual([
+            ['7:00 pm', ['Kept']],
+            ['9:00 pm', []],
+            ['10:00 pm', ['Page only']],
+            ['8:00 pm', []]
+        ]);
+        expect(result.shows[0]).toMatchObject({ available: 3, comedians: lineup });
+        expect(result.totalShows).toBe(4);
+    });
+
     test('notifies push with the previous snapshot, including carried-over dates', async () => {
         const pushService = { notifyLineupChanges: jest.fn().mockResolvedValue() };
         service = new LineupService({}, pushService);

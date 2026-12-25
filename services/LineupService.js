@@ -290,7 +290,10 @@ class LineupService {
                 // being wiped (and then re-announced to push subscribers once they come back).
                 // This must happen before the window replaces its dates in state.
                 const previousShows = this.state.data?.shows || [];
-                const windowData = this.preserveShowsForFailedDates(scraped, previousShows);
+                const windowData = this.preserveMissingDetails(
+                    this.preserveShowsForFailedDates(scraped, previousShows),
+                    previousShows
+                );
 
                 // Track pricing data from the comprehensive result
                 windowData.shows.forEach(show => {
@@ -422,13 +425,55 @@ class LineupService {
         if (!carried.length) return newData;
 
         logger.warn(`Keeping ${carried.length} previous shows for ${failed.size} date(s) that failed to scrape`);
-        const shows = newData.shows.filter(show => !failed.has(show.date)).concat(carried);
-        shows.sort((a, b) => {
+        const shows = this.sortShows(newData.shows.filter(show => !failed.has(show.date)).concat(carried));
+        return { ...newData, shows, totalShows: shows.length };
+    }
+
+    /**
+     * Carry previous lineups over for dates where the API answered but the lineup HTML did not.
+     * The fresh API shows still win for availability and cancellations; only what comes from
+     * the HTML (comedians, titles, shows the API does not list) is taken from the last scrape.
+     *
+     * @param {Object|null} newData - Scraper result (may include `missingDetailDates`)
+     * @param {Array<Object>} previousShows - Shows currently in state
+     * @returns {Object|null} newData, with previous details filled in
+     */
+    preserveMissingDetails(newData, previousShows) {
+        const missing = new Set(newData?.missingDetailDates || []);
+        if (!missing.size || !previousShows?.length) return newData;
+
+        const previous = previousShows.filter(show => missing.has(show.date));
+        const previousById = new Map(previous.filter(show => show.id).map(show => [show.id, show]));
+
+        const filled = newData.shows.map(show => {
+            const before = missing.has(show.date) ? previousById.get(show.id) : null;
+            if (!before || show.comedians?.length) return show;
+            return {
+                ...show,
+                comedians: before.comedians || [],
+                showTitle: show.showTitle || before.showTitle,
+                showDescription: show.showDescription || before.showDescription,
+                isSpecialShow: show.isSpecialShow || before.isSpecialShow,
+                forwardUrl: show.forwardUrl || before.forwardUrl
+            };
+        });
+        const htmlOnly = previous.filter(show => !show.id);
+
+        logger.warn(`Keeping previous lineups for ${missing.size} date(s) whose lineup page failed to load`);
+        const shows = this.sortShows(filled.concat(htmlOnly));
+        return { ...newData, shows, totalShows: shows.length };
+    }
+
+    /**
+     * @param {Array<Object>} shows - Sorted in place by date, time, then location
+     * @returns {Array<Object>} The same array
+     */
+    sortShows(shows) {
+        return shows.sort((a, b) => {
             if (a.date !== b.date) return String(a.date).localeCompare(String(b.date));
             if (a.time !== b.time) return compareShowTimes(a.time, b.time);
             return String(a.location || '').localeCompare(String(b.location || ''));
         });
-        return { ...newData, shows, totalShows: shows.length };
     }
 
     /**

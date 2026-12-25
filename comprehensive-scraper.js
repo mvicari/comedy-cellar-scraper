@@ -73,6 +73,8 @@ class ComprehensiveComedyCellarScraper {
             }
         };
         this.apiClient = new ComedyCellarAPIClient();
+        // Dates the API answered but the lineup HTML did not, collected during one scrape
+        this.missingDetailDates = new Set();
     }
 
     /**
@@ -125,6 +127,7 @@ class ComprehensiveComedyCellarScraper {
             // Dates where every source failed (as opposed to legitimately having no shows),
             // so callers can keep their previous data for them instead of wiping it.
             const failedDates = new Set();
+            this.missingDetailDates = new Set();
 
             if (dates.length === 0) {
                 logger.warn(`Empty scrape window (startOffset=${startOffset}, daysAhead=${daysAhead})`);
@@ -133,6 +136,7 @@ class ComprehensiveComedyCellarScraper {
                     venues: {},
                     lastUpdated: new Date().toISOString(),
                     failedDates: [],
+                    missingDetailDates: [],
                     window: { startOffset, daysAhead }
                 };
             }
@@ -238,6 +242,7 @@ class ComprehensiveComedyCellarScraper {
                 totalShows: showsWithSource.length,
                 venues: VENUE_NAMES,
                 failedDates: Array.from(failedDates).sort(),
+                missingDetailDates: Array.from(this.missingDetailDates).sort(),
                 window: { startOffset, daysAhead },
                 dateRange: {
                     start: dates[0],
@@ -277,7 +282,8 @@ class ComprehensiveComedyCellarScraper {
 
     async attachHtmlDetails(apiShows, date) {
         try {
-            const htmlShows = await this.scrapeVenueDate('newyork', date);
+            // Throw on failure: an empty list has to mean the page lists no lineups
+            const htmlShows = await this.scrapeVenueDate('newyork', date, { throwOnError: true });
             if (!htmlShows || !htmlShows.length) return apiShows;
 
             const apiByTimestamp = new Map();
@@ -413,6 +419,9 @@ class ComprehensiveComedyCellarScraper {
             return apiShows.concat(extras);
         } catch (error) {
             if (cellarHttp.isBlockedError(error)) throw error;
+            // The API never lists comedians, so these shows look like "lineup TBA". Report the
+            // date so the caller can keep the lineups it already has.
+            this.missingDetailDates.add(date);
             logger.warn(`Failed to merge HTML details for ${date}: ${error.message}`);
             return apiShows;
         }
