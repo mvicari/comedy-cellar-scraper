@@ -191,7 +191,7 @@ This viewer puts all that information at your fingertips in a clean, fast interf
 ## Getting Started
 
 ### Prerequisites
-- **Node.js 22+**
+- **Node.js 22.12.0+**
 - **npm 10+**
 
 ### Installation

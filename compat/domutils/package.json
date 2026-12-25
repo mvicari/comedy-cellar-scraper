@@ -1,0 +1,9 @@
+{
+  "name": "cheerio-domutils-compat",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "domhandler": "^5.0.3",
+    "domutils-patched": "npm:domutils@4.1.2"
+  }
+}
