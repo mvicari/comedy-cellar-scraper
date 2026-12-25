@@ -141,6 +141,39 @@ describe('LineupService', () => {
         expect(result.totalShows).toBe(4);
     });
 
+    test('keeps known shows, with the lineups the page lists now, when only the API failed', async () => {
+        const [date, tbaDate, newDate] = ['2099-01-02', '2099-01-03', '2099-01-04'];
+        const venue = 'macdougal';
+        service.state.data = {
+            shows: [
+                { id: 1, date, time: '7:00 pm', venue, available: 50, comedians: [{ name: 'Replaced' }] },
+                { id: 2, date, time: '9:00 pm', venue, comedians: [] },
+                { date, time: '10:00 pm', venue, comedians: [{ name: 'Page only, gone' }] },
+                { id: 3, date: tbaDate, time: '8:00 pm', venue, comedians: [] }
+            ]
+        };
+        mockScraperInstance.scrapeAllUpcomingShows.mockResolvedValue({
+            shows: [
+                { date, time: '7:00 pm', venue, comedians: [{ name: 'Current' }] },
+                { date: newDate, time: '8:00 pm', venue, comedians: [{ name: 'New' }] }
+            ],
+            failedDates: [],
+            missingApiDates: [date, tbaDate, newDate],
+            venues: {}
+        });
+
+        const result = await service.refreshLineup();
+
+        expect(result.shows.map(s => [s.id, s.date, s.comedians.map(c => c.name)])).toEqual([
+            [1, date, ['Current']],
+            [2, date, []],
+            [3, tbaDate, []],
+            [undefined, newDate, ['New']]
+        ]);
+        expect(result.shows[0].available).toBe(50);
+        expect(result.totalShows).toBe(4);
+    });
+
     test('notifies push with the previous snapshot, including carried-over dates', async () => {
         const pushService = { notifyLineupChanges: jest.fn().mockResolvedValue() };
         service = new LineupService({}, pushService);

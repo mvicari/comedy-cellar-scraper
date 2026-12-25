@@ -7,6 +7,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const { VENUE_NAMES } = require('../constants/venues');
 const { compareShowTimes, addDaysToYMD } = require('../scraper/time');
+const { mergeHtmlShows } = require('../scraper/mergeHtmlShows');
 
 const CACHE_FILE = path.join(process.cwd(), 'data', 'lineup-cache.json');
 
@@ -290,10 +291,9 @@ class LineupService {
                 // being wiped (and then re-announced to push subscribers once they come back).
                 // This must happen before the window replaces its dates in state.
                 const previousShows = this.state.data?.shows || [];
-                const windowData = this.preserveMissingDetails(
-                    this.preserveShowsForFailedDates(scraped, previousShows),
-                    previousShows
-                );
+                let windowData = this.preserveShowsForFailedDates(scraped, previousShows);
+                windowData = this.preserveMissingDetails(windowData, previousShows);
+                windowData = this.preserveShowsMissingFromPage(windowData, previousShows);
 
                 // Track pricing data from the comprehensive result
                 windowData.shows.forEach(show => {
@@ -461,6 +461,32 @@ class LineupService {
 
         logger.warn(`Keeping previous lineups for ${missing.size} date(s) whose lineup page failed to load`);
         const shows = this.sortShows(filled.concat(htmlOnly));
+        return { ...newData, shows, totalShows: shows.length };
+    }
+
+    /**
+     * Keep the known shows for dates where the lineup page loaded but the API did not. The page
+     * lists only shows that have a lineup or a title, so on its own it drops the rest of the day.
+     * It is still the source for lineups, so previous comedians give way to what it lists now.
+     *
+     * @param {Object|null} newData - Scraper result (may include `missingApiDates`)
+     * @param {Array<Object>} previousShows - Shows currently in state
+     * @returns {Object|null} newData, with previously known shows restored
+     */
+    preserveShowsMissingFromPage(newData, previousShows) {
+        const missing = new Set(newData?.missingApiDates || []);
+        if (!missing.size || !previousShows?.length) return newData;
+
+        const shows = newData.shows.filter(show => !missing.has(show.date));
+        for (const date of missing) {
+            const known = previousShows
+                .filter(show => show.date === date && show.id)
+                .map(show => ({ ...show, comedians: [] }));
+            shows.push(...mergeHtmlShows(known, newData.shows.filter(show => show.date === date)));
+        }
+
+        logger.warn(`Keeping known shows for ${missing.size} date(s) the reservations API did not answer for`);
+        this.sortShows(shows);
         return { ...newData, shows, totalShows: shows.length };
     }
 

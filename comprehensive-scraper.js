@@ -6,9 +6,10 @@ const { convertTo24Hour, compareShowTimes, normalizeShowTime, addDaysToYMD } = r
 const { extractShowsFromHtml } = require('./scraper/parsing');
 const { markAlmostSoldOutFromReservation } = require('./scraper/reservation');
 const { removeDuplicates } = require('./scraper/dedupe');
+const { mergeHtmlShows } = require('./scraper/mergeHtmlShows');
 const ComedyCellarAPIClient = require('./lib/ComedyCellarAPIClient');
 const cellarHttp = require('./lib/cellarHttp');
-const { VENUE_NAMES, getVenueCode } = require('./constants/venues');
+const { VENUE_NAMES } = require('./constants/venues');
 
 // Load logger using factory to avoid duplication
 const { createLogger } = require('./utils/logger-factory');
@@ -73,8 +74,9 @@ class ComprehensiveComedyCellarScraper {
             }
         };
         this.apiClient = new ComedyCellarAPIClient();
-        // Dates the API answered but the lineup HTML did not, collected during one scrape
-        this.missingDetailDates = new Set();
+        // Dates only one of the two sources answered for, collected during one scrape
+        this.missingDetailDates = new Set(); // the API did, the lineup page did not
+        this.missingApiDates = new Set(); // the lineup page did, the API did not
     }
 
     /**
@@ -128,6 +130,7 @@ class ComprehensiveComedyCellarScraper {
             // so callers can keep their previous data for them instead of wiping it.
             const failedDates = new Set();
             this.missingDetailDates = new Set();
+            this.missingApiDates = new Set();
 
             if (dates.length === 0) {
                 logger.warn(`Empty scrape window (startOffset=${startOffset}, daysAhead=${daysAhead})`);
@@ -137,6 +140,7 @@ class ComprehensiveComedyCellarScraper {
                     lastUpdated: new Date().toISOString(),
                     failedDates: [],
                     missingDetailDates: [],
+                    missingApiDates: [],
                     window: { startOffset, daysAhead }
                 };
             }
@@ -243,6 +247,7 @@ class ComprehensiveComedyCellarScraper {
                 venues: VENUE_NAMES,
                 failedDates: Array.from(failedDates).sort(),
                 missingDetailDates: Array.from(this.missingDetailDates).sort(),
+                missingApiDates: Array.from(this.missingApiDates).filter((date) => !failedDates.has(date)).sort(),
                 window: { startOffset, daysAhead },
                 dateRange: {
                     start: dates[0],
@@ -264,6 +269,8 @@ class ComprehensiveComedyCellarScraper {
     async fetchShowsFromApi(date) {
         try {
             const apiData = await this.apiClient.getShowsForDate(date);
+            // null is a failed or skipped request; a day without shows is an empty list
+            if (!apiData) this.missingApiDates.add(date);
             if (!apiData || !Array.isArray(apiData.shows) || apiData.shows.length === 0) {
                 return null;
             }
@@ -275,6 +282,7 @@ class ComprehensiveComedyCellarScraper {
             return await this.attachHtmlDetails(mapped, date);
         } catch (error) {
             if (cellarHttp.isBlockedError(error)) throw error;
+            this.missingApiDates.add(date);
             logger.warn(`API fetch failed for ${date}: ${error.message}`);
             return null;
         }
@@ -286,137 +294,7 @@ class ComprehensiveComedyCellarScraper {
             const htmlShows = await this.scrapeVenueDate('newyork', date, { throwOnError: true });
             if (!htmlShows || !htmlShows.length) return apiShows;
 
-            const apiByTimestamp = new Map();
-            const apiByReservation = new Map();
-            for (const show of apiShows) {
-                if (show.timestamp) apiByTimestamp.set(String(show.timestamp), show);
-                if (show.reservationUrl) apiByReservation.set(show.reservationUrl, show);
-            }
-
-            const usedHtml = new Set();
-            // API shows already claimed by an HTML show. The fuzzy venue+time fallback must
-            // skip these, otherwise two same-time shows at one venue (FBPC Bar + Lounge) both
-            // merge into the first API show and the second gets no lineup.
-            const matchedApi = new Set();
-            for (const htmlShow of htmlShows) {
-                const timestampKey = htmlShow.timestamp ? String(htmlShow.timestamp) : null;
-                let match = timestampKey ? apiByTimestamp.get(timestampKey) : null;
-                if (!match && htmlShow.reservationUrl) {
-                    match = apiByReservation.get(htmlShow.reservationUrl);
-                }
-                // Fallback: try to match by Venue + Time (within a few minutes) if ID/URL match failed
-                if (!match) {
-                    // Convert HTML time to comparable 24h time
-                    const htmlTime24 = convertTo24Hour(htmlShow.time);
-
-                    for (const apiShow of apiShows) {
-                        // Skip if already matched
-                        if (matchedApi.has(apiShow)) {
-                            continue;
-                        }
-
-                        // Check venue match (simple check on cityCode/venue code)
-                        if (apiShow.venue !== htmlShow.venue) {
-                            continue;
-                        }
-                        // Same venue but a different room (FBPC 'bar' vs 'lounge')
-                        if (apiShow.roomId && htmlShow.roomId && String(apiShow.roomId) !== String(htmlShow.roomId)) {
-                            continue;
-                        }
-
-                        // Check time match (exact string or within 5 mins)
-                        if (apiShow.time === htmlShow.time) {
-                            match = apiShow;
-                            break;
-                        }
-
-                        // Fuzzy time check
-                        const apiTime24 = convertTo24Hour(apiShow.time);
-                        if (htmlTime24 && apiTime24) {
-                            // Compare HH:MM
-                            const [h1, m1] = htmlTime24.split(':').map(Number);
-                            const [h2, m2] = apiTime24.split(':').map(Number);
-
-                            // Handle midnight wrapping if needed, but usually shows are on same "date" logic
-                            if (h1 === h2 && Math.abs(m1 - m2) <= 5) {
-                                match = apiShow;
-                                logger.debug(`Fuzzy matched show: API ${apiShow.time} vs HTML ${htmlShow.time}`);
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                if (match) {
-                    // Prefer HTML location if it's more specific (e.g. includes room name),
-                    // but never adopt one that contradicts the API show's venue
-                    // (e.g. a MacDougal label landing on a Village Underground show)
-                    if (htmlShow.location && (!match.location || (htmlShow.location.length > match.location.length))) {
-                        if (!match.venue || getVenueCode(htmlShow.location) === match.venue) {
-                            match.location = htmlShow.location;
-                        }
-                    }
-                    if (!match.city && htmlShow.city) match.city = htmlShow.city;
-                    if (!match.cityCode && htmlShow.cityCode) match.cityCode = htmlShow.cityCode;
-                    if (!match.roomId && htmlShow.roomId) match.roomId = htmlShow.roomId;
-                    if (!match.forwardUrl && htmlShow.forwardUrl) match.forwardUrl = htmlShow.forwardUrl;
-                    // Merge comedians: if API has none, use HTML.
-                    // If API has some but HTML has more, assume HTML is fresher.
-                    // This fixes cases where API has just 1 or 0 comedians but HTML has the full lineup.
-                    if (
-                        !Array.isArray(match.comedians) ||
-                        !match.comedians.length ||
-                        (htmlShow.comedians && htmlShow.comedians.length > match.comedians.length)
-                    ) {
-                        match.comedians = htmlShow.comedians || [];
-                    } else if (
-                        Array.isArray(match.comedians) &&
-                        Array.isArray(htmlShow.comedians) &&
-                        match.comedians.length === htmlShow.comedians.length
-                    ) {
-                        // Same number of comedians - merge bio and website data from HTML into API comedians
-                        // This handles cases where API has comedians but missing bios or websites
-                        match.comedians = match.comedians.map((apiComedian, idx) => {
-                            const htmlComedian = htmlShow.comedians[idx];
-                            if (htmlComedian) {
-                                const merged = { ...apiComedian };
-                                if (!merged.bio && htmlComedian.bio) {
-                                    merged.bio = htmlComedian.bio;
-                                }
-                                if (!merged.website && htmlComedian.website) {
-                                    merged.website = htmlComedian.website;
-                                }
-                                return merged;
-                            }
-                            return apiComedian;
-                        });
-                    }
-                    if (!match.showDescription && htmlShow.showDescription) {
-                        match.showDescription = htmlShow.showDescription;
-                    }
-                    if (!match.showTitle && htmlShow.showTitle) {
-                        match.showTitle = htmlShow.showTitle;
-                        match.isSpecialShow = true;
-                    }
-                    if (htmlShow.almostSoldOut && !match.almostSoldOut) match.almostSoldOut = true;
-                    if (!match.reservationUrl && htmlShow.reservationUrl) {
-                        match.reservationUrl = htmlShow.reservationUrl;
-                    }
-                    if (!match.timestamp && htmlShow.timestamp) match.timestamp = htmlShow.timestamp;
-                    usedHtml.add(htmlShow);
-                    matchedApi.add(match);
-                }
-            }
-
-            const extras = htmlShows
-                .filter((htmlShow) => !usedHtml.has(htmlShow))
-                .map((htmlShow) => ({
-                    ...htmlShow,
-                    time: normalizeShowTime(htmlShow.time || ''),
-                    dataSource: htmlShow.dataSource || 'web_scraping'
-                }));
-
-            return apiShows.concat(extras);
+            return mergeHtmlShows(apiShows, htmlShows);
         } catch (error) {
             if (cellarHttp.isBlockedError(error)) throw error;
             // The API never lists comedians, so these shows look like "lineup TBA". Report the
