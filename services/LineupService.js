@@ -445,22 +445,38 @@ class LineupService {
         const previous = previousShows.filter(show => missing.has(show.date));
         const previousById = new Map(previous.filter(show => show.id).map(show => [show.id, show]));
 
-        const filled = newData.shows.map(show => {
-            const before = missing.has(show.date) ? previousById.get(show.id) : null;
-            if (!before || show.comedians?.length) return show;
-            return {
-                ...show,
-                comedians: before.comedians || [],
-                showTitle: show.showTitle || before.showTitle,
-                showDescription: show.showDescription || before.showDescription,
-                isSpecialShow: show.isSpecialShow || before.isSpecialShow,
-                forwardUrl: show.forwardUrl || before.forwardUrl
-            };
-        });
-        const htmlOnly = previous.filter(show => !show.id);
+        const unseen = []; // API shows of these dates that the last scrape did not have by id
+        const shows = [];
+        for (const show of newData.shows) {
+            const before = previousById.get(show.id);
+            if (!missing.has(show.date)) {
+                shows.push(show);
+                continue;
+            }
+            if (!before) {
+                unseen.push(show);
+                continue;
+            }
+            shows.push(show.comedians?.length
+                ? show
+                : {
+                    ...show,
+                    comedians: before.comedians || [],
+                    showTitle: show.showTitle || before.showTitle,
+                    showDescription: show.showDescription || before.showDescription,
+                    isSpecialShow: show.isSpecialShow || before.isSpecialShow,
+                    forwardUrl: show.forwardUrl || before.forwardUrl
+                });
+        }
+        // Shows without an id came from the page. If the API was down when they were first seen,
+        // it may list them now, so match before adding them as extras.
+        for (const date of missing) {
+            const onDate = show => show.date === date;
+            shows.push(...mergeHtmlShows(unseen.filter(onDate), previous.filter(show => onDate(show) && !show.id)));
+        }
 
         logger.warn(`Keeping previous lineups for ${missing.size} date(s) whose lineup page failed to load`);
-        const shows = this.sortShows(filled.concat(htmlOnly));
+        this.sortShows(shows);
         return { ...newData, shows, totalShows: shows.length };
     }
 

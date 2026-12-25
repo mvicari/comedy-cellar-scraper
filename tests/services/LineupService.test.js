@@ -141,6 +141,23 @@ describe('LineupService', () => {
         expect(result.totalShows).toBe(4);
     });
 
+    test('does not duplicate a show first seen on the page once the API lists it', async () => {
+        const date = '2099-01-02';
+        const show = { date, time: '7:00 pm', venue: 'macdougal', timestamp: 4070995200 };
+        service.state.data = { shows: [{ ...show, comedians: [{ name: 'Kept' }] }] };
+        mockScraperInstance.scrapeAllUpcomingShows.mockResolvedValue({
+            shows: [{ ...show, id: 1, available: 3, comedians: [] }],
+            failedDates: [],
+            missingDetailDates: [date],
+            venues: {}
+        });
+
+        const result = await service.refreshLineup();
+
+        expect(result.shows).toHaveLength(1);
+        expect(result.shows[0]).toMatchObject({ id: 1, available: 3, comedians: [{ name: 'Kept' }] });
+    });
+
     test('keeps known shows, with the lineups the page lists now, when only the API failed', async () => {
         const [date, tbaDate, newDate] = ['2099-01-02', '2099-01-03', '2099-01-04'];
         const venue = 'macdougal';
