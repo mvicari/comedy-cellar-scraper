@@ -1,5 +1,15 @@
 module.exports = {
     testEnvironment: 'node',
+    // Jest on Node 22 needs CommonJS for Cheerio's ESM-only parser dependencies.
+    transformIgnorePatterns: [
+        '/node_modules/(?!(?:domutils-patched|dom-serializer|domhandler|domelementtype|css-what|parse5|entities)/)'
+    ],
+    transform: {
+        '/node_modules/.+\\.js$': ['babel-jest', {
+            plugins: ['@babel/plugin-transform-export-namespace-from', '@babel/plugin-transform-modules-commonjs']
+        }],
+        '^.+\\.js$': 'babel-jest'
+    },
     coverageDirectory: 'coverage',
     collectCoverageFrom: [
         'config/**/*.js',
