@@ -46,10 +46,11 @@ jobs:
       - name: Validate production container build
         run: docker build --tag comedy-cellar-scraper:ci .
 
-  # Step 1b: Audit production dependencies. A separate job so that a new advisory
-  # against an unchanged commit turns the run red without blocking the scheduled
-  # Pages data refresh below; droplet deploys still require it.
+  # Step 1b: Audit production dependencies; droplet deploys require it. Skipped on the
+  # 2-hourly data refresh, where a new advisory against an unchanged commit would send
+  # a failure email every run; weekly-audit.yml covers that case.
   audit:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
