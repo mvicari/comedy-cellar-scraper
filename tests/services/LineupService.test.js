@@ -106,6 +106,91 @@ describe('LineupService', () => {
         expect(service.state.data.shows).toHaveLength(2);
     });
 
+    test('keeps lineups, but not stale availability, when only the lineup page failed', async () => {
+        const date = '2099-01-02';
+        const lineup = [{ name: 'Kept', bio: 'Bio', website: 'https://kept.example' }];
+        service.state.data = {
+            shows: [
+                { id: 1, date, time: '7:00 pm', location: 'A', available: 50, comedians: lineup },
+                { id: 2, date, time: '8:00 pm', location: 'A', comedians: [{ name: 'Cancelled' }] },
+                { date, time: '10:00 pm', location: 'A', comedians: [{ name: 'Page only' }] },
+                { id: 4, date: '2099-01-03', time: '8:00 pm', location: 'A', comedians: [{ name: 'Dropped' }] }
+            ]
+        };
+        mockScraperInstance.scrapeAllUpcomingShows.mockResolvedValue({
+            shows: [
+                { id: 1, date, time: '7:00 pm', location: 'A', available: 3, comedians: [] },
+                { id: 3, date, time: '9:00 pm', location: 'A', comedians: [] },
+                // This date's page loaded and no longer lists anyone, so its lineup must clear
+                { id: 4, date: '2099-01-03', time: '8:00 pm', location: 'A', comedians: [] }
+            ],
+            failedDates: [],
+            missingDetailDates: [date],
+            venues: {}
+        });
+
+        const result = await service.refreshLineup();
+
+        expect(result.shows.map(s => [s.time, s.comedians.map(c => c.name)])).toEqual([
+            ['7:00 pm', ['Kept']],
+            ['9:00 pm', []],
+            ['10:00 pm', ['Page only']],
+            ['8:00 pm', []]
+        ]);
+        expect(result.shows[0]).toMatchObject({ available: 3, comedians: lineup });
+        expect(result.totalShows).toBe(4);
+    });
+
+    test('does not duplicate a show first seen on the page once the API lists it', async () => {
+        const date = '2099-01-02';
+        const show = { date, time: '7:00 pm', venue: 'macdougal', timestamp: 4070995200 };
+        service.state.data = { shows: [{ ...show, comedians: [{ name: 'Kept' }] }] };
+        mockScraperInstance.scrapeAllUpcomingShows.mockResolvedValue({
+            shows: [{ ...show, id: 1, available: 3, comedians: [] }],
+            failedDates: [],
+            missingDetailDates: [date],
+            venues: {}
+        });
+
+        const result = await service.refreshLineup();
+
+        expect(result.shows).toHaveLength(1);
+        expect(result.shows[0]).toMatchObject({ id: 1, available: 3, comedians: [{ name: 'Kept' }] });
+    });
+
+    test('keeps known shows, with the lineups the page lists now, when only the API failed', async () => {
+        const [date, tbaDate, newDate] = ['2099-01-02', '2099-01-03', '2099-01-04'];
+        const venue = 'macdougal';
+        service.state.data = {
+            shows: [
+                { id: 1, date, time: '7:00 pm', venue, available: 50, comedians: [{ name: 'Replaced' }] },
+                { id: 2, date, time: '9:00 pm', venue, comedians: [] },
+                { date, time: '10:00 pm', venue, comedians: [{ name: 'Page only, gone' }] },
+                { id: 3, date: tbaDate, time: '8:00 pm', venue, comedians: [] }
+            ]
+        };
+        mockScraperInstance.scrapeAllUpcomingShows.mockResolvedValue({
+            shows: [
+                { date, time: '7:00 pm', venue, comedians: [{ name: 'Current' }] },
+                { date: newDate, time: '8:00 pm', venue, comedians: [{ name: 'New' }] }
+            ],
+            failedDates: [],
+            missingApiDates: [date, tbaDate, newDate],
+            venues: {}
+        });
+
+        const result = await service.refreshLineup();
+
+        expect(result.shows.map(s => [s.id, s.date, s.comedians.map(c => c.name)])).toEqual([
+            [1, date, ['Current']],
+            [2, date, []],
+            [3, tbaDate, []],
+            [undefined, newDate, ['New']]
+        ]);
+        expect(result.shows[0].available).toBe(50);
+        expect(result.totalShows).toBe(4);
+    });
+
     test('notifies push with the previous snapshot, including carried-over dates', async () => {
         const pushService = { notifyLineupChanges: jest.fn().mockResolvedValue() };
         service = new LineupService({}, pushService);

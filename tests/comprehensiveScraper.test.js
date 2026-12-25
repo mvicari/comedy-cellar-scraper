@@ -416,6 +416,55 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
             expect(result.shows.every(show => show.date !== firstDate)).toBe(true);
         });
 
+        test('reports a date whose lineup page timed out, but not one that lists no lineups', async () => {
+            const immediateTimeout = jest.spyOn(global, 'setTimeout').mockImplementation(callback => {
+                callback();
+                return 0;
+            });
+            const dates = [];
+            mockGetShowsForDate.mockImplementation(async date => {
+                dates.push(date);
+                // A late show, so today's is upcoming whatever the time is when the test runs
+                return { shows: [{ id: dates.length, date, displayDate: date, time: '12:30 am' }] };
+            });
+            axios.post
+                .mockRejectedValueOnce(new Error('timeout of 10000ms exceeded'))
+                .mockResolvedValue({ status: 200, data: { show: { html: '' } } });
+
+            const result = await scraper.scrapeAllUpcomingShows(1);
+            immediateTimeout.mockRestore();
+
+            expect(dates).toHaveLength(2);
+            expect(result.missingDetailDates).toEqual([dates[0]]);
+            expect(result.failedDates).toEqual([]);
+            expect(result.shows.map(show => show.date)).toEqual(dates);
+        });
+
+        test('tells an API failure from a day the API says has no shows', async () => {
+            const dates = [];
+            mockGetShowsForDate.mockImplementation(async date => {
+                dates.push(date);
+                return dates.length === 1 ? null : { shows: [] };
+            });
+            axios.post.mockResolvedValue({ status: 200, data: { show: { html: '' } } });
+
+            const result = await scraper.scrapeAllUpcomingShows(1);
+
+            expect(dates).toHaveLength(2);
+            expect(result.missingApiDates).toEqual([dates[0]]);
+            expect(result.failedDates).toEqual([]);
+        });
+
+        test('a date where the API and the page both failed is only a failed date', async () => {
+            mockGetShowsForDate.mockResolvedValue(null);
+            axios.post.mockRejectedValue(new Error('timeout of 10000ms exceeded'));
+
+            const result = await scraper.scrapeAllUpcomingShows(1);
+
+            expect(result.failedDates).toHaveLength(2);
+            expect(result.missingApiDates).toEqual([]);
+        });
+
         test('returns null when orchestration fails outside an individual date request', async () => {
             const formatter = Intl.DateTimeFormat;
             const formatSpy = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(() => {

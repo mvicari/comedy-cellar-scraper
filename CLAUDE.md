@@ -56,6 +56,12 @@ Minute offsets are staggered so the tiers never fire together. Mechanics:
 - Before the window is merged, `preserveShowsForFailedDates()` carries the previous shows
   over for any `failedDates`, so a transient failure never deletes a day's lineup. A scrape
   that returns no shows at all leaves state untouched.
+- The API never lists comedians; lineups come only from the HTML page. When the API answers but
+  that page fails, the date lands in `missingDetailDates` and `preserveMissingDetails()` keeps the
+  previous lineups while taking availability and cancellations from the API. The reverse
+  (`missingApiDates`) goes through `preserveShowsMissingFromPage()`, since the page lists only
+  shows with a lineup or title. The API client returns `null` for a failed or skipped request and
+  `{ shows: [] }` for a day without shows; after one failure it skips every date for a minute.
 - `getLineup()` only starts a scrape itself as a safety net (data older than
   `STALE_REFRESH_SECONDS`, default 1800). Only those request-triggered refreshes stamp
   `lastRefreshAttemptAt`; scheduled tiers never use up that cooldown.
@@ -83,7 +89,7 @@ listener, as `admin.js` does). Everything the app loads is same-origin — no CD
 
 **Domain fact that explains the data shape:** the Comedy Cellar publishes regular-show lineups only ~2 days ahead (weekends often later), so most shows in the scrape horizon legitimately have zero comedians ("lineup TBA") until close to the date. The few far-future shows with lineups are recurring titled specials the reservations API knows early. This is why the frontend defaults to "Has lineup" and collapses TBA rows — it is not a scraper bug.
 
-**The merge logic is the trickiest code.** `comprehensive-scraper.js#attachHtmlDetails` matches API shows to HTML shows by timestamp → reservation URL → fuzzy venue+time (±5 min), then merges comedians/bios/locations field-by-field. Venue identity is messy throughout: the same venue appears as `venue`, `location`, `cityCode`, `roomId`, normalized via `venueKey()` (lowercase, strip non-letters) and the alias map in `constants/venues.js` (duplicated inline in `public/script.js`).
+**The merge logic is the trickiest code.** `mergeHtmlShows()` (`scraper/mergeHtmlShows.js`) matches API shows to HTML shows by timestamp → reservation URL → fuzzy venue+time (±5 min), then merges comedians/bios/locations field-by-field. Venue identity is messy throughout: the same venue appears as `venue`, `location`, `cityCode`, `roomId`, normalized via `venueKey()` (lowercase, strip non-letters) and the alias map in `constants/venues.js` (duplicated inline in `public/script.js`).
 
 **Frontend** (`public/`, no framework, no build):
 - `script.js` — an ES module (helpers in `modules/*.mjs`): fetch, client-side filters (date/weekend/location/lineup-status/search/favorites), URL query-param sync, paginated render with infinite scroll and per-date "lineup TBA" collapse, calendar popup, comedian bio tooltips, ICS export, dark mode, pull-to-refresh, localStorage favorites with push-notification opt-in. "Today", the quick chips and the calendar use the **New York** date (`venueDate()` in `modules/date-utils.mjs`), not the viewer's.
