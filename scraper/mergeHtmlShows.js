@@ -4,9 +4,29 @@ const { createLogger } = require('../utils/logger-factory');
 
 const logger = createLogger('Scraper');
 
+const MAX_TIME_DIFFERENCE_MINUTES = 5;
+
+function minutesOfDay(time12h) {
+    const time24 = convertTo24Hour(time12h);
+    if (!time24) return null;
+    const [hours, minutes] = time24.split(':').map(Number);
+    return hours * 60 + minutes;
+}
+
+/**
+ * Whether two shows have clearly different start times. Unknown times never contradict.
+ */
+function timesContradict(showA, showB) {
+    const a = minutesOfDay(showA.time);
+    const b = minutesOfDay(showB.time);
+    return a !== null && b !== null && Math.abs(a - b) > MAX_TIME_DIFFERENCE_MINUTES;
+}
+
 /**
  * Merge shows parsed from the lineup page into the API's shows for the same date.
  * Matches by timestamp, then reservation URL, then venue + time (within 5 minutes).
+ * The page's timestamps are sometimes hours off (New York time encoded as UTC), which can land
+ * on another show, so a timestamp or URL match only counts when the start times agree.
  *
  * @param {Array<Object>} apiShows - Updated in place
  * @param {Array<Object>} htmlShows
@@ -30,6 +50,10 @@ function mergeHtmlShows(apiShows, htmlShows) {
         let match = timestampKey ? apiByTimestamp.get(timestampKey) : null;
         if (!match && htmlShow.reservationUrl) {
             match = apiByReservation.get(htmlShow.reservationUrl);
+        }
+        if (match && timesContradict(match, htmlShow)) {
+            logger.debug(`Ignoring ID match: API ${match.time} vs HTML ${htmlShow.time}`);
+            match = null;
         }
         // Fallback: try to match by Venue + Time (within a few minutes) if ID/URL match failed
         if (!match) {
@@ -103,8 +127,8 @@ function mergeHtmlShows(apiShows, htmlShows) {
             ) {
                 // Same number of comedians - merge bio and website data from HTML into API comedians
                 // This handles cases where API has comedians but missing bios or websites
-                match.comedians = match.comedians.map((apiComedian, idx) => {
-                    const htmlComedian = htmlShow.comedians[idx];
+                match.comedians = match.comedians.map((apiComedian) => {
+                    const htmlComedian = htmlShow.comedians.find(({ name }) => name === apiComedian.name);
                     if (htmlComedian) {
                         const merged = { ...apiComedian };
                         if (!merged.bio && htmlComedian.bio) {

@@ -191,6 +191,37 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
             expect(result[1].comedians).toEqual([{ name: 'Lounge Act' }]);
         });
 
+        test('ignores a page timestamp that belongs to a show at another time', async () => {
+            // Seen live: the page's IDs were 5 hours behind, so 11 pm carried the 6 pm show's ID
+            const early = { name: 'Early Act' };
+            const late = { name: 'Late Act', bio: 'Late bio', website: 'https://late.example' };
+            const apiShows = [
+                { timestamp: 1798326000, venue: 'villageunderground', time: '6:00 pm', comedians: [] },
+                { timestamp: 1798344000, venue: 'fatblackpussycat', time: '11:00 pm', comedians: [] }
+            ];
+            scraper.scrapeVenueDate = jest.fn().mockResolvedValue([
+                { timestamp: 1798308000, venue: 'villageunderground', time: '6:00 pm', comedians: [early] },
+                { timestamp: 1798326000, venue: 'fatblackpussycat', time: '11:00 pm', comedians: [late] }
+            ]);
+
+            const result = await scraper.attachHtmlDetails(apiShows, '2026-12-26');
+            expect(result).toHaveLength(2);
+            expect(result[0].comedians).toEqual([early]);
+            expect(result[1].comedians).toEqual([late]);
+        });
+
+        test('copies bios and websites by comedian name, not position', async () => {
+            const apiShows = [{ timestamp: 100, time: '8:00 pm', comedians: [{ name: 'A' }, { name: 'B' }] }];
+            scraper.scrapeVenueDate = jest.fn().mockResolvedValue([{
+                timestamp: 100,
+                time: '8:00 pm',
+                comedians: [{ name: 'B', bio: 'B bio' }, { name: 'C', website: 'https://c.example' }]
+            }]);
+
+            const result = await scraper.attachHtmlDetails(apiShows, '2026-08-03');
+            expect(result[0].comedians).toEqual([{ name: 'A' }, { name: 'B', bio: 'B bio' }]);
+        });
+
         test('returns API data unchanged when HTML is empty or scraping rejects', async () => {
             const apiShows = [{ id: 1 }];
             scraper.scrapeVenueDate = jest.fn().mockResolvedValue([]);
