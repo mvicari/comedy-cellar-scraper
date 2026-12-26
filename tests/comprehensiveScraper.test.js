@@ -210,6 +210,45 @@ describe('ComprehensiveComedyCellarScraper orchestration', () => {
             expect(result[1].comedians).toEqual([late]);
         });
 
+        test('matches a special without a venue by time and title', async () => {
+            const apiShows = [
+                { id: 1, venue: 'macdougal', time: '7:00 pm', showTitle: null, comedians: [] },
+                { id: 2, venue: 'fatblackpussycat', time: '7:00 pm', showTitle: 'Sam Morril Work In Progress', comedians: [] },
+                { id: 3, venue: 'villageunderground', time: '8:00 pm', showTitle: 'The Kickback!', comedians: [] },
+                { id: 4, venue: 'villageunderground', time: '10:00 pm', showTitle: null, comedians: [] }
+            ];
+            const special = (time, showTitle, name) => ({
+                time, showTitle, venue: 'macdougal', venueGuessed: true, comedians: [{ name }]
+            });
+            scraper.scrapeVenueDate = jest.fn().mockResolvedValue([
+                special('7:00 pm', 'Sam Morril - Work in Progress', 'Sam Morril'),
+                special('8:00 pm', 'The Advice Special', 'Matteo Lane'),
+                special('10:00 pm', 'One-Off', 'Solo Act')
+            ]);
+
+            const result = await scraper.attachHtmlDetails(apiShows, '2027-01-07');
+            const names = result.map(show => [show.id, show.venue, show.comedians.map(({ name }) => name)]);
+            expect(names).toEqual([
+                [1, 'macdougal', []],
+                [2, 'fatblackpussycat', ['Sam Morril']],
+                [3, 'villageunderground', []], // another special at the same time
+                [4, 'villageunderground', ['Solo Act']], // the only show at that time
+                [undefined, 'macdougal', ['Matteo Lane']]
+            ]);
+        });
+
+        test('lets a page show with a known venue claim its API show before a guessed one', async () => {
+            const apiShows = [{ id: 1, venue: 'macdougal', time: '7:00 pm', comedians: [] }];
+            scraper.scrapeVenueDate = jest.fn().mockResolvedValue([
+                { venue: 'macdougal', venueGuessed: true, time: '7:00 pm', showTitle: 'A Special', comedians: [{ name: 'Special' }] },
+                { venue: 'macdougal', time: '7:00 pm', comedians: [{ name: 'Regular' }] }
+            ]);
+
+            const result = await scraper.attachHtmlDetails(apiShows, '2027-01-07');
+            expect(result).toHaveLength(2);
+            expect(result[0].comedians).toEqual([{ name: 'Regular' }]);
+        });
+
         test('copies bios and websites by comedian name, not position', async () => {
             const apiShows = [{ timestamp: 100, time: '8:00 pm', comedians: [{ name: 'A' }, { name: 'B' }] }];
             scraper.scrapeVenueDate = jest.fn().mockResolvedValue([{
