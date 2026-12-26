@@ -45,6 +45,14 @@ function parseShowFromStructure($, $header, $lineup, date) {
 
         const showDate = date; // keep original
 
+        // What follows the time: "+7:00 pm show-An Hour with Jim Norton" -> "An Hour with Jim Norton".
+        // Regular shows have the venue here. Specials have their title and usually no venue.
+        const headerLabel = headerText
+            .replace(/^[\s+]*\d{1,2}(?::\d{2})?\s*[ap]m\s*(?:show\b)?[\s-]*/i, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        const venueGuessed = !VENUE_PATTERNS.some(({ pattern }) => pattern.test(headerLabel));
+
         let venue = VENUE_DISPLAY_NAMES.macdougal;
         let venueCode = 'macdougal';
         let room = null;
@@ -95,18 +103,6 @@ function parseShowFromStructure($, $header, $lineup, date) {
             venueCode = 'villageunderground';
         }
 
-        const showTitlePatterns = [
-            /an hour with/i,
-            /residencies/i,
-            /upcoming one-offs/i,
-            /streaming on/i,
-            /mint comedy/i
-        ];
-        if (showTitlePatterns.some((p) => p.test(headerText))) {
-            venue = 'Comedy Cellar (MacDougal St)';
-            venueCode = 'macdougal';
-        }
-
         // Check for special show titles in header (e.g., "The Free Press Presents:")
         let showTitle = null;
         let showDescription = null;
@@ -117,10 +113,10 @@ function parseShowFromStructure($, $header, $lineup, date) {
             /taping/i
         ];
         const hasSpecialHeader = headerSpecialIndicators.some(p => p.test(headerText));
-        if (hasSpecialHeader && !headerText.match(/^\d{1,2}:\d{2}\s*(am|pm)\s*show/i)) {
-            // Extract title from header by removing time pattern
-            const timePattern = /^\d{1,2}:?\d{0,2}\s*[ap]m\s*/i;
-            const potentialTitle = headerText.replace(timePattern, '').trim();
+        // "Live stand-up from the Village Underground streaming on Mint Comedy" is a regular show
+        const isStreamNote = !venueGuessed && /streaming on/i.test(headerLabel);
+        if (hasSpecialHeader && !isStreamNote && !headerText.match(/^\d{1,2}:\d{2}\s*(am|pm)\s*show/i)) {
+            const potentialTitle = headerLabel;
             // Only use if it looks like a title (contains letters and isn't just venue name)
             if (potentialTitle.length > 5 && /[a-zA-Z]/.test(potentialTitle) &&
                 !potentialTitle.match(/^(Comedy Cellar|MacDougal|Village Underground|Fat Black)/i)) {
@@ -279,6 +275,7 @@ function parseShowFromStructure($, $header, $lineup, date) {
             logger.debug(`Skipping show at ${time} - no comedians and no special show title (likely venue placeholder)`);
             return null;
         }
+        if (!showTitle && venueGuessed && headerLabel) showTitle = headerLabel;
 
         const prettyVenue = (code) => VENUE_DISPLAY_NAMES[code] || venue;
         const displayLocation = venueCode === 'fatblackpussycat'
@@ -296,6 +293,8 @@ function parseShowFromStructure($, $header, $lineup, date) {
             comedians,
             venue: venueCode,
             cityCode: venueCode,
+            // The page named no venue, so the one above is only a default
+            venueGuessed: venueGuessed || undefined,
             roomId: room ? room.toLowerCase() : undefined,
             reservationUrl,
             timestamp: reservationId || undefined,

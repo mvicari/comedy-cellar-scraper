@@ -125,4 +125,26 @@ describe('scraper/parsing', () => {
         expect(secondShow.time).toBe('12:55 am');
         expect(secondShow.displayDate).toBe('2025-01-02'); // Late shows stay with same day
     });
+
+    // Headers copied from the live page
+    const parseHeader = (header, name = 'Jim Norton') => extractShowsFromHtml(cheerio.load(`
+        <div class="set-header">${header}</div>
+        <div class="lineup"><div class="set-content"><span class="name">${name}</span></div></div>
+    `), '2027-01-06', 'newyork')[0];
+
+    test('marks the venue of a special as guessed when the page names none', () => {
+        const show = parseHeader('+7:00 pm show-An Hour with Jim Norton');
+        expect(show).toMatchObject({ venueGuessed: true, showTitle: 'An Hour with Jim Norton', isSpecialShow: true });
+        expect(parseHeader('+7:00 pm show-').showTitle).toBeNull();
+    });
+
+    test.each([
+        ['+6:45 pm show-MacDougal Street', 'macdougal'],
+        ['+7:01 pm show-Fat Black Pussycat (Lounge)', 'fatblackpussycat'],
+        ['+10:00 pm show-Live stand-up from the Village Underground streaming on Mint Comedy', 'villageunderground']
+    ])('keeps the venue named in "%s"', (header, venue) => {
+        const show = parseHeader(header);
+        expect(show).toMatchObject({ venue, showTitle: null, isSpecialShow: false });
+        expect(show.venueGuessed).toBeUndefined();
+    });
 });

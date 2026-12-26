@@ -22,11 +22,33 @@ function timesContradict(showA, showB) {
     return a !== null && b !== null && Math.abs(a - b) > MAX_TIME_DIFFERENCE_MINUTES;
 }
 
+function titlesMatch(titleA, titleB) {
+    const [a, b] = [titleA, titleB].map((title) => (title || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+    return a.length > 4 && b.length > 4 && (a.includes(b) || b.includes(a));
+}
+
+/**
+ * Find the API show for a page show whose venue is unknown: the one at that time with the same
+ * title, or else the only one at that time, provided it has no title of its own.
+ */
+function findByTimeAndTitle(htmlShow, apiShows) {
+    const time = minutesOfDay(htmlShow.time);
+    if (time === null) return null;
+    const near = apiShows.filter((show) => minutesOfDay(show.time) !== null && !timesContradict(show, htmlShow));
+    const titled = near.find((show) => titlesMatch(show.showTitle, htmlShow.showTitle));
+    if (titled) return titled;
+
+    const exact = near.filter((show) => minutesOfDay(show.time) === time);
+    const candidates = exact.length ? exact : near;
+    return candidates.length === 1 && !candidates[0].showTitle ? candidates[0] : null;
+}
+
 /**
  * Merge shows parsed from the lineup page into the API's shows for the same date.
  * Matches by timestamp, then reservation URL, then venue + time (within 5 minutes).
  * The page's timestamps are sometimes hours off (New York time encoded as UTC), which can land
  * on another show, so a timestamp or URL match only counts when the start times agree.
+ * Specials often name no venue (`venueGuessed`). Those match by time and title, after the others.
  *
  * @param {Array<Object>} apiShows - Updated in place
  * @param {Array<Object>} htmlShows
@@ -45,7 +67,8 @@ function mergeHtmlShows(apiShows, htmlShows) {
     // skip these, otherwise two same-time shows at one venue (FBPC Bar + Lounge) both
     // merge into the first API show and the second gets no lineup.
     const matchedApi = new Set();
-    for (const htmlShow of htmlShows) {
+    const venueKnownFirst = [...htmlShows].sort((a, b) => Number(!!a.venueGuessed) - Number(!!b.venueGuessed));
+    for (const htmlShow of venueKnownFirst) {
         const timestampKey = htmlShow.timestamp ? String(htmlShow.timestamp) : null;
         let match = timestampKey ? apiByTimestamp.get(timestampKey) : null;
         if (!match && htmlShow.reservationUrl) {
@@ -55,8 +78,10 @@ function mergeHtmlShows(apiShows, htmlShows) {
             logger.debug(`Ignoring ID match: API ${match.time} vs HTML ${htmlShow.time}`);
             match = null;
         }
-        // Fallback: try to match by Venue + Time (within a few minutes) if ID/URL match failed
-        if (!match) {
+        if (!match && htmlShow.venueGuessed) {
+            match = findByTimeAndTitle(htmlShow, apiShows.filter((show) => !matchedApi.has(show)));
+        } else if (!match) {
+            // Fallback: try to match by Venue + Time (within a few minutes) if ID/URL match failed
             // Convert HTML time to comparable 24h time
             const htmlTime24 = convertTo24Hour(htmlShow.time);
 
